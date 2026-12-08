@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestprofile"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestprofile"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
 	"github.com/lima-vm/lima/v2/pkg/guestidentity"
 )
 
@@ -27,7 +27,7 @@ func TestGuestHostnameRecoveryRequiresOriginalIdentity(t *testing.T) {
 	s.deviceReset.startEnv = func(bool) error { t.Fatal("started the wrong environment"); return nil }
 	s.deviceReset.stopEnv = func() error { t.Fatal("stopped the wrong environment"); return nil }
 	change := hostnameChange{
-		Instance: cage.InstanceName(s.profile, s.environmentDir()), ProfileHostname: "old",
+		Instance: orvo.InstanceName(s.profile, s.environmentDir()), ProfileHostname: "old",
 		IdentityHostname: "old", GuestHostname: "old", Target: "new", GuestWriteStarted: true,
 	}
 	for _, uuid := range []string{"", "e0fe0f8b-d3e2-478f-b00b-ae27ef8bcbad"} {
@@ -71,7 +71,7 @@ func TestGuestHostnameStartAcceptsOfflineGuest(t *testing.T) {
 
 func TestGuestHostnameScriptIsNeutral(t *testing.T) {
 	lower := strings.ToLower(guestHostnameScript)
-	for _, forbidden := range []string{"claude-cage", "cage", "guest", "vm"} {
+	for _, forbidden := range []string{"orvo", "orvo", "guest", "vm"} {
 		if strings.Contains(lower, forbidden) {
 			t.Fatalf("guest_hostname.py must not contain %q", forbidden)
 		}

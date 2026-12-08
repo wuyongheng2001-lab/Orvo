@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 	"github.com/lima-vm/lima/v2/pkg/limatype/dirnames"
 )
 
@@ -22,21 +22,21 @@ func TestStorageMoveKeepsLimaIdentityAndSocketPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("LIMA_HOME", home)
-	t.Setenv("CAGE_LOGICAL_LIMA_HOME", "")
+	t.Setenv("ORVO_LOGICAL_LIMA_HOME", "")
 	before, err := dirnames.InstanceDir("guest")
 	if err != nil {
 		t.Fatal(err)
 	}
 	limit := MaxName(home)
-	expected, err := cage.GetStorageLocation(profile)
+	expected, err := orvo.GetStorageLocation(profile)
 	if err != nil {
 		t.Fatal(err)
 	}
 	target := filepath.Join(root, strings.Repeat("physical-path-", 4))
-	if _, err := cage.MoveStorage(context.Background(), profile, target, expected, nil); err != nil {
+	if _, err := orvo.MoveStorage(context.Background(), profile, target, expected, nil); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("CAGE_LOGICAL_LIMA_HOME", home)
+	t.Setenv("ORVO_LOGICAL_LIMA_HOME", home)
 	after, err := dirnames.InstanceDir("guest")
 	if err != nil {
 		t.Fatal(err)

@@ -18,10 +18,10 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
-	"github.com/Lee-xeo/Claude-Cage/internal/usererror"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
 )
 
 //go:embed linux-app-desktop.sh
@@ -56,9 +56,6 @@ type desktopAppTarget struct {
 // desktopAppTarget finds an application of an enabled plugin that this
 // version of the application can run.
 func (s *Server) desktopAppTarget(plugin, app string) (desktopAppTarget, bool) {
-	if plugin == linuxSystemDesktopPlugin {
-		return linuxSystemDesktopTarget(app)
-	}
 	if plugin == builtinAgentPlugin {
 		return builtinAgentDesktopTarget(app)
 	}
@@ -115,7 +112,7 @@ func desktopAppVariables(t desktopAppTarget) (string, error) {
 		{"app_command", string(command)},
 		{"app_schemes", strings.Join(t.app.Schemes, " ")},
 		{"app_packages", strings.Join(t.app.Packages, " ")},
-		{"app_dependencies", cage.DesktopAppDependencies},
+		{"app_dependencies", orvo.DesktopAppDependencies},
 		{"app_repository", source.Repository},
 		{"app_suite", source.Suite},
 		{"app_components", strings.Join(source.Components, " ")},
@@ -139,7 +136,7 @@ func desktopAppInstallScript(t desktopAppTarget) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return cage.ToolInstallPrelude() + cage.DesktopAppSupportScript() + variables + linuxAppInstall, nil
+	return orvo.ToolInstallPrelude() + orvo.DesktopAppSupportScript() + variables + linuxAppInstall, nil
 }
 
 func desktopAppRemoveScript(t desktopAppTarget) string {
@@ -164,7 +161,7 @@ func desktopAppSessionAllowedDuringJob(job Job, targetKey string) bool {
 		return job.Target != "" && job.Target != targetKey
 	case "claude-desktop-install", "claude-desktop-update", "claude-desktop-start", "claude-desktop-stop",
 		"desktop-instance-start", "desktop-instance-stop",
-		"environment-tools", "tailscale-install",
+		"environment-tools", "tailscale-install", "agent-cli-install",
 		"safety", "network-recovery", "proxy", "proxy-update", "proxy-network", "project":
 		return true
 	default:
@@ -404,11 +401,7 @@ func (s *Server) desktopApp(w http.ResponseWriter, r *http.Request) {
 	}
 	target, ok := s.desktopAppTarget(r.PathValue("plugin"), r.PathValue("app"))
 	if !ok {
-		http.Error(w, "插件未启用，或这个版本的 Cage 还不能运行它的应用", http.StatusNotFound)
-		return
-	}
-	if isLinuxSystemDesktop(target) && action == "remove" {
-		http.Error(w, "Linux 桌面不提供卸载操作", http.StatusMethodNotAllowed)
+		http.Error(w, "插件未启用，或这个版本的 Orvo 还不能运行它的应用", http.StatusNotFound)
 		return
 	}
 	var size displaySize
@@ -428,7 +421,7 @@ func (s *Server) desktopApp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.vmRunning() {
-		http.Error(w, "请先启动 Cage 环境", 409)
+		http.Error(w, "请先启动 Orvo 环境", 409)
 		return
 	}
 	run := "/run/desktop-" + target.id
@@ -457,14 +450,11 @@ func (s *Server) desktopApp(w http.ResponseWriter, r *http.Request) {
 		// A session with a settings manager renders at the density its viewer
 		// names. One started by an earlier version keeps 96 DPI: its viewer
 		// sizes the display in CSS pixels.
-		b, err := s.guest(ctx, "systemctl is-active --quiet desktop-"+target.id+".service && cat "+run+`/password && { if test -S "$HOME/.local/share/desktop-apps/`+target.id+`/input/.cache/cage-input/input.sock"; then printf 1; else printf 0; fi; } && if test -f `+run+`/xsettings.pid; then printf ' %s' "$(cat `+run+`/base-display-scale 2>/dev/null)"; fi`)
+		b, err := s.guest(ctx, "systemctl is-active --quiet desktop-"+target.id+".service && cat "+run+`/password && { if test -S "$HOME/.local/share/desktop-apps/`+target.id+`/input/.cache/orvo-input/input.sock"; then printf 1; else printf 0; fi; } && if test -f `+run+`/xsettings.pid; then printf ' %s' "$(cat `+run+`/base-display-scale 2>/dev/null)"; fi`)
 		reply, ok := accountDesktopCredentials(b)
 		if err != nil || !ok {
 			http.Error(w, "应用尚未打开", 409)
 			return
-		}
-		if isLinuxSystemDesktop(target) {
-			reply["dynamic_scale"] = true
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		jsonReply(w, reply)
@@ -482,9 +472,6 @@ func (s *Server) desktopApp(w http.ResponseWriter, r *http.Request) {
 		// of a Desktop instance. It shares the environment's namespaces, so
 		// entering those of its main process changes nothing.
 		script := accountDesktopResizeScript(target.id, size.Width, size.Height, scale)
-		if isLinuxSystemDesktop(target) {
-			script = linuxSystemDesktopResizeScript(target.id, size.Width, size.Height, scale)
-		}
 		output, err := s.guestQuick(ctx, script)
 		if err != nil {
 			http.Error(w, "应用画面尺寸未能调整", 502)
@@ -527,18 +514,15 @@ func (s *Server) changeDesktopApp(t desktopAppTarget, action string) error {
 			return err
 		}
 		if plan.unreviewedPlugin != "" {
-			_, _ = fmt.Fprintf(s.jobs.execution(), "提示：插件 %s 的当前版本或内容未经此版 Cage 审核，额外官方下载源未开放；若下载被拦截，请在插件市场更新插件或升级 Cage。\n", plan.unreviewedPlugin)
+			_, _ = fmt.Fprintf(s.jobs.execution(), "提示：插件 %s 的当前版本或内容未经此版 Orvo 审核，额外官方下载源未开放；若下载被拦截，请在插件市场更新插件或升级 Orvo。\n", plan.unreviewedPlugin)
 		}
 		script := plan.script
 		if action == "update" {
 			s.setMessage("正在把 " + title + " 更新到官方最新版本，可在操作详情查看进度…")
-			script = "set -e\nsudo systemctl stop desktop-" + t.id + ".service 2>/dev/null || :\n" + cage.InstallTLS12Prelude(tls12Compat) + script
+			script = "set -e\nsudo systemctl stop desktop-" + t.id + ".service 2>/dev/null || :\n" + orvo.InstallTLS12Prelude(tls12Compat) + script
 		} else {
 			s.setMessage("正在下载并安装 " + title + "，可在操作详情查看进度…")
-			script = cage.InstallTLS12Prelude(tls12Compat) + script
-		}
-		if isLinuxSystemDesktop(t) {
-			s.setMessage("正在准备 Linux 桌面组件，可在操作详情查看进度…")
+			script = orvo.InstallTLS12Prelude(tls12Compat) + script
 		}
 		opts := maintenanceOptions{
 			installHTTPSHosts: plan.httpsHosts,
@@ -576,13 +560,13 @@ func (s *Server) runDesktopAppSupport(ctx context.Context, t desktopAppTarget) e
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	unit := "desktop-app-support-" + t.id
-	command := fmt.Sprintf("sudo systemd-run --quiet --pipe --wait --collect --unit=%s --property=User=cage --property=RuntimeMaxSec=30 --property=KillMode=control-group --setenv=HOME=/home/cage --working-directory=/home/cage /bin/bash -se", unit)
+	command := fmt.Sprintf("sudo systemd-run --quiet --pipe --wait --collect --unit=%s --property=User=orvo --property=RuntimeMaxSec=30 --property=KillMode=control-group --setenv=HOME=/home/orvo --working-directory=/home/orvo /bin/bash -se", unit)
 	var err error
 	command, err = s.linuxTemplate(command)
 	if err != nil {
 		return err
 	}
-	script, err := s.linuxTemplate(cage.DesktopAppSupportScript())
+	script, err := s.linuxTemplate(orvo.DesktopAppSupportScript())
 	if err != nil {
 		return err
 	}
@@ -605,11 +589,7 @@ func (s *Server) runDesktopAppSupport(ctx context.Context, t desktopAppTarget) e
 func (s *Server) runDesktopApp(ctx context.Context, t desktopAppTarget, action string, key []byte) error {
 	ctx, cancel := context.WithTimeout(ctx, 100*time.Second)
 	defer cancel()
-	script := linuxAppDesktop
-	if isLinuxSystemDesktop(t) {
-		script = linuxSystemDesktopSession
-	}
-	command := fmt.Sprintf("exec /bin/bash -c %s -- %s %s", shellescape.Quote(script), t.id, action)
+	command := fmt.Sprintf("exec /bin/bash -c %s -- %s %s", shellescape.Quote(linuxAppDesktop), t.id, action)
 	cmd := s.sshCommand(ctx, "-T", s.sshTarget(), "--", command)
 	cmd.Stdin = bytes.NewReader(key)
 	var output bytes.Buffer

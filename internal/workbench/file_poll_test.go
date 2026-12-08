@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
 )
 
 func TestDesktopFileRequestsReportTransportFailureAsUnavailable(t *testing.T) {
@@ -80,7 +80,7 @@ func TestDesktopFilesPollAllMergesDefaultAndAccountDesktops(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(runRoot) })
 	accountID := strings.Repeat("a", 24)
-	defaultDir := filepath.Join(runRoot, "cage-desktop")
+	defaultDir := filepath.Join(runRoot, "orvo-desktop")
 	accountDir := filepath.Join(runRoot, "desktop-"+accountID)
 	if err := os.MkdirAll(defaultDir, 0700); err != nil {
 		t.Fatal(err)
@@ -119,9 +119,9 @@ curl() {
   done
   case "$sock" in
     */desktop-session/files.sock)
-      printf '{"available":true,"uploads":[{"id":"` + defaultUploadID + `","target":"desktop"}],"downloads":[],"opens":[]}\nCAGE_FILE_HTTP:200' ;;
+      printf '{"available":true,"uploads":[{"id":"` + defaultUploadID + `","target":"desktop"}],"downloads":[],"opens":[]}\nORVO_FILE_HTTP:200' ;;
     */desktop-` + accountID + `/files.sock)
-      printf '{"available":true,"uploads":[{"id":"` + accountUploadID + `","target":"desktop","directory":true}],"downloads":[],"opens":[{"id":"` + accountOpenID + `"}]}\nCAGE_FILE_HTTP:200' ;;
+      printf '{"available":true,"uploads":[{"id":"` + accountUploadID + `","target":"desktop","directory":true}],"downloads":[],"opens":[{"id":"` + accountOpenID + `"}]}\nORVO_FILE_HTTP:200' ;;
     *)
       return 7 ;;
   esac

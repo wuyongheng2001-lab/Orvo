@@ -1,42 +1,84 @@
 {
   "default": "codex",
+  "enabled_agents": [
+    "codex",
+    "opencode",
+    "cursor",
+    "antigravity",
+    "claude",
+    "grok",
+    "copilot"
+  ],
   "agents": [
     {
       "id": "codex",
+      "name": "Codex",
       "label": "Codex",
       "desktop": {
         "id": "codex",
-        "title": "Codex · Linux Preview",
-        "preview": true
-      },
-      "name": "Codex"
+        "title": "Codex",
+        "documentation": "https://persistent.oaistatic.com/codex-app-prod/linux/deb"
+      }
     },
     {
       "id": "opencode",
+      "name": "OpenCode",
       "label": "OpenCode",
       "desktop": {
         "id": "opencode",
-        "title": "OpenCode Desktop"
-      },
-      "name": "OpenCode"
+        "title": "OpenCode",
+        "documentation": ""
+      }
     },
     {
       "id": "cursor",
+      "name": "Cursor",
       "label": "Cursor",
       "desktop": {
         "id": "cursor",
-        "title": "Cursor · Linux"
-      },
-      "name": "Cursor"
+        "title": "Cursor",
+        "documentation": ""
+      }
     },
     {
       "id": "antigravity",
+      "name": "Antigravity",
       "label": "Antigravity",
       "desktop": {
         "id": "antigravity",
-        "title": "Antigravity · Linux"
-      },
-      "name": "Antigravity"
+        "title": "Antigravity",
+        "documentation": ""
+      }
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "label": "Claude",
+      "desktop": {
+        "id": "claude",
+        "title": "Claude",
+        "documentation": "https://downloads.claude.ai/claude-desktop/apt/stable"
+      }
+    },
+    {
+      "id": "grok",
+      "name": "Grok",
+      "label": "Grok",
+      "desktop": {
+        "id": "grok",
+        "title": "Grok",
+        "documentation": ""
+      }
+    },
+    {
+      "id": "copilot",
+      "name": "GitHub Copilot",
+      "label": "GitHub Copilot",
+      "desktop": {
+        "id": "copilot",
+        "title": "GitHub Copilot",
+        "documentation": ""
+      }
     }
   ]
 }

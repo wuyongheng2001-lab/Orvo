@@ -10,7 +10,7 @@ try {
       setup_progress: { phase: "image", label: "下载 Debian 13 基础镜像", received: 25 * 1048576, total: 100 * 1048576 } };
     return route.fulfill({ json: state.status.job });
   });
-  await page.getByRole("button", { name: "启动 Cage 环境", exact: true }).click();
+  await page.getByRole("button", { name: "启动 Orvo 环境", exact: true }).click();
   const panel = page.getByRole("region", { name: "环境安装进度" });
   const bar = panel.getByRole("progressbar");
   await panel.getByText("25 MiB / 100 MiB").waitFor();
@@ -19,7 +19,7 @@ try {
   await panel.getByRole("button", { name: "操作详情" }).click();
   await page.getByRole("dialog").waitFor();
   await page.keyboard.press("Escape");
-  if (process.env.CAGE_SETUP_SCREENSHOT) await page.screenshot({ path: process.env.CAGE_SETUP_SCREENSHOT, animations: "disabled" });
+  if (process.env.ORVO_SETUP_SCREENSHOT) await page.screenshot({ path: process.env.ORVO_SETUP_SCREENSHOT, animations: "disabled" });
   state.status.job.setup_progress = { phase: "tools", label: "下载 code-server", received: 8 * 1048576 };
   await panel.getByText("已接收 8 MiB").waitFor();
   assert.equal(await bar.getAttribute("aria-valuenow"), null);
@@ -62,7 +62,7 @@ try {
     await panel.getByText("8 GiB / 20 GiB",{exact:true}).waitFor();
     await panel.getByText("· 26 MiB/s",{exact:true}).waitFor();
     assert.equal(await bar.getAttribute("aria-valuenow"),"40");
-    if (process.env.CAGE_SETUP_NATIVE_SCREENSHOT) await page.screenshot({path:process.env.CAGE_SETUP_NATIVE_SCREENSHOT,animations:"disabled"});
+    if (process.env.ORVO_SETUP_NATIVE_SCREENSHOT) await page.screenshot({path:process.env.ORVO_SETUP_NATIVE_SCREENSHOT,animations:"disabled"});
     await page.reload();
     await panel.getByText("8 GiB / 20 GiB",{exact:true}).waitFor();
     assert.equal(await bar.getAttribute("aria-valuenow"),"40");
@@ -77,7 +77,7 @@ try {
     await page.setViewportSize({width:375,height:812});
     await page.getByRole("button",{name:"收起侧栏",exact:true}).click();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-    if (process.env.CAGE_SETUP_MOBILE_SCREENSHOT) await page.screenshot({path:process.env.CAGE_SETUP_MOBILE_SCREENSHOT,animations:"disabled"});
+    if (process.env.ORVO_SETUP_MOBILE_SCREENSHOT) await page.screenshot({path:process.env.ORVO_SETUP_MOBILE_SCREENSHOT,animations:"disabled"});
     state.status.job = {...state.status.job,running:false,error:"安装中断，原文件和磁盘已保留"};
     await panel.getByRole("alert").waitFor();
     let submitted;
@@ -130,7 +130,7 @@ try {
     }
     await page.setViewportSize({ width: 600, height: 650 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    if (process.env.CAGE_SETUP_WINDOWS_SCREENSHOT) await page.screenshot({ path: process.env.CAGE_SETUP_WINDOWS_SCREENSHOT, animations: "disabled" });
+    if (process.env.ORVO_SETUP_WINDOWS_SCREENSHOT) await page.screenshot({ path: process.env.ORVO_SETUP_WINDOWS_SCREENSHOT, animations: "disabled" });
     state.status.job.setup_progress = { system: "macos", phase: "tools", label: "正在安装客机应用和开发工具" };
     await panel.getByText(/请保持 PowerShell 安装窗口开启/).waitFor({ state: "hidden" });
     assert.deepEqual(errors, []);

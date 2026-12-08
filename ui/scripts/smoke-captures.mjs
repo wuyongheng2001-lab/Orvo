@@ -4,10 +4,10 @@ import { join, resolve } from "node:path";
 
 // Historical reports are immutable inputs unless the caller selects an output.
 export async function smokeCaptureDirectory(name) {
-  if (process.env.CAGE_TEST_CAPTURE) {
-    const directory = resolve(process.env.CAGE_TEST_CAPTURE);
+  if (process.env.ORVO_TEST_CAPTURE) {
+    const directory = resolve(process.env.ORVO_TEST_CAPTURE);
     await mkdir(directory, { recursive: true });
     return directory;
   }
-  return mkdtemp(join(tmpdir(), "cage-" + name + "-"));
+  return mkdtemp(join(tmpdir(), "orvo-" + name + "-"));
 }

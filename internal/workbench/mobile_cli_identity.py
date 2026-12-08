@@ -18,7 +18,7 @@ def data_root(home):
     # Environments whose components predate the current names keep the data
     # under the former one until their next update moves it.
     current = home / ".local/share/workbench"
-    former = home / ".local/share/cage"
+    former = home / ".local/share/orvo"
     return former if not os.path.lexists(current) and former.is_dir() else current
 
 # Variables the workbench sets for its own helpers; the CLI never receives them.
@@ -40,7 +40,7 @@ class Verified(Exception):
 
 
 def single_turn_notice():
-    print(json.dumps({"type": "system", "subtype": "cage_identity_single_turn"}), flush=True)
+    print(json.dumps({"type": "system", "subtype": "orvo_identity_single_turn"}), flush=True)
 
 
 def read_settings(path):
@@ -164,7 +164,7 @@ def windows_registry_settings():
 
 
 def validate_shared_mcp(args, extra_paths=(), config_env=None, workspace=None):
-    # Preserve every existing server. Cage's own name/channels may not silently
+    # Preserve every existing server. Orvo's own name/channels may not silently
     # replace an existing launch configuration.
     sources = []
     index = 0
@@ -185,12 +185,12 @@ def validate_shared_mcp(args, extra_paths=(), config_env=None, workspace=None):
         index += 1
     for item in sources:
         data = json.loads(item) if item.lstrip().startswith("{") else read_settings(Path(item))
-        if not isinstance(data, dict) or not isinstance(data.get("mcpServers", {}), dict) or "cage" in data.get("mcpServers", {}):
+        if not isinstance(data, dict) or not isinstance(data.get("mcpServers", {}), dict) or "orvo" in data.get("mcpServers", {}):
             raise Unverified()
     for filename in extra_paths:
         if Path(filename).exists():
             data = read_settings(Path(filename))
-            if not isinstance(data.get("mcpServers", {}), dict) or "cage" in data.get("mcpServers", {}):
+            if not isinstance(data.get("mcpServers", {}), dict) or "orvo" in data.get("mcpServers", {}):
                 raise Unverified()
     if config_env is not None:
         # Claude stores user and per-project local MCP entries in its global
@@ -200,7 +200,7 @@ def validate_shared_mcp(args, extra_paths=(), config_env=None, workspace=None):
         if filename.exists():
             data = read_settings(filename)
             servers = data.get("mcpServers", {})
-            if not isinstance(servers, dict) or "cage" in servers:
+            if not isinstance(servers, dict) or "orvo" in servers:
                 raise Unverified()
             projects = data.get("projects", {})
             if not isinstance(projects, dict):
@@ -213,12 +213,12 @@ def validate_shared_mcp(args, extra_paths=(), config_env=None, workspace=None):
                     if not isinstance(project, dict):
                         raise Unverified()
                     servers = project.get("mcpServers", {})
-                    if not isinstance(servers, dict) or "cage" in servers:
+                    if not isinstance(servers, dict) or "orvo" in servers:
                         raise Unverified()
 
 
 def managed_settings():
-    # Cage installs terminal presentation and a default permission mode here.
+    # Orvo installs terminal presentation and a default permission mode here.
     # These values do not select a provider. Check every policy fragment before
     # allowing it, and bind its contents along with the user configuration.
     directory = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "ClaudeCode" if os.name == "nt" else Path("/etc/claude-code")
@@ -303,7 +303,7 @@ def resolve(prefix, args, id_index, snapshot):
 def resolve_actual_context(binary, prefix, args, env, settings, snapshot):
     config, settings, route_env, route_settings, flags, policies = freeze_settings(env, settings, snapshot)
     env = {key: value for key, value in env.items()
-           if key.upper() not in CONTROLLER_VARIABLES and not key.upper().startswith(("CAGE_", "CLAUDE_CAGE_"))}
+           if key.upper() not in CONTROLLER_VARIABLES and not key.upper().startswith(("ORVO_", "ORVO_"))}
     effective = {**route_env, **route_settings}
     fd = snapshot.fileno()
     status = subprocess.run([binary, *flags, "auth", "status"], env=env, pass_fds=() if os.name == "nt" else (fd,),
@@ -328,7 +328,7 @@ def resolve_actual_context(binary, prefix, args, env, settings, snapshot):
         # server-managed policy, which outranks the pinned --settings file.
         raise Unverified()
     # Include unknown user/profile settings conservatively: a future CLI can
-    # introduce a routing key before Cage knows its name.
+    # introduce a routing key before Orvo knows its name.
     material = [prefix, str(config.resolve()), method, route_env, route_settings, settings]
     if policies:
         material.append(policies)
@@ -382,7 +382,7 @@ def official_turn(helper_path, account, args, snapshot, sid, resume, verify_only
 
 
 def bind(session_id, resume, material):
-    directory = Path(os.environ["CAGE_CLI_STATE_ROOT"]).parent / "mobile-cli-identities" if os.name == "nt" else data_root(Path.home()) / "mobile-cli-identities"
+    directory = Path(os.environ["ORVO_CLI_STATE_ROOT"]).parent / "mobile-cli-identities" if os.name == "nt" else data_root(Path.home()) / "mobile-cli-identities"
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = directory / session_id
     serialized = json.dumps(material, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
@@ -415,9 +415,9 @@ def bind(session_id, resume, material):
 def main():
     prefix_len = {"ccs": 2, "official": 3}.get(sys.argv[1], 1)
     prefix, args = sys.argv[1:1 + prefix_len], sys.argv[1 + prefix_len:]
-    verify_only = "--cage-verify" in args
+    verify_only = "--orvo-verify" in args
     if verify_only:
-        args.remove("--cage-verify")
+        args.remove("--orvo-verify")
     resume = "--resume" in args
     index = args.index("--resume" if resume else "--session-id") + 1
     sid = str(uuid.UUID(args[index]))
@@ -434,7 +434,7 @@ def main():
             bind(sid, False, None)
             single_turn_notice()
             os.execvpe(prefix[0], [*prefix, *args], {key: value for key, value in os.environ.items()
-                                                     if key.upper() not in CONTROLLER_VARIABLES and not key.upper().startswith(("CAGE_", "CLAUDE_CAGE_"))})
+                                                     if key.upper() not in CONTROLLER_VARIABLES and not key.upper().startswith(("ORVO_", "ORVO_"))})
         bind(sid, resume, material)
         if verify_only:
             raise Verified(Path(env.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").resolve())
@@ -447,8 +447,8 @@ if __name__ == "__main__":
     except Verified as result:
         print(json.dumps({"config": result.config}), flush=True)
     except (Changed, Unverified, OSError, ValueError, KeyError, TypeError, IndexError, subprocess.SubprocessError) as error:
-        subtype = "cage_identity_changed" if isinstance(error, Changed) else "cage_identity_unverified"
-        if subtype == "cage_identity_unverified" and "--resume" not in sys.argv:
-            subtype = "cage_identity_unverified_start"
+        subtype = "orvo_identity_changed" if isinstance(error, Changed) else "orvo_identity_unverified"
+        if subtype == "orvo_identity_unverified" and "--resume" not in sys.argv:
+            subtype = "orvo_identity_unverified_start"
         print(json.dumps({"type": "system", "subtype": subtype}), flush=True)
         sys.exit(2)

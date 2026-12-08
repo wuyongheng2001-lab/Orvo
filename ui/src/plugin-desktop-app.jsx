@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Download, Maximize, Monitor, Power, RefreshCw, Trash2 } from "lucide-react";
+import { Download, Monitor, RefreshCw, Trash2 } from "lucide-react";
 import { api, nativeAvailable } from "./api";
 import { localizeBackendMessage } from "./backend-message.mjs";
 import { DesktopPane } from "./account-desktops";
@@ -9,6 +9,7 @@ import { SafetyMessage } from "./safety-message";
 import { useWindowVisibility } from "./window-visibility";
 import { useTranslation } from "./interface-language.mjs";
 import { derivePluginDesktopAppState } from "./plugin-desktop-app-state.mjs";
+import { AgentCLI } from "./agent-cli";
 import "./desktop-app.css";
 
 export const desktopAppPath = (plugin, app) =>
@@ -18,12 +19,10 @@ export const desktopAppPath = (plugin, app) =>
 // environment: installed from the vendor's source at its latest release,
 // updated from here, and shown in a display of its own.
 export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refreshSignal = 0, onRunningChange, onInstanceChange, status, uploads = [], visible = true, keyboard, systemClipboard = true,
-  onStatus, onFallback, onConfirm, onDetails, onProjectOpened, systemDesktop = false }) {
+  onStatus, onFallback, onConfirm, onDetails, onProjectOpened, agentCLI = false, onRunCLI }) {
   const tr = useTranslation();
-  const displayTitle = systemDesktop ? tr("Linux 桌面") : app.title;
+  const displayTitle = app.title;
   const path = desktopAppPath(plugin, app.id);
-  const root = useRef(null);
-  const [reconnect, setReconnect] = useState(0);
   const windowVisible = useWindowVisibility();
   const [state, setState] = useState(null);
   const [error, setError] = useState("");
@@ -166,30 +165,15 @@ export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refre
     if (state?.running && !await onConfirm({ title: tr("更新 {0}？", displayTitle), body: tr("请先保存应用内的工作。更新会关闭应用，安装官方最新版本后重新打开；登录与设置继续保留。"), confirm: tr("更新应用") })) return;
     run("update");
   };
-  const stopDesktop = async () => {
-    if (!await onConfirm({ title: tr("停止 Linux 桌面？"), body: tr("桌面中的程序将关闭，请先保存工作。四个 Agent 的独立桌面和项目终端会继续运行。"), confirm: tr("停止桌面") })) return;
-    run("stop");
-  };
-  const fullscreen = async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await root.current.requestFullscreen();
-    } catch { onStatus?.(tr("当前窗口暂不支持全屏。")); }
-  };
   const remove = async () => {
     if (!await onConfirm({ title: tr("卸载 {0}？", displayTitle), body: tr("卸载会删除应用文件。登录、设置和项目留在环境中，重新安装后继续使用。"), confirm: tr("卸载应用") })) return;
     run("remove");
   };
   const visibleError = error || state?.error || "";
   return (
-    <section ref={root} className="claude-desktop-view plugin-desktop-app" aria-label={displayTitle}>
+    <section className="claude-desktop-view plugin-desktop-app" aria-label={displayTitle}>
       <h1 id={titleId} className="sr-only" tabIndex={-1}>{displayTitle}</h1>
-      {systemDesktop && state?.running && status?.vm_running && <header className="linux-desktop-toolbar">
-        <strong>{tr("Linux 桌面")}</strong>
-        <button className="icon-button" aria-label={tr("重新连接桌面")} title={tr("重新连接桌面")} onClick={() => setReconnect(n => n + 1)}><RefreshCw size={16} /></button>
-        <button className="icon-button" aria-label={tr("切换桌面全屏")} title={tr("切换桌面全屏")} onClick={fullscreen}><Maximize size={16} /></button>
-        <button disabled={sessionBusy} onClick={stopDesktop}><Power size={15} />{tr("停止桌面")}</button>
-      </header>}
+      {agentCLI && state?.running && <AgentCLI agent={app.id} status={status} visible={visible} onDetails={onDetails} onRun={onRunCLI} compact />}
       {!nativeAvailable() && <BrowserUploads requests={appUploads} onStatus={onStatus} />}
       {directoryRequest && status && <ProjectDialog
         key={directoryRequest.id}
@@ -209,7 +193,7 @@ export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refre
         <div className="connection-banner" role="alert">
           <SafetyMessage message={visibleError || (state?.failure_reason === "oom-kill"
             ? tr("环境内存不足，{0} 已被系统关闭。请在设置中检查计算资源后重新打开。", displayTitle)
-            : systemDesktop ? tr("Linux 桌面未能启动，请重新进入或修复桌面组件。") : tr("{0} 未能启动。可重新打开，或点“更新应用”安装官方最新版本；仍失败时可能需要升级插件。", displayTitle))} />
+            : tr("{0} 未能启动。可重新打开，或点“更新应用”安装官方最新版本；仍失败时可能需要升级插件。", displayTitle))} />
           {onDetails && <button onClick={onDetails}>{tr("操作详情")}</button>}
         </div>
       )}
@@ -224,7 +208,6 @@ export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refre
         {state?.running && status?.vm_running ? (
           <div className="account-desktop-panes">
             <DesktopPane
-              key={reconnect}
               account={{ id: state.id, label: displayTitle }}
               claudeDesktop
               path={path}
@@ -242,7 +225,7 @@ export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refre
               onFallback={onFallback}
               onControl={() => {}}
               busy={sessionBusy}
-              close={systemDesktop ? stopDesktop : () => run("stop")}
+              close={() => run("stop")}
             />
           </div>
         ) : (
@@ -252,35 +235,42 @@ export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refre
               <h2>{displayTitle}</h2>
               {state?.version && <span className="desktop-version">{`v${state.version}`}</span>}
             </div>
-            <p>{tr(systemDesktop ? "访问当前虚拟机的文件、终端和系统设置。离开此页面后，桌面中的程序继续运行。" : "在环境中运行官方应用。应用从官方渠道安装，默认使用最新版本，登录与数据保留在环境里。")}</p>
+            <p>{tr("在环境中运行官方应用。应用从官方渠道安装，默认使用最新版本，登录与数据保留在环境里。")}</p>
+            <div className={agentCLI ? "agent-install-grid" : undefined}>
+            <section className={agentCLI ? "agent-install-card" : undefined} aria-label={agentCLI ? tr("桌面应用") : undefined}>
+            {agentCLI && <div className="agent-install-card-title"><Monitor size={19} aria-hidden="true" /><h3>{tr("桌面应用")}</h3></div>}
+            {agentCLI && <p className="agent-install-note">{tr("Linux 版应用，在 Orvo 内独立打开。")}</p>}
             <div className="desktop-actions">
               {state ? (
                 !state.installed ? (
                   <button className="primary" disabled={maintenanceBusy || !status?.vm_running} title={maintenanceHint} onClick={() => run("install")}>
-                    <Download size={16} />{tr(systemDesktop ? "安装桌面" : "下载并安装")}
+                    <Download size={16} />{tr("下载并安装")}
                   </button>
                 ) : (
                   <>
                     <button className="primary" disabled={sessionBusy || !status?.vm_running} onClick={() => run("start")}>
-                      <Monitor size={16} />{tr(systemDesktop ? "进入桌面" : "打开应用")}
+                      <Monitor size={16} />{tr("打开应用")}
                     </button>
-                    <button className="quiet-button" disabled={maintenanceBusy} title={maintenanceHint} onClick={systemDesktop ? () => run("update") : update}>
-                      {tr(systemDesktop ? "修复桌面" : "更新应用")}
+                    <button className="quiet-button" disabled={maintenanceBusy} title={maintenanceHint} onClick={update}>
+                      {tr("更新应用")}
                     </button>
-                    {!systemDesktop && <button className="quiet-button" disabled={maintenanceBusy} title={maintenanceHint} onClick={remove}>
+                    <button className="quiet-button" disabled={maintenanceBusy} title={maintenanceHint} onClick={remove}>
                       <Trash2 size={15} />{tr("卸载")}
-                    </button>}
+                    </button>
                   </>
                 )
               ) : !status?.vm_running ? (
                 <button className="primary" disabled>
-                  <Download size={16} />{tr(systemDesktop ? "安装桌面" : "下载并安装")}
+                  <Download size={16} />{tr("下载并安装")}
                 </button>
               ) : error ? (
                 <button className="quiet-button" disabled={refreshDisabled} onClick={() => refresh()}>
                   {tr("重新读取状态")}
                 </button>
               ) : null}
+            </div>
+            </section>
+            {agentCLI && <AgentCLI agent={app.id} status={status} visible={visible} onDetails={onDetails} onRun={onRunCLI} />}
             </div>
           </div>
         )}

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func TestAgentDoctorReportsLimaSocketPathWithServiceStopped(t *testing.T) {
@@ -20,7 +20,7 @@ func TestAgentDoctorReportsLimaSocketPathWithServiceStopped(t *testing.T) {
 	if err := os.MkdirAll(profile, 0700); err != nil {
 		t.Fatal(err)
 	}
-	data, err := json.Marshal(cage.DefaultConfig())
+	data, err := json.Marshal(orvo.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestAgentDoctorReportsLimaSocketPathWithServiceStopped(t *testing.T) {
 	code := "lima_socket_path_too_long"
 	failure := find(checks(), code)
 	if failure["status"] != "blocked" || failure["next_action"] != "use_shorter_local_config_or_storage_path" ||
-		!strings.Contains(failure["message"], cage.LimaSocketPathReason) ||
+		!strings.Contains(failure["message"], orvo.LimaSocketPathReason) ||
 		!strings.Contains(failure["message"], "更短的本地目录") || strings.Contains(failure["message"], profile) {
 		t.Fatalf("missing actionable, path-free doctor result: %+v", failure)
 	}
@@ -213,7 +213,7 @@ func TestAgentDoctorAndCallPointAtRunnableCommands(t *testing.T) {
 	for _, name := range []string{"service.start", "init", "doctor", "host.inspect"} {
 		code, reply := run("call", name)
 		failure, _ := reply["error"].(map[string]any)
-		if code != 2 || failure["code"] != "unknown_operation" || failure["next_action"] != name || !strings.Contains(failure["message"].(string), "cage agent "+name) {
+		if code != 2 || failure["code"] != "unknown_operation" || failure["next_action"] != name || !strings.Contains(failure["message"].(string), "orvo agent "+name) {
 			t.Fatalf("call %s did not point at the top-level command (exit %d): %v", name, code, reply)
 		}
 	}
@@ -237,7 +237,7 @@ func TestAgentDoctorAndCallPointAtRunnableCommands(t *testing.T) {
 
 	code, reply := run("call", "account.status")
 	failure, _ := reply["error"].(map[string]any)
-	if code != 1 || failure["code"] != "service_unavailable" || !strings.Contains(failure["message"].(string), "cage agent service.start") {
+	if code != 1 || failure["code"] != "service_unavailable" || !strings.Contains(failure["message"].(string), "orvo agent service.start") {
 		t.Fatalf("service_unavailable does not name the top-level command: %v", reply)
 	}
 	_, capabilities := run("capabilities")

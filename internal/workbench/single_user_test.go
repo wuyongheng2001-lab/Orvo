@@ -52,7 +52,7 @@ func TestSingleUserWorkspaceRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := b.verifyVaultPassword(""); err != nil {
-		t.Fatal("Cage password still required", err)
+		t.Fatal("Orvo password still required", err)
 	}
 }
 

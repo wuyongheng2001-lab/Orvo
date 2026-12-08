@@ -56,7 +56,7 @@ func TestMonitorHealthTickRequiresConsecutiveFailuresWhileVMRunning(t *testing.T
 	s.ready = true
 	s.mu.Unlock()
 
-	marker := filepath.Join(s.instanceDir(), "cage-running.json")
+	marker := filepath.Join(s.instanceDir(), "orvo-running.json")
 	if err := writePrivate(marker, map[string]int{"pid": os.Getpid()}); err != nil {
 		t.Fatal(err)
 	}

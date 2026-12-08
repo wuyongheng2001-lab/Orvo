@@ -15,8 +15,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 )
 
 func monitorTimingRecords(t *testing.T, s *Server, kind string) []map[string]string {
@@ -69,7 +69,7 @@ func TestNetworkMonitorRecordsRepeatedLockSkips(t *testing.T) {
 		defer func() { physicalProxyInterface = previous }()
 		s.ready = true
 		s.safety.VerifiedAt = time.Now().Add(-85 * time.Second)
-		s.safety.Gate = &cage.GateStatus{Mode: cage.GateOpen, Until: time.Now().Add(5 * time.Second)}
+		s.safety.Gate = &orvo.GateStatus{Mode: orvo.GateOpen, Until: time.Now().Add(5 * time.Second)}
 		s.op.Lock()
 		defer s.op.Unlock()
 		ctx, cancel := context.WithCancel(t.Context())
@@ -130,7 +130,7 @@ func TestConcurrentSafetyMonitorKeepsManualPause(t *testing.T) {
 	finished := make(chan struct{})
 	go func() {
 		defer close(finished)
-		s.monitorSafetyWithProbe(func(ctx context.Context, _ cage.Config) (string, error) {
+		s.monitorSafetyWithProbe(func(ctx context.Context, _ orvo.Config) (string, error) {
 			close(started)
 			<-ctx.Done()
 			return "", ctx.Err()
@@ -141,7 +141,7 @@ func TestConcurrentSafetyMonitorKeepsManualPause(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		t.Fatal("monitor did not start")
 	}
-	s.monitorSafetyWithProbe(func(context.Context, cage.Config) (string, error) {
+	s.monitorSafetyWithProbe(func(context.Context, orvo.Config) (string, error) {
 		t.Error("overlapping monitor started a second probe")
 		return "", nil
 	})
@@ -153,7 +153,7 @@ func TestConcurrentSafetyMonitorKeepsManualPause(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		t.Fatal("paused monitor did not stop")
 	}
-	if gate.Status().Mode != cage.GateClosed {
+	if gate.Status().Mode != orvo.GateClosed {
 		t.Fatal("monitor reopened networking after manual pause")
 	}
 }
@@ -162,11 +162,11 @@ func TestMonitorTimingAttributesSlowProbe(t *testing.T) {
 	s, gate := grantedToolUpdateServer(t)
 	s.setJobForTest(Job{})
 	s.safety.VerifiedAt = time.Now().Add(-85 * time.Second)
-	s.monitorSafetyWithProbe(func(context.Context, cage.Config) (string, error) {
+	s.monitorSafetyWithProbe(func(context.Context, orvo.Config) (string, error) {
 		time.Sleep(30 * time.Millisecond)
 		return "", errors.New("synthetic probe failed token=private-probe-secret")
 	})
-	if gate.Status().Mode != cage.GateClosed {
+	if gate.Status().Mode != orvo.GateClosed {
 		t.Fatal("failed probe retained an open gate")
 	}
 	records := monitorTimingRecords(t, s, "safety")
@@ -200,7 +200,7 @@ func TestMonitorTimingRecordsRenewalAndSkips(t *testing.T) {
 		t.Fatalf("missing renewal timing: %v", records)
 	}
 	remaining, err := strconv.Atoi(records[0]["lease_remaining_end_ms"])
-	if err != nil || remaining < 0 || remaining > int(cage.GateLease.Milliseconds()) {
+	if err != nil || remaining < 0 || remaining > int(orvo.GateLease.Milliseconds()) {
 		t.Fatalf("invalid old lease margin: %v", records[0])
 	}
 	s.monitorSafety()
@@ -280,7 +280,7 @@ func TestSteadyMonitorRoundsAreSummarized(t *testing.T) {
 	round("completed", 0, time.Time{})
 	round("completed", 3*time.Second, time.Time{})        // slow
 	round("completed", 0, time.Now().Add(10*time.Second)) // short lease margin
-	round("completed", 0, time.Now().Add(cage.GateLease)) // healthy, same result
+	round("completed", 0, time.Now().Add(orvo.GateLease)) // healthy, same result
 	s.monitorTimingMu.Lock()
 	last := s.monitorTimingLogs["network"]
 	last.recorded = time.Now().Add(-monitorTimingQuietInterval)

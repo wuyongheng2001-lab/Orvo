@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/desktop"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotehost"
+	"github.com/wuyongheng2001-lab/Orvo/internal/desktop"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotehost"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -113,7 +113,7 @@ func writeRemoteTestPlugin(t *testing.T, root, name, version, kind string, permi
 		"displayName": name,
 		"version":     version,
 		"description": "Test plugin " + name,
-		"engines":     map[string]string{"cage": ">=0.1.0"},
+		"engines":     map[string]string{"orvo": ">=0.1.0"},
 		"kind":        kind,
 		"permissions": permissions,
 		"contributes": map[string]any{

@@ -2,8 +2,8 @@ package vm
 
 import (
 	"encoding/json"
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestprofile"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestprofile"
 	"io"
 	"os"
 	"path/filepath"
@@ -20,7 +20,7 @@ func TestLimaManualHostnameAndAccounts(t *testing.T) {
 	l := newTestLima(t)
 	profile := t.TempDir()
 	path := filepath.Join(profile, "config.json")
-	b, err := json.Marshal(cage.DefaultConfig())
+	b, err := json.Marshal(orvo.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func TestLimaManualHostnameAndAccounts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(cage.ConfigEnv, path)
+	t.Setenv(orvo.ConfigEnv, path)
 	none := []Mount{}
 	if err = l.Create(t.Context(), "configured", "template:debian-13", Settings{Mounts: &none}, io.Discard); err != nil {
 		t.Fatal(err)

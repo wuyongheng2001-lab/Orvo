@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { createWorkbench } from "./workbench-fixture.mjs";
 
-const base = process.env.CAGE_UI_URL || "http://127.0.0.1:5209";
-const output = process.env.CAGE_TEST_CAPTURE || "../docs/test-reports/2026-11-07-cli-session-sync";
-const workspace = "/Users/shihao/.cage-agents-workspace";
+const base = process.env.ORVO_UI_URL || "http://127.0.0.1:5209";
+const output = process.env.ORVO_TEST_CAPTURE || "../docs/test-reports/2026-11-07-cli-session-sync";
+const workspace = "/Users/shihao/.orvo-workspace";
 const id = "12345678-1234-4321-aaaa-123456789abc";
 const otherID = "12345678-1234-4321-aaaa-123456789abd";
 const otherProject = "/Users/shihao/Projects/mobile";
@@ -70,13 +70,13 @@ try {
   await page.getByRole("tab",{name:"电脑保留的历史",exact:true}).waitFor({state:"hidden"});
   assert.deepEqual(errors,[],"desktop archive");
 
-  const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:"CageMobile/1"});
+  const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:"OrvoMobile/1"});
   const phone = await context.newPage();
   const phoneErrors = [];
   phone.on("pageerror",error => phoneErrors.push(error.message));
   await phone.route("**/api/**",async route => {
     const path = new URL(route.request().url()).pathname.replace("/api/mobile/cli","/cli");
-    if (path.endsWith("/projects")) return route.fulfill({json:{host:"测试电脑",ready:true,shared_sessions:true,projects:[{path:workspace,name:".cage-agents-workspace"},{path:otherProject,name:"mobile"}]}});
+    if (path.endsWith("/projects")) return route.fulfill({json:{host:"测试电脑",ready:true,shared_sessions:true,projects:[{path:workspace,name:".orvo-workspace"},{path:otherProject,name:"mobile"}]}});
     return handle(route,path,route.request().postDataJSON());
   });
   await phone.goto(base+"/mobile.html");
@@ -121,20 +121,20 @@ try {
   await search.fill("核对");
   assert.equal(await panel.getByRole("article").count(),1);
   await search.fill("");
-  await panel.getByRole("heading",{name:".cage-agents-workspace",exact:true}).click();
+  await panel.getByRole("heading",{name:".orvo-workspace",exact:true}).click();
   await mkdir(output,{recursive:true});
-  await page.screenshot({path:output+"/"+(process.env.CAGE_TEST_BROWSER||"chromium")+"-archive-layout.png"});
+  await page.screenshot({path:output+"/"+(process.env.ORVO_TEST_BROWSER||"chromium")+"-archive-layout.png"});
   const target = panel.getByRole("article").filter({has:page.getByRole("heading",{name:"电脑保留的历史",exact:true})});
   await target.getByRole("button",{name:"删除会话",exact:true}).click();
   await target.getByRole("button",{name:"永久删除",exact:true}).click();
   await panel.getByRole("alert").filter({hasText:"删除连接中断"}).waitFor();
   assert.equal(sessions.length,5,"failed purge removed history");
   await mkdir(output,{recursive:true});
-  await page.screenshot({path:output+"/"+(process.env.CAGE_TEST_BROWSER||"chromium")+"-archived-desktop.png"});
+  await page.screenshot({path:output+"/"+(process.env.ORVO_TEST_BROWSER||"chromium")+"-archived-desktop.png"});
   failPurge = false;
   await target.getByRole("button",{name:"永久删除",exact:true}).click();
   await target.waitFor({state:"hidden"});
-  await phone.evaluate(() => window.dispatchEvent(new Event("cage-open-archives")));
+  await phone.evaluate(() => window.dispatchEvent(new Event("orvo-open-archives")));
   await drawer.waitFor({state:"hidden"});
   await phone.getByRole("heading",{name:"准备发布说明",exact:true}).waitFor();
   assert.equal(await phone.getByRole("heading",{name:"电脑保留的历史",exact:true}).count(),0);
@@ -147,7 +147,7 @@ try {
   await phoneFilter.press("Escape");
   assert.ok(Math.abs((await phoneGroup.boundingBox()).y-phoneBefore.y)<2);
   await phone.getByRole("heading",{name:"已归档会话",exact:true}).click();
-  await phone.screenshot({path:output+"/"+(process.env.CAGE_TEST_BROWSER||"chromium")+"-archived-mobile.png"});
+  await phone.screenshot({path:output+"/"+(process.env.ORVO_TEST_BROWSER||"chromium")+"-archived-mobile.png"});
   assert.deepEqual(errors,[],"before reload");
   await page.waitForLoadState("networkidle");
   await page.reload();

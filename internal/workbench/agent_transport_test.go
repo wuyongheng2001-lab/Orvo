@@ -103,7 +103,7 @@ func TestAgentNativeQueueClaimsOnceAndKeepsReceipts(t *testing.T) {
 	claim := func(connection string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest("GET", s.origin+"/api/agent/native?consumer=window", nil)
 		r.Header.Set(connectionHeader, connection)
-		r.Header.Set("X-Cage-Agent-Window", grant.Proof)
+		r.Header.Set("X-Orvo-Agent-Window", grant.Proof)
 		r.AddCookie(&http.Cookie{Name: s.cookieName(), Value: s.session})
 		w := httptest.NewRecorder()
 		s.handler().ServeHTTP(w, r)
@@ -126,7 +126,7 @@ func TestAgentNativeQueueClaimsOnceAndKeepsReceipts(t *testing.T) {
 		r := httptest.NewRequest("POST", s.origin+complete, strings.NewReader(body))
 		r.Header.Set("Origin", s.origin)
 		r.Header.Set("Content-Type", "application/json")
-		r.Header.Set("X-Cage-Agent-Window", grant.Proof)
+		r.Header.Set("X-Orvo-Agent-Window", grant.Proof)
 		r.AddCookie(&http.Cookie{Name: s.cookieName(), Value: s.session})
 		w := httptest.NewRecorder()
 		s.handler().ServeHTTP(w, r)
@@ -306,7 +306,7 @@ func TestAgentNativeLongPollWakesOnSubmissionAndClose(t *testing.T) {
 	go func() {
 		r := httptest.NewRequest("GET", s.origin+"/api/agent/native?consumer=window&wait=5", nil)
 		r.Header.Set(connectionHeader, "local")
-		r.Header.Set("X-Cage-Agent-Window", grant.Proof)
+		r.Header.Set("X-Orvo-Agent-Window", grant.Proof)
 		r.AddCookie(&http.Cookie{Name: s.cookieName(), Value: s.session})
 		w := httptest.NewRecorder()
 		s.handler().ServeHTTP(w, r)
@@ -337,7 +337,7 @@ func TestAgentNativeLongPollWakesOnSubmissionAndClose(t *testing.T) {
 	go func() {
 		r := httptest.NewRequest("GET", s.origin+"/api/agent/native?consumer=window&wait=10", nil)
 		r.Header.Set(connectionHeader, "local")
-		r.Header.Set("X-Cage-Agent-Window", grant.Proof)
+		r.Header.Set("X-Orvo-Agent-Window", grant.Proof)
 		r.AddCookie(&http.Cookie{Name: s.cookieName(), Value: s.session})
 		w := httptest.NewRecorder()
 		s.handler().ServeHTTP(w, r)

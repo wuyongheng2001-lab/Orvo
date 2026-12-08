@@ -16,7 +16,7 @@ import test from "node:test";
 import { execFileSync, spawn } from "node:child_process";
 import { cleanupApps } from "./cleanup-apps.mjs";
 
-const cageID = "io.github.lee-xeo.cage-agents";
+const orvoID = "io.github.wuyongheng2001-lab.orvo";
 const exited = (child) => child.exitCode !== null || child.signalCode !== null;
 async function stop(child) {
   // An exit that already happened never emits again; waiting for it would hang.
@@ -37,9 +37,9 @@ async function buildStandInExecutable(directory) {
   return executable;
 }
 
-test("cleanup preserves a Cage executable still in use", { skip: process.platform !== "darwin", timeout: 180_000 }, async () => {
-  const directory = await mkdtemp(path.join(os.tmpdir(), "cage-cleanup-running-"));
-  const buildDir = await mkdtemp(path.join(os.tmpdir(), "cage-cleanup-standin-"));
+test("cleanup preserves a Orvo executable still in use", { skip: process.platform !== "darwin", timeout: 180_000 }, async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "orvo-cleanup-running-"));
+  const buildDir = await mkdtemp(path.join(os.tmpdir(), "orvo-cleanup-standin-"));
   let child;
   try {
     const latest = await app(path.join(directory, "new.app"));
@@ -48,8 +48,8 @@ test("cleanup preserves a Cage executable still in use", { skip: process.platfor
     // Node links @rpath/libnode (such as Homebrew Node). Compile a tiny
     // self-contained host binary instead.
     const standIn = await buildStandInExecutable(buildDir);
-    const running = await app(path.join(directory, "running.app"), cageID, standIn);
-    const executable = path.join(running, "Contents/MacOS/Cage");
+    const running = await app(path.join(directory, "running.app"), orvoID, standIn);
+    const executable = path.join(running, "Contents/MacOS/Orvo");
     child = spawn(executable, [], { stdio: ["ignore", "pipe", "pipe"] });
     let stderr = "";
     child.stderr.on("data", (chunk) => { stderr += chunk; });
@@ -75,23 +75,23 @@ test("cleanup preserves a Cage executable still in use", { skip: process.platfor
     await rm(directory, { recursive: true, force: true });
   }
 });
-async function app(directory, id = cageID, executable = "/bin/sleep") {
+async function app(directory, id = orvoID, executable = "/bin/sleep") {
   await mkdir(path.join(directory, "Contents/MacOS"), { recursive: true });
   await writeFile(
     path.join(directory, "Contents/Info.plist"),
-    `<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>${id}</string><key>CFBundleExecutable</key><string>Cage</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>`,
+    `<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>${id}</string><key>CFBundleExecutable</key><string>Orvo</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>`,
   );
-  await copyFile(executable, path.join(directory, 'Contents/MacOS/Cage'));
+  await copyFile(executable, path.join(directory, 'Contents/MacOS/Orvo'));
   execFileSync('/usr/bin/codesign', ['--force', '--sign', '-', directory], { stdio: 'ignore' });
   return directory;
 }
 
 test("cleanup removes an App whose executable is only open for reading", { skip: process.platform !== "darwin" }, async (t) => {
-  const directory = await mkdtemp(path.join(os.tmpdir(), "cage-cleanup-readonly-"));
+  const directory = await mkdtemp(path.join(os.tmpdir(), "orvo-cleanup-readonly-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const latest = await app(path.join(directory, "new.app"));
   const old = await app(path.join(directory, "old.app"));
-  const handle = await open(path.join(old, "Contents/MacOS/Cage"), "r");
+  const handle = await open(path.join(old, "Contents/MacOS/Orvo"), "r");
   t.after(() => handle.close());
   const skipped = [];
   assert.deepEqual(await cleanupApps({ keep: [latest], roots: [directory], onInUse: (bundle) => skipped.push(bundle) }), [old]);
@@ -99,7 +99,7 @@ test("cleanup removes an App whose executable is only open for reading", { skip:
 });
 
 test("cleanup reports a retained App once when roots overlap", { skip: process.platform !== "darwin" }, async (t) => {
-  const directory = await mkdtemp(path.join(os.tmpdir(), "cage-cleanup-overlap-"));
+  const directory = await mkdtemp(path.join(os.tmpdir(), "orvo-cleanup-overlap-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const latest = await app(path.join(directory, "new.app"));
   const modified = await app(path.join(directory, "old.app"));
@@ -110,7 +110,7 @@ test("cleanup reports a retained App once when roots overlap", { skip: process.p
 });
 
 test('cleanup retains project files added to a previously signed app', { skip: process.platform !== 'darwin' }, async (t) => {
-  const directory = await mkdtemp(path.join(os.tmpdir(), 'cage-cleanup-modified-'));
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'orvo-cleanup-modified-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const latest = await app(path.join(directory, 'new.app'));
   const modified = await app(path.join(directory, 'old.app'));
@@ -124,19 +124,19 @@ test('cleanup retains project files added to a previously signed app', { skip: p
 });
 
 test(
-  "cleanup removes old Cage copies while retaining replacement, foreign apps and linked directories",
+  "cleanup removes old Orvo copies while retaining replacement, foreign apps and linked directories",
   { skip: process.platform !== "darwin" },
   async (t) => {
-    const directory = await mkdtemp(path.join(os.tmpdir(), "cage-cleanup-"));
+    const directory = await mkdtemp(path.join(os.tmpdir(), "orvo-cleanup-"));
     t.after(() => rm(directory, { recursive: true, force: true }));
     const root = path.join(directory, "output"),
       outside = path.join(directory, "outside");
-    const latest = await app(path.join(root, "Cage.app"));
-    const old = await app(path.join(root, "qa backup", "previous-Cage.app"));
+    const latest = await app(path.join(root, "Orvo.app"));
+    const old = await app(path.join(root, "qa backup", "previous-Orvo.app"));
     const foreign = await app(path.join(root, "Other.app"), "example.other");
-    const external = await app(path.join(outside, "Cage.app"));
-    const publishing = await mkdtemp(path.join(root, ".Cage-publish."));
-    const candidate = await app(path.join(publishing, "Cage.app"));
+    const external = await app(path.join(outside, "Orvo.app"));
+    const publishing = await mkdtemp(path.join(root, ".Orvo-publish."));
+    const candidate = await app(path.join(publishing, "Orvo.app"));
     const backup = await app(path.join(publishing, "previous.app"));
     await symlink(outside, path.join(root, "linked-backup"));
     assert.deepEqual(
@@ -153,10 +153,10 @@ test(
 );
 
 test(
-  "cleanup refuses to delete anything without a valid Cage replacement",
+  "cleanup refuses to delete anything without a valid Orvo replacement",
   { skip: process.platform !== "darwin" },
   async (t) => {
-    const directory = await mkdtemp(path.join(os.tmpdir(), "cage-cleanup-"));
+    const directory = await mkdtemp(path.join(os.tmpdir(), "orvo-cleanup-"));
     t.after(() => rm(directory, { recursive: true, force: true }));
     const old = await app(path.join(directory, "old.app"));
     const foreign = await app(
@@ -173,10 +173,10 @@ test(
   "cleanup skips directories the current user cannot read",
   { skip: process.platform !== "darwin" || process.getuid?.() === 0 },
   async (t) => {
-    const directory = await mkdtemp(path.join(os.tmpdir(), "cage-cleanup-"));
+    const directory = await mkdtemp(path.join(os.tmpdir(), "orvo-cleanup-"));
     const root = path.join(directory, "output");
-    const latest = await app(path.join(root, "Cage.app"));
-    const old = await app(path.join(root, "previous-Cage.app"));
+    const latest = await app(path.join(root, "Orvo.app"));
+    const old = await app(path.join(root, "previous-Orvo.app"));
     const unreadable = path.join(root, "private installer data");
     await mkdir(unreadable);
     await chmod(unreadable, 0o000);

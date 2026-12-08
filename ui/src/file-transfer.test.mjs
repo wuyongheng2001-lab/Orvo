@@ -13,9 +13,9 @@ function fixture({ fail, switchAfterUpload = false } = {}) {
     uploadFile: async (path, file) => {
       calls.push([path, file]); if (fail === file.name) throw Error("connection lost");
       if (switchAfterUpload) active = false;
-      return { ok: true, path: "/home/cage/attachments/" + file.name };
+      return { ok: true, path: "/home/orvo/attachments/" + file.name };
     },
-    native: async (action, body) => { calls.push([action, body]); return { ok: true, paths: ["/home/cage/attachments/video.mp4"] }; },
+    native: async (action, body) => { calls.push([action, body]); return { ok: true, paths: ["/home/orvo/attachments/video.mp4"] }; },
   });
   return { ...functions, calls, valid: () => active };
 }
@@ -46,13 +46,13 @@ test("native copied files consume an opaque selection handle for the original de
   assert.equal(f.calls[1][1].selection, "selected-files");
   assert.equal(f.calls[1][1].target, "terminal");
   assert.equal(f.calls[1][1].id, "upload-id");
-  assert.equal(result.paths[0], "/home/cage/attachments/video.mp4");
+  assert.equal(result.paths[0], "/home/orvo/attachments/video.mp4");
 });
 
 test("attachment paths preserve apostrophes in both PowerShell and POSIX shells", () => {
   const f = fixture();
-  assert.equal(f.shellFilePaths(["C:\\Users\\Cage\\O'Brien.txt"]), "'C:\\Users\\Cage\\O''Brien.txt' ");
-  assert.equal(f.shellFilePaths(["/home/cage/O'Brien.txt"]), "'/home/cage/O'\\''Brien.txt' ");
+  assert.equal(f.shellFilePaths(["C:\\Users\\Orvo\\O'Brien.txt"]), "'C:\\Users\\Orvo\\O''Brien.txt' ");
+  assert.equal(f.shellFilePaths(["/home/orvo/O'Brien.txt"]), "'/home/orvo/O'\\''Brien.txt' ");
 });
 
 test("desktop instance id is forwarded on start and omitted when absent", async () => {

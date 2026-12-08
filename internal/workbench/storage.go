@@ -7,9 +7,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/containerenv"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 )
 
 func (s *Server) localVMStorage() bool {
@@ -40,7 +40,7 @@ func (s *Server) storageRecoveryStatus() storageRecoveryView {
 func (s *Server) noteDeletedStorage(err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.deletedStorageMissing = errors.Is(err, cage.ErrStorageMissing)
+	s.deletedStorageMissing = errors.Is(err, orvo.ErrStorageMissing)
 }
 
 // cacheDeletedStorage refreshes the home screen snapshot at startup or on an
@@ -49,9 +49,9 @@ func (s *Server) cacheDeletedStorage() bool {
 	if !s.localVMStorage() {
 		return false
 	}
-	_, err := cage.GetStorageLocation(s.profile)
+	_, err := orvo.GetStorageLocation(s.profile)
 	s.noteDeletedStorage(err)
-	return errors.Is(err, cage.ErrStorageMissing)
+	return errors.Is(err, orvo.ErrStorageMissing)
 }
 
 func (s *Server) requireStorageReady() error {
@@ -112,10 +112,10 @@ func (s *Server) recoverEnvironmentStorage(w http.ResponseWriter, r *http.Reques
 	}
 	s.launchRequest(w, r, "storage-recovery", func() error {
 		s.setMessage("正在恢复环境存储并检查数据位置…")
-		if err := cage.RecoverStorage(s.operationContext(), s.profile, nil); err != nil {
+		if err := orvo.RecoverStorage(s.operationContext(), s.profile, nil); err != nil {
 			return s.failStorageRecovery(err)
 		}
-		if _, err := cage.GetStorageLocation(s.profile); err != nil {
+		if _, err := orvo.GetStorageLocation(s.profile); err != nil {
 			return s.failStorageRecovery(err)
 		}
 		if err := s.prepareEnvironment(); err != nil {
@@ -146,17 +146,17 @@ func (s *Server) environmentStorage(w http.ResponseWriter, r *http.Request) {
 			jsonReply(w, map[string]any{"recovery": recovery})
 			return
 		}
-		location, err := cage.GetStorageLocation(s.profile)
+		location, err := orvo.GetStorageLocation(s.profile)
 		s.noteDeletedStorage(err)
-		if errors.Is(err, cage.ErrStorageMissing) {
+		if errors.Is(err, orvo.ErrStorageMissing) {
 			jsonReply(w, struct {
-				cage.StorageLocation
+				orvo.StorageLocation
 				Error string `json:"error"`
 			}{location, err.Error()})
 			return
 		}
 		if err != nil {
-			if errors.Is(err, cage.ErrStorageRuntimeRecovery) {
+			if errors.Is(err, orvo.ErrStorageRuntimeRecovery) {
 				s.failStorageRecovery(err)
 				jsonReply(w, map[string]any{"recovery": s.storageRecoveryStatus()})
 				return
@@ -172,11 +172,11 @@ func (s *Server) environmentStorage(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if initialization.Required && !initialization.Started && !initialization.Prepared {
-				suggested = cage.InitialStorageDirectory(s.exe)
+				suggested = orvo.InitialStorageDirectory(s.exe)
 			}
 		}
 		jsonReply(w, struct {
-			cage.StorageLocation
+			orvo.StorageLocation
 			SuggestedDirectory string `json:"suggested_directory,omitempty"`
 		}{location, suggested})
 		return
@@ -187,17 +187,17 @@ func (s *Server) environmentStorage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.launchRequest(w, r, "storage", func() error {
-		if err := cage.RecoverStorage(s.operationContext(), s.profile, nil); err != nil {
+		if err := orvo.RecoverStorage(s.operationContext(), s.profile, nil); err != nil {
 			return s.failStorageRecovery(err)
 		}
-		current, err := cage.GetStorageLocation(s.profile)
-		if err != nil && !(input.Missing && errors.Is(err, cage.ErrStorageMissing)) {
+		current, err := orvo.GetStorageLocation(s.profile)
+		if err != nil && !(input.Missing && errors.Is(err, orvo.ErrStorageMissing)) {
 			return err
 		}
 		if current.Directory != input.Previous || current.HasEnvironment != input.Migrate || current.Missing != input.Missing {
 			return errors.New("环境或存储位置已改变，请重新打开设置后再选择")
 		}
-		if err = cage.ValidateStorageTarget(s.profile, input.Directory); err != nil {
+		if err = orvo.ValidateStorageTarget(s.profile, input.Directory); err != nil {
 			if errors.Is(err, os.ErrPermission) {
 				return errors.New("无法读取或写入所选存储目录，请在当前页面选择有权限的本地文件夹后重试，已有数据已保留")
 			}
@@ -212,12 +212,12 @@ func (s *Server) environmentStorage(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		s.setMessage("正在检查环境存储…")
-		var runtime cage.StorageRuntime
-		_, err = cage.MoveStorageWithRuntime(s.operationContext(), s.profile, input.Directory, current, runtime, func(copied, total int64) {
+		var runtime orvo.StorageRuntime
+		_, err = orvo.MoveStorageWithRuntime(s.operationContext(), s.profile, input.Directory, current, runtime, func(copied, total int64) {
 			s.setMessage(fmt.Sprintf("正在迁移环境数据 · %.1f / %.1f GiB", float64(copied)/(1<<30), float64(total)/(1<<30)))
 		})
 		if err != nil {
-			if _, recoveryErr := cage.GetStorageLocation(s.profile); errors.Is(recoveryErr, cage.ErrStorageRuntimeRecovery) {
+			if _, recoveryErr := orvo.GetStorageLocation(s.profile); errors.Is(recoveryErr, orvo.ErrStorageRuntimeRecovery) {
 				return s.failStorageRecovery(err)
 			}
 		}

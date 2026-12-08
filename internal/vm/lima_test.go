@@ -26,11 +26,11 @@ import (
 	"github.com/lima-vm/lima/v2/pkg/portfwd"
 	"github.com/lima-vm/lima/v2/pkg/registry"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/durable"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/limaembed"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/durable"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/limaembed"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
 )
 
 func newTestLima(t *testing.T) *Lima {
@@ -50,7 +50,7 @@ func newTestLima(t *testing.T) *Lima {
 		}
 	})
 	t.Setenv("LIMA_HOME", home)
-	t.Setenv("CAGE_LOGICAL_LIMA_HOME", "")
+	t.Setenv("ORVO_LOGICAL_LIMA_HOME", "")
 	t.Setenv("LIMA_TEMPLATES_PATH", "")
 	l, err := NewLima(home, t.TempDir())
 	if err != nil {
@@ -67,14 +67,14 @@ func newTestLima(t *testing.T) *Lima {
 func TestLimaCreateRejectsSocketPathTooLong(t *testing.T) {
 	home := filepath.Join(t.TempDir(), strings.Repeat("private-path-", 9))
 	t.Setenv("LIMA_HOME", home)
-	t.Setenv("CAGE_LOGICAL_LIMA_HOME", "")
+	t.Setenv("ORVO_LOGICAL_LIMA_HOME", "")
 	lima, err := NewLima(home, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Path validation must run before trying to load this nonexistent template.
 	err = lima.Create(context.Background(), "base-building", "missing.yaml", Settings{}, io.Discard)
-	if !errors.Is(err, ErrNameTooLong) || !errors.Is(err, cage.ErrLimaSocketPathTooLong) ||
+	if !errors.Is(err, ErrNameTooLong) || !errors.Is(err, orvo.ErrLimaSocketPathTooLong) ||
 		strings.Contains(err.Error(), home) || !strings.Contains(err.Error(), "最多") {
 		t.Fatalf("Create should return a path-free length error: %v", err)
 	}
@@ -82,22 +82,22 @@ func TestLimaCreateRejectsSocketPathTooLong(t *testing.T) {
 		t.Fatalf("Create touched Lima home: %v", err)
 	}
 	err = lima.Create(context.Background(), strings.Repeat("x", 77), "missing.yaml", Settings{}, io.Discard)
-	if !errors.Is(err, ErrNameTooLong) || errors.Is(err, cage.ErrLimaSocketPathTooLong) {
+	if !errors.Is(err, ErrNameTooLong) || errors.Is(err, orvo.ErrLimaSocketPathTooLong) {
 		t.Fatalf("Create should distinguish Lima's instance-name limit: %v", err)
 	}
 }
 
-func TestCageDebianMirrors(t *testing.T) {
+func TestOrvoDebianMirrors(t *testing.T) {
 	l := newTestLima(t)
 	config := filepath.Join(t.TempDir(), "config.json")
-	data, err := json.Marshal(cage.DefaultConfig())
+	data, err := json.Marshal(orvo.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(config, data, 0600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(cage.ConfigEnv, config)
+	t.Setenv(orvo.ConfigEnv, config)
 	none := []Mount{}
 	ctx := context.Background()
 	if err := l.Create(ctx, "base", "template:debian-13", Settings{Mounts: &none}, io.Discard); err != nil {
@@ -107,7 +107,7 @@ func TestCageDebianMirrors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if *instance.Config.User.Name != "cage" || *instance.Config.User.Home != "/home/cage" {
+	if *instance.Config.User.Name != "orvo" || *instance.Config.User.Home != "/home/orvo" {
 		t.Fatal("recreating a base for a legacy environment changed its Linux account")
 	}
 	if _, err := os.Stat(filepath.Join(filepath.Dir(config), "guest-profile.json")); !os.IsNotExist(err) {
@@ -115,7 +115,7 @@ func TestCageDebianMirrors(t *testing.T) {
 	}
 	earlyAPT := false
 	for _, step := range instance.Config.Provision {
-		if step.Mode == limatype.ProvisionModeDependency && step.Script != nil && *step.Script == cage.DebianPrepareScript {
+		if step.Mode == limatype.ProvisionModeDependency && step.Script != nil && *step.Script == orvo.DebianPrepareScript {
 			earlyAPT = true
 		}
 	}
@@ -391,7 +391,7 @@ func TestLimaEphemeralPorts(t *testing.T) {
 	}
 }
 
-func TestCageLimaStartKeepsOnlyExplicitTCPAndUDPForwards(t *testing.T) {
+func TestOrvoLimaStartKeepsOnlyExplicitTCPAndUDPForwards(t *testing.T) {
 	ctx := t.Context()
 	l := newTestLima(t)
 	mounts := []Mount{{Location: t.TempDir(), Writable: true}}
@@ -414,7 +414,7 @@ func TestCageLimaStartKeepsOnlyExplicitTCPAndUDPForwards(t *testing.T) {
 	if err := os.WriteFile(configPath, []byte("{}"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(cage.ConfigEnv, configPath)
+	t.Setenv(orvo.ConfigEnv, configPath)
 	if err := l.Start(ctx, name, io.Discard); !errors.Is(err, ErrUnconfined) {
 		t.Fatalf("start: %v", err)
 	}

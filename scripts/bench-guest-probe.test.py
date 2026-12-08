@@ -7,7 +7,7 @@ probe = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(probe)
 
 BROWSER_DISPLAY = '/usr/bin/Xtigervnc :77 -geometry 2880x1800 -depth 24 -rfbport 15900 -localhost -AlwaysShared'
-DESKTOP_DISPLAY = 'Xtigervnc :78 -geometry 1600x1000 -depth 24 -rfbport -1 -rfbunixpath /run/cage-desktop/vnc.sock'
+DESKTOP_DISPLAY = 'Xtigervnc :78 -geometry 1600x1000 -depth 24 -rfbport -1 -rfbunixpath /run/orvo-desktop/vnc.sock'
 
 
 class Classification(unittest.TestCase):
@@ -18,9 +18,9 @@ class Classification(unittest.TestCase):
             '/opt/claude-desktop/claude-desktop --type=gpu-process': 'claude desktop',
             '/usr/lib/node_modules/code-server/lib/node /usr/lib/code-server': 'editor',
             'claude --resume': 'claude code',
-            '/home/cage/.local/bin/claude': 'claude code',
-            '/usr/bin/python3 /usr/local/bin/cage-desktop-files': 'other',
-            'sshd: cage@notty': 'other',
+            '/home/orvo/.local/bin/claude': 'claude code',
+            '/usr/bin/python3 /usr/local/bin/orvo-desktop-files': 'other',
+            'sshd: orvo@notty': 'other',
         }.items():
             self.assertEqual(probe.classify(command), kind, command)
 

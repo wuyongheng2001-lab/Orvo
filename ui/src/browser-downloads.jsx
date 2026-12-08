@@ -79,7 +79,7 @@ export function useDownloadNotifications(
   }, [downloads, uploading]);
 }
 
-// With the Cage window hidden nobody can answer a file request, and every poll
+// With the Orvo window hidden nobody can answer a file request, and every poll
 // makes the guest inspect its application windows. Downloads still arrive.
 function desktopFilesPollDelay(failures, windowVisible) {
   return Math.min((windowVisible ? 1500 : 4500) * 2 ** Math.min(failures, 4), 15000);
@@ -160,10 +160,10 @@ export function useDesktopFiles(ready, onStatus, nativeDesktops, windowVisible =
               await api("/input/files/desktop/open", {
                 id: request.id,
                 stage: "complete",
-                error: "请在 Cage 桌面应用中打开文件",
+                error: "请在 Orvo 桌面应用中打开文件",
               });
               throw new Error(
-                "请在 Cage 桌面应用中打开文件，或从下载列表保存文件",
+                "请在 Orvo 桌面应用中打开文件，或从下载列表保存文件",
               );
             }
             await native("desktopFileAction", { id: request.id });
@@ -214,7 +214,7 @@ async function saveDownload(item) {
   });
   if (result?.path)
     window.dispatchEvent(
-      new CustomEvent("cage-download-saved", { detail: result }),
+      new CustomEvent("orvo-download-saved", { detail: result }),
     );
   return result;
 }
@@ -273,13 +273,13 @@ export function BrowserDownloads({
     document.addEventListener("pointerdown", dismiss);
     document.addEventListener("focusin", dismiss);
     document.addEventListener("keydown", key, true);
-    document.addEventListener("cage-close-modal", restoreFocus);
+    document.addEventListener("orvo-close-modal", restoreFocus);
     window.addEventListener("resize", position);
     return () => {
       document.removeEventListener("pointerdown", dismiss);
       document.removeEventListener("focusin", dismiss);
       document.removeEventListener("keydown", key, true);
-      document.removeEventListener("cage-close-modal", restoreFocus);
+      document.removeEventListener("orvo-close-modal", restoreFocus);
       window.removeEventListener("resize", position);
     };
   }, [open, anchorRef]);
@@ -289,8 +289,8 @@ export function BrowserDownloads({
         .then((value) => setSaved(Array.isArray(value) ? value : []))
         .catch(() => {});
     refresh();
-    window.addEventListener("cage-download-saved", refresh);
-    return () => window.removeEventListener("cage-download-saved", refresh);
+    window.addEventListener("orvo-download-saved", refresh);
+    return () => window.removeEventListener("orvo-download-saved", refresh);
   }, [open]);
   const items = downloads.map((item) => {
     const local = saved.find((entry) => entry.id === item.id);

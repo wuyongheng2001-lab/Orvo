@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/usererror"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
 )
 
 // All guest platforms return the same observation contract. Do not infer a

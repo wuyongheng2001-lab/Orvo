@@ -11,17 +11,17 @@ import (
 	"strings"
 	"time"
 
-	agentvm "github.com/Lee-xeo/Claude-Cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/env"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostimage"
-	"github.com/Lee-xeo/Claude-Cage/internal/state"
-	"github.com/Lee-xeo/Claude-Cage/internal/ui"
-	"github.com/Lee-xeo/Claude-Cage/internal/version"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	agentvm "github.com/wuyongheng2001-lab/Orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/env"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostimage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/state"
+	"github.com/wuyongheng2001-lab/Orvo/internal/ui"
+	"github.com/wuyongheng2001-lab/Orvo/internal/version"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 )
 
 const setupUsage = "Usage: agent-vm setup [--disk GB] [--memory GB] [--cpus N] [--preinstall=LIST]"
@@ -260,7 +260,7 @@ func (e *app) swapBase(ctx context.Context, b vm.Backend) bool {
 	}
 	// The clone copies the build's running record. The base never runs, and a
 	// record whose PID is later reused would hold every configuration change.
-	if err := os.Remove(filepath.Join(LimaHome(e.state), vmname.Template, "cage-running.json")); err != nil && !os.IsNotExist(err) {
+	if err := os.Remove(filepath.Join(LimaHome(e.state), vmname.Template, "orvo-running.json")); err != nil && !os.IsNotExist(err) {
 		fmt.Fprintf(w, "Warning: could not remove the copied running record from the base VM: %v\n", err)
 	}
 	// The version last: it says the base can be cloned.
@@ -400,8 +400,8 @@ func (e *app) buildBase(ctx context.Context, in install, disk, memory, cpus int)
 	}
 	if lima, ok := b.(*vm.Lima); ok {
 		names := []string{building, vmname.Template}
-		if e.cageProfile != "" {
-			names = append(names, cage.InstanceName(e.cageProfile, cage.EnvironmentDir(e.cageProfile)))
+		if e.orvoProfile != "" {
+			names = append(names, orvo.InstanceName(e.orvoProfile, orvo.EnvironmentDir(e.orvoProfile)))
 		}
 		for _, name := range names {
 			if err := lima.ValidateName(name); err != nil {
@@ -434,7 +434,7 @@ func (e *app) buildBase(ctx context.Context, in install, disk, memory, cpus int)
 		}
 	}
 	resume := false
-	if os.Getenv("CAGE_AGENTS_CONFIG") != "" {
+	if os.Getenv("ORVO_CONFIG") != "" {
 		previous, err := b.Get(ctx, building)
 		resume = err == nil && previous != nil
 	}
@@ -452,7 +452,7 @@ func (e *app) buildBase(ctx context.Context, in install, disk, memory, cpus int)
 	}
 	logPath := e.state.Path("setup.log")
 	var log io.WriteCloser
-	if configPath := os.Getenv(cage.ConfigEnv); configPath != "" {
+	if configPath := os.Getenv(orvo.ConfigEnv); configPath != "" {
 		logPath = filepath.Join(filepath.Dir(configPath), "logs")
 		log = diagnostics.New(filepath.Dir(configPath)).Stream("setup", "info")
 	} else {
@@ -477,7 +477,7 @@ func (e *app) buildBase(ctx context.Context, in install, disk, memory, cpus int)
 				fmt.Fprintln(log, summary)
 				fmt.Fprintln(e.io.Stderr, summary)
 			}
-			if f, ok := e.io.Stdout.(*os.File); ok && ui.IsTerminal(f) && os.Getenv(cage.ConfigEnv) == "" {
+			if f, ok := e.io.Stdout.(*os.File); ok && ui.IsTerminal(f) && os.Getenv(orvo.ConfigEnv) == "" {
 				fmt.Fprint(e.io.Stderr, ui.Tail(logPath, 20))
 			}
 			return false
@@ -521,7 +521,7 @@ func (e *app) buildBase(ctx context.Context, in install, disk, memory, cpus int)
 	fmt.Fprintln(e.io.Stdout, "Installing packages inside VM...")
 	if !windowed(func(w io.Writer) error {
 		code, err := b.Shell(ctx, building, vm.ShellOpts{Args: []string{"bash", "-l"},
-			Stdin: strings.NewReader(cageInstallEnv() + in.exports() + agentvm.SetupScript), Stdout: w, Stderr: w})
+			Stdin: strings.NewReader(orvoInstallEnv() + in.exports() + agentvm.SetupScript), Stdout: w, Stderr: w})
 		if err == nil && code != 0 {
 			err = fmt.Errorf("exit status %d", code)
 		}
@@ -535,8 +535,8 @@ func (e *app) buildBase(ctx context.Context, in install, disk, memory, cpus int)
 	if user, ok := readRegular(e.state.Path("setup.sh")); ok {
 		fmt.Fprintf(e.io.Stdout, "Running custom setup from %s...\n", e.state.Path("setup.sh"))
 		shell := "zsh"
-		if os.Getenv(cage.ConfigEnv) != "" {
-			// Cage owns this script and its Bash functions. A guest's default
+		if os.Getenv(orvo.ConfigEnv) != "" {
+			// Orvo owns this script and its Bash functions. A guest's default
 			// login shell must not change their syntax or reserved variables.
 			shell = "bash"
 		}
@@ -574,15 +574,15 @@ func (e *app) buildBase(ctx context.Context, in install, disk, memory, cpus int)
 	return 0
 }
 
-func cageInstallEnv() string {
-	if os.Getenv("CAGE_AGENTS_CONFIG") != "" {
+func orvoInstallEnv() string {
+	if os.Getenv("ORVO_CONFIG") != "" {
 		progress := ""
-		if os.Getenv("CAGE_SETUP_PROGRESS") == "1" {
-			progress = "CAGE_SETUP_PROGRESS=1\n"
+		if os.Getenv("ORVO_SETUP_PROGRESS") == "1" {
+			progress = "ORVO_SETUP_PROGRESS=1\n"
 		}
 		// Shell variables of this session only; the installers it starts do not
 		// inherit them.
-		return "set -e\nCAGE_AGENTS=1\n" + progress + cage.InstallTLS12Prelude(os.Getenv(cage.InstallTLS12Env) == "1") + cage.DebianPrepareScriptFor(os.Getenv(cage.DebianMirrorEnv)) + "\n" + cage.ToolInstallPrelude()
+		return "set -e\nORVO_AGENTS=1\n" + progress + orvo.InstallTLS12Prelude(os.Getenv(orvo.InstallTLS12Env) == "1") + orvo.DebianPrepareScriptFor(os.Getenv(orvo.DebianMirrorEnv)) + "\n" + orvo.ToolInstallPrelude()
 	}
 	return ""
 }

@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -41,7 +41,7 @@ func TestGuestVersionSnapshotFiltersCodeServerOutput(t *testing.T) {
 		t.Skip("Python 3 is required to exercise the Linux guest version probe")
 	}
 	_, script, _ := strings.Cut(guestVersionSnapshot, "\n")
-	script = strings.TrimSuffix(script, "\nCAGE_VERSIONS")
+	script = strings.TrimSuffix(script, "\nORVO_VERSIONS")
 	const mockTools = `
 import subprocess,sys
 def run(args, **kwargs):
@@ -77,7 +77,7 @@ subprocess.run = run
 }
 
 func TestGuestConnectionRequiresSuccessfulMatchingManifest(t *testing.T) {
-	required := cage.RequiredGuestManifest()
+	required := orvo.RequiredGuestManifest()
 	for _, name := range []string{"current", "missing", "old-revision", "old-protocol", "broken", "interrupted", "interrupted-current", "interrupted-during-read"} {
 		t.Run(name, func(t *testing.T) {
 			manifest := required
@@ -88,7 +88,7 @@ func TestGuestConnectionRequiresSuccessfulMatchingManifest(t *testing.T) {
 				manifest.Protocol++
 			}
 			if name == "interrupted" {
-				manifest = cage.GuestManifest{Updating: true}
+				manifest = orvo.GuestManifest{Updating: true}
 			}
 			if name == "interrupted-current" {
 				manifest.Updating = true
@@ -129,7 +129,7 @@ func TestGuestConnectionSnapshotDetectsInterruptedStart(t *testing.T) {
 			if err := os.MkdirAll(filepath.Join(dir, ".config", "workbench"), 0700); err != nil {
 				t.Fatal(err)
 			}
-			manifest := cage.RequiredGuestManifest()
+			manifest := orvo.RequiredGuestManifest()
 			if state == "outdated" {
 				manifest.Revision = "previous"
 			}
@@ -158,7 +158,7 @@ func TestGuestConnectionSnapshotDetectsInterruptedStart(t *testing.T) {
  return "$status"
 }
 `
-			cmd := exec.Command("bash", "-c", prelude+strings.NewReplacer("/etc/workbench", dir, "/etc/claude-cage", filepath.Join(dir, "legacy-etc")).Replace(guestConnectionSnapshot))
+			cmd := exec.Command("bash", "-c", prelude+strings.NewReplacer("/etc/workbench", dir, "/etc/orvo", filepath.Join(dir, "legacy-etc")).Replace(guestConnectionSnapshot))
 			cmd.Env = append(os.Environ(), "HOME="+dir, "MANIFEST_DIR="+dir, "STATE="+state)
 			out, err := cmd.CombinedOutput()
 			if err != nil {
@@ -183,12 +183,12 @@ func TestGuestConnectionSnapshotDetectsInterruptedStart(t *testing.T) {
 	}
 }
 
-func grantedToolUpdateServer(t *testing.T) (*Server, *cage.EgressGate) {
+func grantedToolUpdateServer(t *testing.T) (*Server, *orvo.EgressGate) {
 	t.Helper()
 	s, gate := interfaceMonitorServer(t)
 	grantTestGate(t, gate)
 	s.ready = true
-	required := cage.RequiredGuestManifest()
+	required := orvo.RequiredGuestManifest()
 	s.guestManifest = &required
 	s.setJobForTest(Job{ID: "tools", Kind: "environment-tools", Running: true})
 	s.publishGate(gate.Status())
@@ -200,14 +200,14 @@ func TestGuestConnectionRecoversAfterLegacyUpdateWasInterrupted(t *testing.T) {
 		t.Skip("the guest update script runs on Linux")
 	}
 	root := t.TempDir()
-	current, legacy := filepath.Join(root, "workbench"), filepath.Join(root, "claude-cage")
-	legacyUser := filepath.Join(root, ".config", "claude-cage")
+	current, legacy := filepath.Join(root, "workbench"), filepath.Join(root, "orvo")
+	legacyUser := filepath.Join(root, ".config", "orvo")
 	for _, dir := range []string{legacy, legacyUser} {
 		if err := os.MkdirAll(dir, 0700); err != nil {
 			t.Fatal(err)
 		}
 	}
-	manifest := cage.RequiredGuestManifest()
+	manifest := orvo.RequiredGuestManifest()
 	manifest.Revision = "previous"
 	old, _ := json.Marshal(manifest)
 	pending := filepath.Join(legacy, "components.updating")
@@ -223,7 +223,7 @@ func TestGuestConnectionRecoversAfterLegacyUpdateWasInterrupted(t *testing.T) {
 	}
 	run := func(script string) []byte {
 		t.Helper()
-		paths := strings.NewReplacer("/etc/workbench", current, "/etc/claude-cage", legacy)
+		paths := strings.NewReplacer("/etc/workbench", current, "/etc/orvo", legacy)
 		cmd := exec.Command("bash", "-c", "sudo() { \"$@\"; }\n"+paths.Replace(script))
 		cmd.Env = append(os.Environ(), "HOME="+root)
 		out, err := cmd.CombinedOutput()
@@ -235,9 +235,9 @@ func TestGuestConnectionRecoversAfterLegacyUpdateWasInterrupted(t *testing.T) {
 	if _, _, err := parseGuestConnection(run(guestConnectionSnapshot)); !errors.Is(err, errGuestRecoveryRequired) {
 		t.Fatalf("legacy marker did not require recovery: %v", err)
 	}
-	start := cage.DefaultConfig().StartScript()
-	const begin = "CAGE_COMPONENT_UPDATE\n(\n"
-	const end = "\n)\nsudo python3 - <<'CAGE_COMPONENT_MANIFEST'"
+	start := orvo.DefaultConfig().StartScript()
+	const begin = "ORVO_COMPONENT_UPDATE\n(\n"
+	const end = "\n)\nsudo python3 - <<'ORVO_COMPONENT_MANIFEST'"
 	bodyStart, bodyEnd := strings.Index(start, begin), strings.LastIndex(start, end)
 	if bodyStart < 0 || bodyEnd < bodyStart+len(begin) {
 		t.Fatal("guest start did not contain the component update")
@@ -254,12 +254,12 @@ func TestGuestConnectionRecoversAfterLegacyUpdateWasInterrupted(t *testing.T) {
 	}
 }
 
-func grantTestGate(t *testing.T, gate *cage.EgressGate) {
+func grantTestGate(t *testing.T, gate *orvo.EgressGate) {
 	t.Helper()
 	state := gate.Status()
-	report := cage.SafetyReport{Policy: cage.SafetyPolicyVersion, ID: "tool-update-test", RunID: state.RunID, CheckID: state.CheckID, Configuration: state.Configuration, CreatedAt: time.Now()}
+	report := orvo.SafetyReport{Policy: orvo.SafetyPolicyVersion, ID: "tool-update-test", RunID: state.RunID, CheckID: state.CheckID, Configuration: state.Configuration, CreatedAt: time.Now()}
 	for _, id := range []string{"egress_policy", "proxy_transport", "dns_transport", "guest_settings", "browser_settings", "filesystem_boundary", "management_boundary", "fail_closed", "udp_policy", "ipv6_policy", "exit_consistency"} {
-		report.Checks = append(report.Checks, cage.SafetyCheck{ID: id, Title: id, Critical: true, State: cage.CheckPassed, Evidence: "synthetic isolated fixture", CheckedAt: report.CreatedAt})
+		report.Checks = append(report.Checks, orvo.SafetyCheck{ID: id, Title: id, Critical: true, State: orvo.CheckPassed, Evidence: "synthetic isolated fixture", CheckedAt: report.CreatedAt})
 	}
 	if err := gate.Grant(report); err != nil {
 		t.Fatal(err)
@@ -267,7 +267,7 @@ func grantTestGate(t *testing.T, gate *cage.EgressGate) {
 }
 
 func TestToolUpdateLeaseHonorsPauseStopAndConfigurationAtRenewal(t *testing.T) {
-	for _, jobKind := range []string{"environment-tools", "claude-desktop-install", "claude-desktop-update", "desktop-app-install", "desktop-app-update"} {
+	for _, jobKind := range []string{"environment-tools", "claude-desktop-install", "claude-desktop-update", "desktop-app-install", "desktop-app-update", "agent-cli-install"} {
 		t.Run(jobKind, func(t *testing.T) {
 			for _, condition := range []string{"allowed", "paused", "stop", "configuration-changed"} {
 				t.Run(condition, func(t *testing.T) {
@@ -280,7 +280,7 @@ func TestToolUpdateLeaseHonorsPauseStopAndConfigurationAtRenewal(t *testing.T) {
 					before := gate.Status()
 					// Windows can grant and renew within the same wall-clock tick.
 					// Advance past the grant tick before requiring a later deadline.
-					for !time.Now().Add(cage.GateLease).After(before.Until) {
+					for !time.Now().Add(orvo.GateLease).After(before.Until) {
 						time.Sleep(time.Millisecond)
 					}
 					switch condition {
@@ -307,11 +307,11 @@ func TestToolUpdateLeaseHonorsPauseStopAndConfigurationAtRenewal(t *testing.T) {
 					after := gate.Status()
 					switch condition {
 					case "allowed":
-						if after.Mode != cage.GateOpen || !after.Until.After(before.Until) {
+						if after.Mode != orvo.GateOpen || !after.Until.After(before.Until) {
 							t.Fatal("tool update lease was not renewed")
 						}
 					case "paused", "configuration-changed":
-						if after.Mode != cage.GateClosed {
+						if after.Mode != orvo.GateClosed {
 							t.Fatal("denied network was renewed")
 						}
 					case "stop":
@@ -341,7 +341,7 @@ func TestToolUpdateDoesNotRestorePausedOrExpiredNetworking(t *testing.T) {
 		if !allowed {
 			t.Fatal("business network pause blocked maintenance")
 		}
-		if gate.Status().Mode != cage.GateClosed {
+		if gate.Status().Mode != orvo.GateClosed {
 			t.Fatal("tool update restored closed network")
 		}
 	}
@@ -426,11 +426,11 @@ func TestMissingOrTruncatedManifestFailClosesAndRecoversOnReattach(t *testing.T)
 			if err != nil {
 				t.Fatal(err)
 			}
-			gate, err := cage.NewEgressGate(cfg)
+			gate, err := orvo.NewEgressGate(cfg)
 			if err != nil {
 				t.Fatal(err)
 			}
-			stopGate, err := cage.StartGateControl(s.configPath, s.instanceDir(), gate)
+			stopGate, err := orvo.StartGateControl(s.configPath, s.instanceDir(), gate)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -495,7 +495,7 @@ func TestMissingOrTruncatedManifestFailClosesAndRecoversOnReattach(t *testing.T)
 					}()
 				}
 			}()
-			clientConfig := fmt.Sprintf("Host *\n HostName 127.0.0.1\n Port %d\n User cage\n StrictHostKeyChecking no\n UserKnownHostsFile %s\n", listener.Addr().(*net.TCPAddr).Port, os.DevNull)
+			clientConfig := fmt.Sprintf("Host *\n HostName 127.0.0.1\n Port %d\n User orvo\n StrictHostKeyChecking no\n UserKnownHostsFile %s\n", listener.Addr().(*net.TCPAddr).Port, os.DevNull)
 			if err := os.WriteFile(filepath.Join(s.instanceDir(), "ssh.config"), []byte(clientConfig), 0600); err != nil {
 				t.Fatal(err)
 			}
@@ -505,7 +505,7 @@ func TestMissingOrTruncatedManifestFailClosesAndRecoversOnReattach(t *testing.T)
 			if err := s.attach(); !guestComponentsUnavailable(err) {
 				t.Fatalf("attach with %q: got %v, want components unavailable", corrupt, err)
 			}
-			if gate.Status().Mode != cage.GateClosed {
+			if gate.Status().Mode != orvo.GateClosed {
 				t.Fatalf("proxy gate stayed open despite %q manifest", corrupt)
 			}
 			s.mu.Lock()
@@ -517,7 +517,7 @@ func TestMissingOrTruncatedManifestFailClosesAndRecoversOnReattach(t *testing.T)
 			}
 
 			// Once retry republishes the current manifest, parseGuestConnection accepts it.
-			required, _ := json.Marshal(cage.RequiredGuestManifest())
+			required, _ := json.Marshal(orvo.RequiredGuestManifest())
 			mu.Lock()
 			manifestPayload = string(required)
 			mu.Unlock()

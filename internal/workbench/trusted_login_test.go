@@ -256,7 +256,7 @@ func TestTrustedLocalDesktopEntryAndWorkload(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = workload.account.trustedLogin("create", "", filepath.Join(base, "Cage", "trusted-local")); err != nil {
+	if err = workload.account.trustedLogin("create", "", filepath.Join(base, "Orvo", "trusted-local")); err != nil {
 		t.Fatal(err)
 	}
 	read := gatewayRequest(gateway, "/api/account", d.generation)
@@ -318,8 +318,8 @@ func TestLegacyPasswordlessWorkspaceReturnsActionableMobileState(t *testing.T) {
 	}
 
 	got := phoneRequestForTest(t, s, "GET", "/api/mobile/cli/projects", "", proof)
-	if got.Code != http.StatusLocked || got.Header().Get("X-Cage-Recovery") != "desktop-account-mobile-access" || !strings.Contains(got.Body.String(), "免密码本机工作区") || !strings.Contains(got.Body.String(), "设置账户密码") {
-		t.Fatalf("expected actionable legacy workspace prompt, got %d header=%q body=%q", got.Code, got.Header().Get("X-Cage-Recovery"), got.Body.String())
+	if got.Code != http.StatusLocked || got.Header().Get("X-Orvo-Recovery") != "desktop-account-mobile-access" || !strings.Contains(got.Body.String(), "免密码本机工作区") || !strings.Contains(got.Body.String(), "设置账户密码") {
+		t.Fatalf("expected actionable legacy workspace prompt, got %d header=%q body=%q", got.Code, got.Header().Get("X-Orvo-Recovery"), got.Body.String())
 	}
 
 	pairStatus := desktopRequestForTest(s, "GET", "/api/mobile-pair", nil)
@@ -347,14 +347,14 @@ func TestLegacyPasswordlessWorkspaceReturnsActionableMobileState(t *testing.T) {
 		t.Fatal(err)
 	}
 	got = phoneRequestForTest(t, s, "GET", "/api/mobile/cli/projects", "", proof)
-	if got.Code != http.StatusLocked || got.Header().Get("X-Cage-Recovery") != "desktop-account-mobile-access" || !strings.Contains(got.Body.String(), "记住登录") {
-		t.Fatalf("expected remember-me prompt, got %d header=%q body=%q", got.Code, got.Header().Get("X-Cage-Recovery"), got.Body.String())
+	if got.Code != http.StatusLocked || got.Header().Get("X-Orvo-Recovery") != "desktop-account-mobile-access" || !strings.Contains(got.Body.String(), "记住登录") {
+		t.Fatalf("expected remember-me prompt, got %d header=%q body=%q", got.Code, got.Header().Get("X-Orvo-Recovery"), got.Body.String())
 	}
 
 	// Truly locked account reports normal locked state without recovery header.
 	a.lock()
 	got = phoneRequestForTest(t, s, "GET", "/api/mobile/cli/projects", "", proof)
-	if got.Code != http.StatusLocked || got.Header().Get("X-Cage-Recovery") != "" || !strings.Contains(got.Body.String(), "Cage 已锁定") {
-		t.Fatalf("expected normal locked response, got %d header=%q body=%q", got.Code, got.Header().Get("X-Cage-Recovery"), got.Body.String())
+	if got.Code != http.StatusLocked || got.Header().Get("X-Orvo-Recovery") != "" || !strings.Contains(got.Body.String(), "Orvo 已锁定") {
+		t.Fatalf("expected normal locked response, got %d header=%q body=%q", got.Code, got.Header().Get("X-Orvo-Recovery"), got.Body.String())
 	}
 }

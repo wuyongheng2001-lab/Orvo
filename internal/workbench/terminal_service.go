@@ -13,14 +13,14 @@ import (
 	"sync/atomic"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/agents"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/agents"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 )
 
 const terminalLimit = 12
 
 var (
-	errTerminalsClosed  = errors.New("后台正在退出，请重新打开 Cage。")
+	errTerminalsClosed  = errors.New("后台正在退出，请重新打开 Orvo。")
 	errTerminalBusy     = errors.New("环境正在执行其他操作")
 	errTerminalNotReady = errors.New("环境尚未就绪或正在重启")
 	errTerminalLimit    = fmt.Errorf("最多同时运行 %d 个终端，请先关闭或归档不用的会话", terminalLimit)
@@ -587,7 +587,7 @@ func (s *Server) selectTerminalClaudeAccount(command, requested string, login bo
 	parts, valid := mobileLaunchArgs(command, claudeSelection{})
 	if !login && valid == nil && len(parts) == 2 && parts[0] == "ccs" {
 		if requested != "" && requested != "auto" {
-			return claudeSelection{}, errors.New("CCS 使用自己的配置，不能指定 Cage 账号")
+			return claudeSelection{}, errors.New("CCS 使用自己的配置，不能指定 Orvo 账号")
 		}
 		return claudeSelection{}, nil
 	}
@@ -694,7 +694,7 @@ func classifyAccountProbeError(err error, stderr string) *accountProbeError {
 			cause:    err,
 			exitCode: exitCode,
 		}
-	case (strings.Contains(lower, "/usr/local/libexec/claude-account") || strings.Contains(lower, "/usr/local/bin/cage-claude-account")) &&
+	case (strings.Contains(lower, "/usr/local/libexec/claude-account") || strings.Contains(lower, "/usr/local/bin/orvo-claude-account")) &&
 		(strings.Contains(lower, "no such file") || strings.Contains(lower, "not found") || strings.Contains(lower, "permission denied")),
 		exitCode == 127 && !strings.Contains(lower, "unshare"):
 		return &accountProbeError{
@@ -767,8 +767,8 @@ func claudeGuestReportCommand(id, subject string) string {
 		// configured API/provider environment. Isolate startup banners from
 		// the JSON output and keep the probe outside every shared project.
 		command = `set -o pipefail; cd "$HOME" && env TERM=xterm-256color COLORTERM=truecolor WORKBENCH_TERMINAL=1 /bin/bash -lic ` +
-			shellescape.Quote(`printf '\nCAGE_CLAUDE_SNAPSHOT '; `+command) +
-			` | sed -n 's/^CAGE_CLAUDE_SNAPSHOT //p'`
+			shellescape.Quote(`printf '\nORVO_CLAUDE_SNAPSHOT '; `+command) +
+			` | sed -n 's/^ORVO_CLAUDE_SNAPSHOT //p'`
 	}
 	return command
 }
@@ -785,7 +785,7 @@ func managedClaudeTerminalScript(workspace, command, accountID, subject string, 
 	if accountID != "default" {
 		// An environment whose components predate the current names keeps its
 		// data under the former one until the update moves it.
-		env += `account_data="$HOME/.local/share/workbench"; if [ ! -e "$account_data" ] && [ ! -L "$account_data" ] && [ -d "$HOME/.local/share/cage" ]; then account_data="$HOME/.local/share/cage"; fi; export CLAUDE_CONFIG_DIR="$account_data/claude-accounts/$ACCOUNT_PROFILE_ID/config"; unset account_data; `
+		env += `account_data="$HOME/.local/share/workbench"; if [ ! -e "$account_data" ] && [ ! -L "$account_data" ] && [ -d "$HOME/.local/share/orvo" ]; then account_data="$HOME/.local/share/orvo"; fi; export CLAUDE_CONFIG_DIR="$account_data/claude-accounts/$ACCOUNT_PROFILE_ID/config"; unset account_data; `
 	}
 	env += `export PATH="/usr/local/libexec/claude-wrapper:$PATH"; `
 	body := env + `eval "$TERMINAL_COMMAND"; unset TERMINAL_COMMAND; exec bash -i`

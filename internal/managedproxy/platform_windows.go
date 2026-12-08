@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 	"golang.org/x/sys/windows"
 )
 
@@ -67,7 +67,7 @@ func stopWindowsCore(profile string) error {
 	}
 	var record windowsCoreRecord
 	if len(b) > 4096 || json.Unmarshal(b, &record) != nil || record.PID == 0 || record.Created == 0 {
-		return errors.New("Cage 代理进程记录无效")
+		return errors.New("Orvo 代理进程记录无效")
 	}
 	core, err := CorePath()
 	if err != nil {
@@ -117,7 +117,7 @@ func stopWindowsCore(profile string) error {
 			return err
 		}
 		if state != windows.WAIT_OBJECT_0 {
-			return errors.New("Cage 代理进程未能及时停止")
+			return errors.New("Orvo 代理进程未能及时停止")
 		}
 	}
 	return removeStaleCore(profile, path)
@@ -184,7 +184,7 @@ func startWindowsCore(ctx context.Context, profile string, s Store) error {
 	}
 	l, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", s.Port))
 	if err != nil {
-		return errors.New("Cage 代理端口已被占用，请更换独立端口")
+		return errors.New("Orvo 代理端口已被占用，请更换独立端口")
 	}
 	l.Close()
 	core, err := CorePath()

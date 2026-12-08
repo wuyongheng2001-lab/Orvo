@@ -15,7 +15,7 @@ const verifier = "http://127.0.0.1:18156"
 var proofClient = &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
 func protectionConfig(w http.ResponseWriter, r *http.Request) {
-	req, err := http.NewRequestWithContext(r.Context(), "GET", verifier+"/local/cage-config", nil)
+	req, err := http.NewRequestWithContext(r.Context(), "GET", verifier+"/local/orvo-config", nil)
 	if err != nil {
 		fail(w, 503, "安全验证暂不可用。")
 		return
@@ -43,7 +43,7 @@ func validatePageProof(ctx context.Context, proof, action string) (bool, error) 
 		return false, nil
 	}
 	content, _ := json.Marshal(map[string]string{"proof": proof, "action": action})
-	req, err := http.NewRequestWithContext(ctx, "POST", verifier+"/local/cage-proof", bytes.NewReader(content))
+	req, err := http.NewRequestWithContext(ctx, "POST", verifier+"/local/orvo-proof", bytes.NewReader(content))
 	if err != nil {
 		return false, err
 	}

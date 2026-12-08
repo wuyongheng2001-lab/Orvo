@@ -30,7 +30,7 @@ bash scripts/licenses.sh
 export PATH="$mobile_dir/.build/bin:$PATH"
 if [[ -n "${JAVA_HOME:-}" ]]; then export PATH="$JAVA_HOME/bin:$PATH"; fi
 if [[ "$platform" == ios ]]; then
-  brand=".build/ios/Assets.xcassets/CageMark.imageset"
+  brand=".build/ios/Assets.xcassets/OrvoMark.imageset"
   mkdir -p "$brand"
   cp ../ui/src/logo.png "$brand/mark.png"
   printf '%s\n' '{"images":[{"filename":"mark.png","idiom":"universal"}],"info":{"author":"xcode","version":1}}' > "$brand/Contents.json"
@@ -42,21 +42,21 @@ if [[ "$platform" == ios ]]; then
   mkdir -p "$icon"
   printf '%s\n' '{"info":{"author":"xcode","version":1}}' > ".build/ios/Assets.xcassets/Contents.json"
   cp ios/AppIcon.json "$icon/Contents.json"
-  sips -z 1024 1024 ../ui/src/logo.png --out "$icon/Cage.png" >/dev/null
+  sips -z 1024 1024 ../ui/src/logo.png --out "$icon/Orvo.png" >/dev/null
   # One arm64 iPhone slice and one simulator slice for this Mac.
   # Each platform framework is then passed to -create-xcframework exactly once.
-  (cd bindings && gomobile bind -target="ios/arm64,iossimulator/$(go env GOHOSTARCH)" -iosversion=17.0 -o "$mobile_dir/.build/ios/Cagemobile.xcframework" .)
+  (cd bindings && gomobile bind -target="ios/arm64,iossimulator/$(go env GOHOSTARCH)" -iosversion=17.0 -o "$mobile_dir/.build/ios/Orvomobile.xcframework" .)
   if [[ "$1" == ios-ipa* ]]; then
-    scheme=CageMobile
-    if [[ "$1" == ios-ipa-basic ]]; then scheme=CageMobileBasic; fi
+    scheme=OrvoMobile
+    if [[ "$1" == ios-ipa-basic ]]; then scheme=OrvoMobileBasic; fi
     output=$(mktemp -d "$mobile_dir/.build/ios/device-XXXXXXXX")
     # Automatic signing creates or updates the development profile only when
     # xcodebuild may contact the developer service with the Xcode account.
-    xcodebuild -project ios/CageMobile.xcodeproj -scheme "$scheme" -configuration Release \
-      -destination 'generic/platform=iOS' -archivePath "$output/CageMobile.xcarchive" \
+    xcodebuild -project ios/OrvoMobile.xcodeproj -scheme "$scheme" -configuration Release \
+      -destination 'generic/platform=iOS' -archivePath "$output/OrvoMobile.xcarchive" \
       -allowProvisioningUpdates \
       DEVELOPMENT_TEAM="$2" archive
-    xcodebuild -exportArchive -archivePath "$output/CageMobile.xcarchive" \
+    xcodebuild -exportArchive -archivePath "$output/OrvoMobile.xcarchive" \
       -exportOptionsPlist ios/DebuggingExport.plist -exportPath "$output/export" \
       -allowProvisioningUpdates
     ipa="$output/export/$scheme.ipa"
@@ -66,16 +66,16 @@ if [[ "$platform" == ios ]]; then
     test -s "$app/embedded.mobileprovision"
     codesign --verify --deep --strict "$app"
     rm -r "$output/check"
-    printf 'Cage iPhone development IPA: %s\n' "$ipa"
+    printf 'Orvo iPhone development IPA: %s\n' "$ipa"
   else
-    xcodebuild -project ios/CageMobile.xcodeproj -target CageMobile -sdk iphoneos -configuration Debug \
+    xcodebuild -project ios/OrvoMobile.xcodeproj -target OrvoMobile -sdk iphoneos -configuration Debug \
       CODE_SIGNING_ALLOWED=NO SYMROOT="$mobile_dir/.build/ios/products" OBJROOT="$mobile_dir/.build/ios/obj" build
   fi
 else
   : "${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK directory}"
   (cd bindings && gomobile bind -target=android/arm64 -androidapi=26 \
     -ldflags='-extldflags=-Wl,-z,max-page-size=16384,-z,common-page-size=16384' \
-    -o "$mobile_dir/.build/android/Cagemobile.aar" .)
+    -o "$mobile_dir/.build/android/Orvomobile.aar" .)
   if [[ "$1" == android-release ]]; then
     bash android/package.sh --release
   else

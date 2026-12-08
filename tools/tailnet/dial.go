@@ -54,7 +54,7 @@ func (n *node) serveDial(listener net.Listener) error {
 	server.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// The existing SSH transport uses Bearer authentication. Standard proxy
 		// clients use Proxy-Authorization so credentials never reach the peer.
-		proxyAuth := "Basic " + base64.StdEncoding.EncodeToString([]byte("cage:"+record.Token))
+		proxyAuth := "Basic " + base64.StdEncoding.EncodeToString([]byte("orvo:"+record.Token))
 		standardProxy := subtle.ConstantTimeCompare([]byte(r.Header.Get("Proxy-Authorization")), []byte(proxyAuth)) == 1
 		controlClient := r.Method == "CONNECT" && r.Header.Get("Origin") == "" && subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+record.Token)) == 1
 		if !standardProxy && !controlClient {
@@ -122,7 +122,7 @@ func dialDirs() []string {
 	}
 	if account, err := user.Current(); err == nil && account.HomeDir != "" {
 		current := filepath.Join(account.HomeDir, ".config", "tailnet")
-		former := filepath.Join(account.HomeDir, ".config", "cage-tailnet")
+		former := filepath.Join(account.HomeDir, ".config", "orvo-tailnet")
 		dir := current
 		if _, err := os.Stat(current); os.IsNotExist(err) {
 			if _, err := os.Stat(former); err == nil {

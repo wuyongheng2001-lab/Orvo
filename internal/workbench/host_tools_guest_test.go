@@ -93,7 +93,7 @@ func TestGuestPluginFilesAreCopiedWhole(t *testing.T) {
 	// The services' own variables stay with them; an ordinary session's reach
 	// the program.
 	shown := run("env")
-	shown.Env = append(shown.Env, "CAGE_LANGUAGE=en", "BROWSER=/usr/local/bin/opener", "TZ=Europe/London")
+	shown.Env = append(shown.Env, "ORVO_LANGUAGE=en", "BROWSER=/usr/local/bin/opener", "TZ=Europe/London")
 	output, err := shown.Output()
 	if err != nil {
 		t.Fatal(err)
@@ -103,7 +103,7 @@ func TestGuestPluginFilesAreCopiedWhole(t *testing.T) {
 			t.Fatalf("%s is missing from the program's environment:\n%s", line, output)
 		}
 	}
-	for _, name := range []string{"CAGE_LANGUAGE=", "BROWSER="} {
+	for _, name := range []string{"ORVO_LANGUAGE=", "BROWSER="} {
 		if strings.Contains("\n"+string(output), "\n"+name) {
 			t.Fatalf("%s reached the program:\n%s", name, output)
 		}

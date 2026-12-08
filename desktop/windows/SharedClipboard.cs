@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 
-namespace Cage.Windows;
+namespace Orvo.Windows;
 
 internal static class SharedClipboard
 {

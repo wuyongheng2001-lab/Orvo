@@ -7,7 +7,7 @@ import { Archive, ArrowLeft, ArrowUp, LoaderCircle, Monitor, RefreshCw, Square, 
 import { RemoteDisplay } from "./remote-browser";
 import { CodeNavigation, ProjectTree, WorkspaceDrawer, WorkspaceSidebar, workspaceTools } from "./workspace-drawer";
 import { deviceCommand } from "./device-navigation.mjs";
-import cageLogo from "../logo.png";
+import orvoLogo from "../logo.png";
 import { accessDenied, request, sessionPath } from "./transport.mjs";
 import { recoverPendingMessage, retryableSessionError, sessionFailureMessage, sessionRetryDelay, sessionRetryLimit } from "./session-recovery.mjs";
 import { activeTurn as active, activeTurnIdForQueue, canDrainQueue, canEditDraft, canSendImmediately, dequeueMessage, enqueueMessage, reconcileDispatchError, reconcileQueueWithSnapshot, removeQueuedMessage, shouldRetryOnQueueAction } from "./message-queue.mjs";
@@ -25,7 +25,7 @@ const labels = {
   running: mobileText("正在运行"), stopping: mobileText("正在停止"), completed: mobileText("已完成"),
   failed: mobileText("运行失败"), stopped: mobileText("已停止"), interrupted: mobileText("运行中断"),
 };
-const nativePhone = navigator.userAgent.includes("CageMobile/1");
+const nativePhone = navigator.userAgent.includes("OrvoMobile/1");
 const phoneWorkspace = nativePhone || location.pathname === "/";
 const tabletMedia = "(min-width: 768px) and (min-height: 540px)";
 const matchesTabletWorkspace = () => phoneWorkspace && typeof matchMedia === "function" && matchMedia(tabletMedia).matches;
@@ -36,14 +36,14 @@ function displayTime(value) {
   return Number.isNaN(date.valueOf()) ? "" : dateFormat.format(date);
 }
 function route() {
-  const value = history.state?.cageCLI || (new URLSearchParams(location.search).get("page") === "archived" ? {tool:"archived"} : null);
+  const value = history.state?.orvoCLI || (new URLSearchParams(location.search).get("page") === "archived" ? {tool:"archived"} : null);
   const id = value?.displayID || value?.browser;
   const displayID = typeof id === "string" && /^[a-f0-9-]{36}$/.test(id) ? id : "";
   const tool = ["settings", "archived"].includes(value?.tool) ? value.tool : displayID && ["browser", "claude", "desktop"].includes(value.tool) ? value.tool : displayID ? "browser" : "code";
   return {tool, displayID, project: typeof value?.project === "string" ? value.project : "", session: typeof value?.session === "string" ? value.session : ""};
 }
 function saveRoute(next, push) {
-  history[push ? "pushState" : "replaceState"]({ ...history.state, cageCLI: next }, "");
+  history[push ? "pushState" : "replaceState"]({ ...history.state, orvoCLI: next }, "");
 }
 
 function Status({ value, awaitingApproval, paused, dotOnly = false }) {
@@ -71,7 +71,7 @@ function App() {
   const [headerSlot, setHeaderSlot] = useState(null);
   const [wideWorkspace, setWideWorkspace] = useState(matchesTabletWorkspace);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [drawer, setDrawer] = useState(() => phoneWorkspace && !matchesTabletWorkspace() && !history.state?.cageCLI && route().tool === "code");
+  const [drawer, setDrawer] = useState(() => phoneWorkspace && !matchesTabletWorkspace() && !history.state?.orvoCLI && route().tool === "code");
   const drafts = useRef(new Map());
   const [expanded, setExpanded] = useState(() => new Map());
   const [catalog, setCatalog] = useState(null);
@@ -86,7 +86,7 @@ function App() {
   const mutationBusy = useRef(false);
   const catalogGeneration = useRef(0);
   const archivedSessions = useRef(new Set());
-  const [devices, setDevices] = useState(() => window.__cageDevices || { current: "", devices: [] });
+  const [devices, setDevices] = useState(() => window.__orvoDevices || { current: "", devices: [] });
   const createRequest = useRef(null);
   const openBrowserRequest = useRef(null);
   const browserControls = useRef(null);
@@ -96,10 +96,10 @@ function App() {
   const refreshAll = useCallback(() => setRefresh((n) => n + 1), []);
   useEffect(() => {
     const update = event => setDevices(event.detail);
-    window.addEventListener("cage-devices", update);
+    window.addEventListener("orvo-devices", update);
     // Native bridges may become available after the document starts loading.
-    if (window.__cageDevices) setDevices(window.__cageDevices);
-    return () => window.removeEventListener("cage-devices", update);
+    if (window.__orvoDevices) setDevices(window.__orvoDevices);
+    return () => window.removeEventListener("orvo-devices", update);
   }, []);
   useEffect(() => {
     if (catalog?.host && devices.current) deviceCommand("name", { id: devices.current, name: catalog.host });
@@ -129,7 +129,7 @@ function App() {
     return () => query.removeEventListener("change", update);
   }, []);
   useEffect(() => {
-    const goBack = () => { openBrowserRequest.current = null; pageGeneration.current++; setCurrent(route()); setDrawer(phoneWorkspace && !matchesTabletWorkspace() && !history.state?.cageCLI); setError(""); };
+    const goBack = () => { openBrowserRequest.current = null; pageGeneration.current++; setCurrent(route()); setDrawer(phoneWorkspace && !matchesTabletWorkspace() && !history.state?.orvoCLI); setError(""); };
     const visibility = () => setVisible(!document.hidden);
     const viewport = window.visualViewport;
     const resize = () => {
@@ -290,8 +290,8 @@ function App() {
   };
   useEffect(() => {
     const openArchives = () => settingsPage("archived");
-    window.addEventListener("cage-open-archives", openArchives);
-    return () => window.removeEventListener("cage-open-archives", openArchives);
+    window.addEventListener("orvo-open-archives", openArchives);
+    return () => window.removeEventListener("orvo-open-archives", openArchives);
   }, [current.project]);
   const sidebarProps = {
     active: current.tool,
@@ -313,8 +313,8 @@ function App() {
       {phoneWorkspace
         ? <button type="button" className="icon-button" aria-haspopup={wideWorkspace ? undefined : "dialog"} aria-expanded={wideWorkspace ? sidebarOpen : drawer}
           aria-label={wideWorkspace ? (sidebarOpen ? mobileText("收起侧栏") : mobileText("展开侧栏")) : mobileText("展开侧栏")}
-          onClick={() => wideWorkspace ? setSidebarOpen(open => !open) : setDrawer(true)}><img className="brand-mark" src={cageLogo} alt={brand.name} /></button>
-        : <a className="icon-button" href="/" aria-label={mobileText("返回工作台")}><img className="brand-mark" src={cageLogo} alt={brand.name} /></a>}
+          onClick={() => wideWorkspace ? setSidebarOpen(open => !open) : setDrawer(true)}><img className="brand-mark" src={orvoLogo} alt={brand.name} /></button>
+        : <a className="icon-button" href="/" aria-label={mobileText("返回工作台")}><img className="brand-mark" src={orvoLogo} alt={brand.name} /></a>}
       {phoneWorkspace ? (
         current.tool === "browser" || current.tool === "claude"
           ? <div className="workspace-address-slot" ref={setAddressSlot} />
@@ -824,7 +824,7 @@ function Chat({ id, drafts, ready, visible, refresh, headerSlot, onOpenWeb, onDe
     <form className="compose" onSubmit={send}>
       {actionError && <Notice onRetry={uncertain ? () => retry(false) : undefined} label={mobileText("再次连接")}>{tr(actionError)}</Notice>}
       {session?.single_turn && <p className="note">{mobileText("当前凭据或路由只能验证本轮。请返回会话列表，新建会话后继续。")}</p>}
-      {!ready && <p className="note">{mobileText("请在电脑上启动 Cage 环境。")}</p>}
+      {!ready && <p className="note">{mobileText("请在电脑上启动 Orvo 环境。")}</p>}
       {session?.paused && <PausedSession id={id} request={request} disabled={!ready || busy}
         onContinued={snapshot => accept(snapshot, session.generation)} />}
       <div className="composer-field">

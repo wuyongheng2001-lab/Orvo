@@ -16,7 +16,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/transfermeta"
+	"github.com/wuyongheng2001-lab/Orvo/internal/transfermeta"
 )
 
 func locationPNG(t *testing.T) []byte {
@@ -165,7 +165,7 @@ func TestClipboardRejectsRawArchive(t *testing.T) {
 	if err := os.MkdirAll(s.instanceDir(), 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(s.instanceDir(), "cage-running.json"), []byte(fmt.Sprintf(`{"pid":%d}`, os.Getpid())), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(s.instanceDir(), "orvo-running.json"), []byte(fmt.Sprintf(`{"pid":%d}`, os.Getpid())), 0600); err != nil {
 		t.Fatal(err)
 	}
 	var archive bytes.Buffer

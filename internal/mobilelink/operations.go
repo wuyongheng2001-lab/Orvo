@@ -1,5 +1,5 @@
 // Package mobilelink connects a paired mobile client to the mobile
-// operations of a single Cage host. It never exposes the full workbench API.
+// operations of a single Orvo host. It never exposes the full workbench API.
 package mobilelink
 
 import (
@@ -19,7 +19,7 @@ import (
 const (
 	maxRequest  = 72 << 10
 	maxResponse = 4 << 20
-	linkOrigin  = "https://cage-mobile.invalid"
+	linkOrigin  = "https://orvo-mobile.invalid"
 )
 
 var sessionPath = regexp.MustCompile(`^/api/mobile/cli/sessions/[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}(/messages|/media|/stop|/approval|/open|/continue|/metadata|/account|/delete|/archive|/restore|/purge)?$`)
@@ -175,7 +175,7 @@ func operations(do performFunc) http.Handler {
 		}
 		reply, err := do(r.Context(), r.Method, r.URL.RequestURI(), body)
 		if err != nil {
-			http.Error(w, "与电脑的连接已中断。请检查手机网络和电脑上的 Cage，再重新读取会话。", http.StatusBadGateway)
+			http.Error(w, "与电脑的连接已中断。请检查手机网络和电脑上的 Orvo，再重新读取会话。", http.StatusBadGateway)
 			return
 		}
 		w.Header().Set("Content-Type", reply.ContentType)

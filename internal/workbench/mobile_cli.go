@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/cliconversation"
+	"github.com/wuyongheng2001-lab/Orvo/internal/cliconversation"
 	"github.com/google/uuid"
 )
 
@@ -21,7 +21,7 @@ var mobileSupervisor string
 
 var mobileCCSProfile = regexp.MustCompile("^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$")
 
-var errMobileLocked = errors.New("Cage 已锁定，请重新解锁后操作")
+var errMobileLocked = errors.New("Orvo 已锁定，请重新解锁后操作")
 
 // Caller holds the account mutex. An operation begun under an old unlock
 // must not gain authority from a later unlock of the same account.
@@ -74,7 +74,7 @@ func (s *Server) mobileRunner(prefix []string, accountID string) cliconversation
 		// Shell startup output goes to stderr so stdout contains only CLI JSON.
 		login := `exec 3>&1 1>&2; exec /bin/bash -lc ` + shellescape.Quote(`exec 1>&3 3>&-; cd -- "$1" && shift && exec "$@"`) + ` "$0" "$@"`
 		argv := []string{"/usr/bin/python3", "-I", "-c", mobileSupervisor, guestPath(workspace), "/bin/bash", "-c",
-			login, "cage-mobile-cli", guestPath(workspace)}
+			login, "orvo-mobile-cli", guestPath(workspace)}
 		argv = append(argv, mobileIdentityCommand(prefix, args)...)
 		command := "exec " + shellescape.QuoteCommand(argv)
 		if accountID != "" {

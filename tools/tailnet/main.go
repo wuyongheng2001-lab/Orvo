@@ -1,4 +1,4 @@
-// Cage's unprivileged Tailscale node. Run only inside the guest: its normal
+// Orvo's unprivileged Tailscale node. Run only inside the guest: its normal
 // packet path enforces the selected proxy, public UDP denial and network pause.
 package main
 
@@ -99,7 +99,7 @@ type node struct {
 }
 
 func dataPaths(home string) (current, former string) {
-	return filepath.Join(home, ".config", "tailnet"), filepath.Join(home, ".config", "cage-tailnet")
+	return filepath.Join(home, ".config", "tailnet"), filepath.Join(home, ".config", "orvo-tailnet")
 }
 
 // dataDir locates the running node's files for dial and browser callbacks.
@@ -281,7 +281,7 @@ func deviceName() string {
 func deviceNameFrom(hostname string) string {
 	var parts []string
 	for _, part := range strings.Split(strings.ToLower(hostname), "-") {
-		if part != "" && part != "cage" && part != "lima" {
+		if part != "" && part != "orvo" && part != "lima" {
 			parts = append(parts, part)
 		}
 	}
@@ -294,7 +294,7 @@ func deviceNameFrom(hostname string) string {
 // formerDeviceName is the name earlier versions gave the device.
 func formerDeviceName() string {
 	hostname, _ := os.Hostname()
-	return "cage-" + strings.TrimPrefix(hostname, "cage-")
+	return "orvo-" + strings.TrimPrefix(hostname, "orvo-")
 }
 func newNode(dir string) (*node, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
@@ -378,7 +378,7 @@ func (n *node) start() error {
 	return n.startServer(s)
 }
 
-// plainHostnameMarker marks a node identity created without the legacy cage- prefix.
+// plainHostnameMarker marks a node identity created without the legacy orvo- prefix.
 const plainHostnameMarker = "hostname-plain"
 
 func (n *node) resolveDeviceName(stateDir string) (string, error) {
@@ -392,7 +392,7 @@ func (n *node) resolveDeviceName(stateDir string) (string, error) {
 			if _, err := os.Stat(filepath.Join(stateDir, "tailscaled.state")); err == nil {
 				if _, err := os.Stat(filepath.Join(stateDir, plainHostnameMarker)); err == nil {
 					host, _ := os.Hostname()
-					previous = strings.TrimPrefix(strings.TrimSpace(host), "cage-")
+					previous = strings.TrimPrefix(strings.TrimSpace(host), "orvo-")
 					if previous == "" {
 						previous = "linux"
 					}
@@ -552,7 +552,7 @@ func applyStatus(out *state, status *ipnstate.Status) {
 func currentUser() string {
 	u, err := user.Current()
 	if err != nil {
-		return "cage"
+		return "orvo"
 	}
 	return filepath.Base(strings.ReplaceAll(u.Username, `\`, "/"))
 }

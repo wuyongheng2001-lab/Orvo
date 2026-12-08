@@ -95,7 +95,7 @@ try {
   await page.getByRole("button", { name: "导出主题", exact: true }).click();
   await page.getByRole("status").filter({ hasText: "主题已导出" }).waitFor();
   assert.ok(sameTheme(parseThemeDocument(exported.text), savedTheme));
-  assert.equal(exported.filename, "森林日光.cage-theme.json");
+  assert.equal(exported.filename, "森林日光.orvo-theme.json");
   cancelExport = true;
   await page.getByRole("button", { name: "导出主题", exact: true }).click();
   await page.waitForFunction(
@@ -113,7 +113,7 @@ try {
   imported = "";
   await page.getByRole("button", { name: "导入主题", exact: true }).click();
   assert.equal(JSON.stringify(state.appearance), original);
-  imported = '{"format":"cage-theme","version":2}';
+  imported = '{"format":"orvo-theme","version":2}';
   await page.getByRole("button", { name: "导入主题", exact: true }).click();
   await page
     .getByRole("alert")
@@ -192,7 +192,7 @@ try {
   const downloadEvent = page.waitForEvent("download");
   await page.getByRole("button", { name: "导出主题", exact: true }).click();
   const download = await downloadEvent;
-  const path = output + "browser-export.cage-theme.json";
+  const path = output + "browser-export.orvo-theme.json";
   await download.saveAs(path);
   const data = parseThemeDocument(await fs.readFile(path, "utf8"));
   assert.ok(sameTheme(data, state.appearance));
@@ -225,7 +225,7 @@ try {
   await saved();
   await page.getByRole("button", { name: "返回工作台", exact: true }).click();
   await page
-    .getByRole("button", { name: "启动 Cage 环境", exact: true })
+    .getByRole("button", { name: "启动 Orvo 环境", exact: true })
     .click();
   await page
     .getByRole("button", { name: "新建终端", exact: true })

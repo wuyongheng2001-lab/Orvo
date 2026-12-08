@@ -1,19 +1,19 @@
 // Real workbench UI with isolated, controllable SSH and local lifecycle responses.
-// Use CAGE_UI_URL for a built workbench served on loopback.
+// Use ORVO_UI_URL for a built workbench served on loopback.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createWorkbench } from "./workbench-fixture.mjs";
 
 const reports = resolve(
-  process.env.CAGE_REMOTE_QA_DIR || "ui/_output/desktop-environments",
+  process.env.ORVO_REMOTE_QA_DIR || "ui/_output/desktop-environments",
 );
 await mkdir(reports, { recursive: true });
 const host = {
   id: "fixture-host",
   name: "开发云服务器",
   host: "dev.example",
-  user: "cage",
+  user: "orvo",
   port: 22,
   auth: { kind: "agent" },
 };
@@ -134,12 +134,12 @@ const click = (name) => page.getByRole("button", { name, exact: true }).click();
 const visible = (name) =>
   page.getByText(name, { exact: true }).first().waitFor();
 try {
-  await page.getByRole("heading", { name: "Claude Cage" }).waitFor();
+  await page.getByRole("heading", { name: "Orvo" }).waitFor();
   assert.equal(view.mode, "local");
   assert.equal(state.requests.some(r => r.path === "/start"), false);
   await click("SSH 主机");
   // The working surface survives opening the sidebar and a failed candidate.
-  await page.getByRole("heading", { name: "Claude Cage" }).waitFor();
+  await page.getByRole("heading", { name: "Orvo" }).waitFor();
   await click("返回工作台侧栏");
   await page.getByRole("navigation", { name: "主导航" }).waitFor();
   await click("SSH 主机");

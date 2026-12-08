@@ -11,9 +11,9 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 export async function createPrivacyController({ preferences, headless = true } = {}) {
-  const browserPath = process.env.CAGE_PRIVACY_BROWSER_PATH || process.env.CAGE_TEST_BROWSER_PATH;
-  assert.ok(browserPath, 'Set CAGE_PRIVACY_BROWSER_PATH or CAGE_TEST_BROWSER_PATH to Chromium');
-  const directory = await realpath(await mkdtemp(join(tmpdir(), 'cage-browser-privacy-')));
+  const browserPath = process.env.ORVO_PRIVACY_BROWSER_PATH || process.env.ORVO_TEST_BROWSER_PATH;
+  assert.ok(browserPath, 'Set ORVO_PRIVACY_BROWSER_PATH or ORVO_TEST_BROWSER_PATH to Chromium');
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'orvo-browser-privacy-')));
   if (preferences) {
     await mkdir(join(directory, 'profile/Default'), { recursive: true });
     await writeFile(join(directory, 'profile/Default/Preferences'), JSON.stringify(preferences));
@@ -70,7 +70,7 @@ export async function createPrivacyController({ preferences, headless = true } =
     await rm(directory, { recursive: true, force: true });
   };
   try {
-    const sourceDirectory = new URL('../internal/cage/', import.meta.url);
+    const sourceDirectory = new URL('../internal/orvo/', import.meta.url);
     for (const name of await readdir(sourceDirectory))
       if ((name.startsWith('browser-') && name.endsWith('.mjs')) || name === 'device-observation.mjs' || name === 'display-density.mjs' || name === 'native-input.mjs' || name === 'browser-extension-archive.py')
         await cp(new URL(name, sourceDirectory), join(directory, name));
@@ -79,9 +79,9 @@ export async function createPrivacyController({ preferences, headless = true } =
     const marker = 'const input = JSON.parse(text || "{}");';
     assert.ok(source.includes(marker));
     assert.ok(source.includes('spawn(browserBinary, flags'), 'Update the isolated browser launch adapter');
-    const adapted = source.replaceAll('/home/cage-browser', directory)
+    const adapted = source.replaceAll('/home/orvo-browser', directory)
       .replace('/etc/workbench/browser-control.json', join(directory, 'control.json'))
-      .replace('/usr/local/lib/cage-split', join(directory, 'extension'))
+      .replace('/usr/local/lib/orvo-split', join(directory, 'extension'))
       .replace('spawn(browserBinary, flags', `spawn(${JSON.stringify(browserPath)}, [...flags, "--use-mock-keychain", "--password-store=basic"]`)
       .replace('"--start-fullscreen",', headless ? '"--headless=new", "--disable-background-networking",' : '"--start-fullscreen", "--disable-background-networking",')
       .replace('server.listen(18500, "127.0.0.1");', 'server.listen(0,"127.0.0.1",()=>console.log("PORT="+server.address().port));')

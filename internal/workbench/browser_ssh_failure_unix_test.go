@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/usererror"
+	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
 )
 
 // standInSSH replaces the OpenSSH client of browser control with a Bash
@@ -72,7 +72,7 @@ func TestBrowserSSHFailureNamesItsReason(t *testing.T) {
 	}{
 		{"refused", "ssh: connect to host 127.0.0.1 port 60022: Connection refused", "browser.ssh.refused", "拒绝连接"},
 		{"unreadable config", "Can't open user config file /secret/ssh.config: Permission denied", "browser.ssh.config", "SSH 配置"},
-		{"auth", "cage@127.0.0.1: Permission denied (publickey).", "browser.ssh.auth", "拒绝了 SSH 认证"},
+		{"auth", "orvo@127.0.0.1: Permission denied (publickey).", "browser.ssh.auth", "拒绝了 SSH 认证"},
 		{"host key", "@@@ WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED! @@@\nHost key verification failed.", "browser.ssh.host_key", "主机密钥"},
 		{"forward", "channel 0: open failed: connect failed: Connection refused\nstdio forwarding failed", "browser.ssh.forward", "浏览器组件没有接受转发"},
 		{"handshake", "kex_exchange_identification: Connection closed by remote host\nConnection closed by 127.0.0.1 port 60022", "browser.ssh.handshake", "建立连接时断开"},
@@ -101,7 +101,7 @@ func TestBrowserSSHFailureNamesItsReason(t *testing.T) {
 			if !strings.Contains(message, tc.reason) || len(message) > 600 {
 				t.Fatalf("reason not named or not short: %s", message)
 			}
-			for _, private := range []string{"EOF", "127.0.0.1", "60022", "cage@", "secret", "id_ed25519", "channel 0", "Permission denied"} {
+			for _, private := range []string{"EOF", "127.0.0.1", "60022", "orvo@", "secret", "id_ed25519", "channel 0", "Permission denied"} {
 				if strings.Contains(message, private) {
 					t.Fatalf("message passes on %q: %s", private, message)
 				}

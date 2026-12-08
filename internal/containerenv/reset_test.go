@@ -23,7 +23,7 @@ func TestContainerArchiveIgnoreAndValidation(t *testing.T) {
 		config: Config{
 			Engine:     "podman",
 			Executable: script,
-			Image:      "example/cage@sha256:" + strings.Repeat("a", 64),
+			Image:      "example/orvo@sha256:" + strings.Repeat("a", 64),
 			CPUs:       2,
 			MemoryBytes: 2 << 30,
 		},

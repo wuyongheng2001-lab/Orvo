@@ -19,7 +19,7 @@ import (
 var guestSessionServer string
 
 const (
-	guestSessionReady   = "CAGE-GUEST-SESSION 1"
+	guestSessionReady   = "ORVO-GUEST-SESSION 1"
 	guestSessionIdle    = 120 * time.Second
 	guestSessionRetry   = 5 * time.Second
 	guestSessionStartup = 10 * time.Second

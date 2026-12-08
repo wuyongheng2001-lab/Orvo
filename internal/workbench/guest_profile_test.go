@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/containerenv"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestprofile"
+	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestprofile"
 )
 
 func TestCreationPreferencesSurviveRetry(t *testing.T) {
@@ -38,11 +38,11 @@ func TestCreationPreferencesSurviveRetry(t *testing.T) {
 	if e != nil || *p != *q {
 		t.Fatal("retry changed creation identity")
 	}
-	script, e := s.linuxTemplate("sudo -u cage cat /home/cage/file")
+	script, e := s.linuxTemplate("sudo -u orvo cat /home/orvo/file")
 	if e != nil || script != "sudo -u alex cat /home/alex/file" {
 		t.Fatal("control command does not follow saved account")
 	}
-	if !s.linuxPathHasPrefix("/home/alex/.local/files/a", "/home/cage/.local/files/") || s.linuxPathHasPrefix("/home/cage/.local/files/a", "/home/cage/.local/files/") {
+	if !s.linuxPathHasPrefix("/home/alex/.local/files/a", "/home/orvo/.local/files/") || s.linuxPathHasPrefix("/home/orvo/.local/files/a", "/home/orvo/.local/files/") {
 		t.Fatal("attachment validator did not follow the configured home")
 	}
 }
@@ -77,11 +77,11 @@ func TestLegacyContainerRetainsItsGuestAccounts(t *testing.T) {
 	fixture := fmt.Sprintf(`#!/bin/sh
 case "$1 $2" in
   "container ls") echo existing ;;
-  "container inspect") echo '[{"Id":"existing","Config":{"Labels":{"cn.cage.profile":"%s"}}}]' ;;
+  "container inspect") echo '[{"Id":"existing","Config":{"Labels":{"cn.orvo.profile":"%s"}}}]' ;;
   "info --format") echo /var/lib/containers ;;
   *) exit 1 ;;
 esac
-`, strings.TrimPrefix(r.Name(), "cage-"))
+`, strings.TrimPrefix(r.Name(), "orvo-"))
 	if err := os.WriteFile(engine, []byte(fixture), 0700); err != nil {
 		t.Fatal(err)
 	}

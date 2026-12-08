@@ -14,14 +14,14 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/desktop"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotehost"
+	"github.com/wuyongheng2001-lab/Orvo/internal/desktop"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotehost"
 	"golang.org/x/net/http/httpguts"
 )
 
 const (
-	remoteApprovalProtocol   = "cage-approval-v1"
+	remoteApprovalProtocol   = "orvo-approval-v1"
 	remoteApprovalFrameLimit = 64 << 10
 	remoteApprovalPingEvery  = 20 * time.Second
 )

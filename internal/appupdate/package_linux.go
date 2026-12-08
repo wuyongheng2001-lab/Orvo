@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 	"golang.org/x/sys/unix"
 )
 
@@ -16,7 +16,7 @@ import (
 func FetchLinuxPackage(ctx context.Context, config string, state State, report func(State)) (State, error) {
 	release := state.selected
 	if release == nil || release.Version != state.LatestVersion || state.Phase != "available" {
-		return state, errors.New("待下载的软件包与此次更新检查不符，请重新运行 cage update。")
+		return state, errors.New("待下载的软件包与此次更新检查不符，请重新运行 orvo update。")
 	}
 	dir := filepath.Join(filepath.Dir(config), "updates")
 	if err := host.EnsurePrivateDir(dir); err != nil {
@@ -29,11 +29,11 @@ func FetchLinuxPackage(ctx context.Context, config string, state State, report f
 	defer lock.Close()
 	if err := unix.Flock(int(lock.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
 		if errors.Is(err, unix.EWOULDBLOCK) {
-			return state, errors.New("同一配置的 Cage 更新正在下载，请稍后重试。")
+			return state, errors.New("同一配置的 Orvo 更新正在下载，请稍后重试。")
 		}
 		return state, err
 	}
 	client := updateClient(config)
 	defer client.CloseIdleConnections()
-	return fetchArchive(ctx, client, config, *release, "Cage.deb", state, report)
+	return fetchArchive(ctx, client, config, *release, "Orvo.deb", state, report)
 }

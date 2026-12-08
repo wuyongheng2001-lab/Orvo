@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const { CAGE_BROWSER_TEST_PLAYWRIGHT, CAGE_BROWSER_TEST_CHROMIUM } = process.env;
+const { ORVO_BROWSER_TEST_PLAYWRIGHT, ORVO_BROWSER_TEST_CHROMIUM } = process.env;
 test("running plugin display fills the pane after a resize (#1484)", {
-  skip: !CAGE_BROWSER_TEST_PLAYWRIGHT || !CAGE_BROWSER_TEST_CHROMIUM,
+  skip: !ORVO_BROWSER_TEST_PLAYWRIGHT || !ORVO_BROWSER_TEST_CHROMIUM,
 }, async (t) => {
-  const { chromium } = await import(pathToFileURL(CAGE_BROWSER_TEST_PLAYWRIGHT));
-  const browser = await chromium.launch({ executablePath: CAGE_BROWSER_TEST_CHROMIUM });
+  const { chromium } = await import(pathToFileURL(ORVO_BROWSER_TEST_PLAYWRIGHT));
+  const browser = await chromium.launch({ executablePath: ORVO_BROWSER_TEST_CHROMIUM });
   t.after(() => browser.close());
   const page = await browser.newPage();
   await page.setContent(`

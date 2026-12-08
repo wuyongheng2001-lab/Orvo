@@ -17,7 +17,7 @@ def data_root(home):
     # Environments whose components predate the current names keep the data
     # under the former one until their next update moves it.
     current = home / ".local/share/workbench"
-    former = home / ".local/share/cage"
+    former = home / ".local/share/orvo"
     return former if not os.path.lexists(current) and former.is_dir() else current
 
 FIELDS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
@@ -50,7 +50,7 @@ def ordinary(path):
 def private_directory(path):
     if not ordinary(path):
         raise ValueError("unsafe statistics directory")
-    mode = 0o777 if os.name == "nt" and os.environ.get("CAGE_REMOTE_APP_CONTAINER") == "1" else 0o700
+    mode = 0o777 if os.name == "nt" and os.environ.get("ORVO_REMOTE_APP_CONTAINER") == "1" else 0o700
     path.mkdir(mode=mode, parents=True, exist_ok=True)
     if os.name != "nt":
         info = path.stat()
@@ -71,7 +71,7 @@ def recovery_resolver():
     # The controller executes the collector as an inline script in the guest.
     # Tests and direct execution use the same runtime from the checkout.
     filename = globals().get("__file__")
-    runtime = Path(filename).resolve().parent.parent / "cage/client_runtime.py" if filename else Path("/usr/local/bin/client_runtime.py")
+    runtime = Path(filename).resolve().parent.parent / "orvo/client_runtime.py" if filename else Path("/usr/local/bin/client_runtime.py")
     try:
         return runpy.run_path(str(runtime)).get("recovered_transcript")
     except OSError:
@@ -326,8 +326,8 @@ def main():
         raise ValueError("invalid cutoff")
     home = Path.home()
     if os.name == "nt":
-        root = Path(os.environ["CAGE_CLI_STATE_ROOT"]).parent / "token-usage"
-        accounts = Path(os.environ["CAGE_CLI_ACCOUNT_ROOT"])
+        root = Path(os.environ["ORVO_CLI_STATE_ROOT"]).parent / "token-usage"
+        accounts = Path(os.environ["ORVO_CLI_ACCOUNT_ROOT"])
     else:
         root = data_root(home) / "token-usage"
         accounts = data_root(home) / "claude-accounts"

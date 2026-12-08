@@ -10,16 +10,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cliconversation"
-	"github.com/Lee-xeo/Claude-Cage/internal/mobilelink"
-	"github.com/Lee-xeo/Claude-Cage/internal/relay"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/cliconversation"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mobilelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/relay"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotelink"
 	"github.com/google/uuid"
 )
 
 func TestMobileTranscriptInBrowser(t *testing.T) {
-	if os.Getenv("CAGE_TEST_MOBILE_BROWSER") == "" {
-		t.Skip("set CAGE_TEST_MOBILE_BROWSER after building the phone UI; needs ffmpeg")
+	if os.Getenv("ORVO_TEST_MOBILE_BROWSER") == "" {
+		t.Skip("set ORVO_TEST_MOBILE_BROWSER after building the phone UI; needs ffmpeg")
 	}
 	s := testServer(t)
 	project, err := filepath.EvalSymlinks(t.TempDir())

@@ -15,7 +15,7 @@ import (
 // The child acknowledges startup only after the inhibitor utility launches it.
 // Closing stdin ends the shell's builtin read, so no orphaned sleep process or
 // permanent system setting remains after the hosting service exits.
-const waitForHost = `printf 'ready\n'; read -r cage_remote_wait`
+const waitForHost = `printf 'ready\n'; read -r orvo_remote_wait`
 
 func holdProcess(ctx context.Context, ready func(), command string, args ...string) error {
 	cmd := exec.Command(command, args...)

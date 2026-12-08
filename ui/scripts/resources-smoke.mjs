@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createWorkbench } from "./workbench-fixture.mjs";
 
 const { browser, page, errors } = await createWorkbench();
-const windowsRuntime = process.env.CAGE_RESOURCE_RUNTIME === "hyperv";
+const windowsRuntime = process.env.ORVO_RESOURCE_RUNTIME === "hyperv";
 let allocation = { automatic: true, memory_gib: 12, cpus: 5 };
 let rejectSave = false;
 const saves = [];
@@ -41,7 +41,7 @@ try {
   await discard.waitFor();
   await discard.getByRole("button", { name: "取消", exact: true }).click();
   assert.equal(await page.getByLabel("内存上限（GiB）", { exact: true }).inputValue(), "4");
-  await page.screenshot({ path: "/tmp/cage-resource-settings.png", fullPage: true });
+  await page.screenshot({ path: "/tmp/orvo-resource-settings.png", fullPage: true });
   await page.getByRole("button", { name: "保存资源配置", exact: true }).click();
   await page.getByText("已保存，下次启动环境时生效。", { exact: true }).waitFor();
   assert.deepEqual(allocation, { automatic: false, memory_gib: 4, cpus: 2 });

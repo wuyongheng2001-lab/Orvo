@@ -24,15 +24,15 @@ const (
 // conpty.dll or OpenConsole.exe. A packaged install always contains both:
 // the Windows build copies the pair and stops if either file is absent or
 // not signed by Microsoft, and the install test checks both paths. A bare
-// go build of cage.exe is not a supported Windows layout. Opening the inbox
+// go build of orvo.exe is not a supported Windows layout. Opening the inbox
 // host instead would recreate the dropped-wheel bug, so this is an error
 // rather than a fallback.
-var errConPTYBundleRequired = errors.New("Windows 10 fullscreen mouse tracking requires runtime/conpty/conpty.dll and OpenConsole.exe beside cage.exe")
+var errConPTYBundleRequired = errors.New("Windows 10 fullscreen mouse tracking requires runtime/conpty/conpty.dll and OpenConsole.exe beside orvo.exe")
 
 // selectConPTYHost chooses the pseudoconsole implementation for a terminal.
 //
 // Builds at or after 20348 already forward mouse tracking. They always use
-// the inbox host, whether or not the bundle sits beside cage.exe. That is
+// the inbox host, whether or not the bundle sits beside orvo.exe. That is
 // the Windows 11 and Windows Server 2022 path, not a fallback for a missing
 // component.
 //

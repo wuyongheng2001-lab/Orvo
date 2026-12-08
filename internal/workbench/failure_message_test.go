@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
 )
 
 func TestExecutionFailureNamesWindowsHypervisorPreflight(t *testing.T) {
@@ -47,7 +47,7 @@ func TestExecutionFailureNamesAPTResolverVariants(t *testing.T) {
 }
 
 func TestExecutionFailureNamesUnconfirmedStop(t *testing.T) {
-	output := "Stopping VM 'claude-cage-downloads-1234'...\nError: VM 'claude-cage-downloads-1234' is still running, or Lima cannot say. See 'claude-cage list'.\n"
+	output := "Stopping VM 'orvo-downloads-1234'...\nError: VM 'orvo-downloads-1234' is still running, or Lima cannot say. See 'orvo list'.\n"
 	message := executionFailure("停止环境", errors.New("exit status 1"), output).Error()
 	if !strings.Contains(message, "无法确认环境已停止") || strings.Contains(message, "可识别") {
 		t.Fatalf("%q", message)
@@ -55,7 +55,7 @@ func TestExecutionFailureNamesUnconfirmedStop(t *testing.T) {
 }
 
 func TestExecutionFailureNamesUnmountablePath(t *testing.T) {
-	output := "Error: project path contains whitespace, which Lima cannot mount:\n  C:/Users/Jae Young/.cage-agents-downloads\nRename the directory, then retry.\n"
+	output := "Error: project path contains whitespace, which Lima cannot mount:\n  C:/Users/Jae Young/.orvo-downloads\nRename the directory, then retry.\n"
 	message := executionFailure("启动环境", errors.New("exit status 1"), output).Error()
 	if !strings.Contains(message, "含有空格") || strings.Contains(message, "可识别") {
 		t.Fatalf("%q", message)
@@ -112,10 +112,10 @@ func TestExecutionFailureNamesMissingQEMU(t *testing.T) {
 
 func TestExecutionFailureNamesLimaHomeConflict(t *testing.T) {
 	rawSamples := []string{
-		`Error: could not query Lima: agent-vm's Lima home C:\Users\alice\.cage-agents\state\lima is also your own Lima's home: set AGENT_VM_LIMA_HOME to a folder for agent-vm alone`,
-		`agent-vm's Lima home /Users/alice/.cage-agents/state/lima is also your own Lima's home: set AGENT_VM_LIMA_HOME to a folder for agent-vm alone`,
-		`agent-vm's Lima home /home/alice/.cage-agents/state/lima is also your own Lima's home: set AGENT_VM_LIMA_HOME to a folder for agent-vm alone`,
-		`agent-vm's Lima home /data/.cage-agents/state/lima is also your own Lima's home: set AGENT_VM_LIMA_HOME to a folder for agent-vm alone`,
+		`Error: could not query Lima: agent-vm's Lima home C:\Users\alice\.orvo\state\lima is also your own Lima's home: set AGENT_VM_LIMA_HOME to a folder for agent-vm alone`,
+		`agent-vm's Lima home /Users/alice/.orvo/state/lima is also your own Lima's home: set AGENT_VM_LIMA_HOME to a folder for agent-vm alone`,
+		`agent-vm's Lima home /home/alice/.orvo/state/lima is also your own Lima's home: set AGENT_VM_LIMA_HOME to a folder for agent-vm alone`,
+		`agent-vm's Lima home /data/.orvo/state/lima is also your own Lima's home: set AGENT_VM_LIMA_HOME to a folder for agent-vm alone`,
 	}
 	for _, raw := range rawSamples {
 		for _, output := range []string{raw, diagnostics.Redact(raw)} {
@@ -136,11 +136,11 @@ func TestExecutionFailureNamesLimaSocketPath(t *testing.T) {
 		"Error: instance name \"my-workspace-12345678\" too long: `[home path]`",
 		"Error: socket path `/Users/alice/state/ssh.sock` is too long: >= UNIX_PATH_MAX=104",
 		"Error: VM name too long: its sockets in /Users/alice/state would need 175 characters, at most 107",
-		"Error: " + cage.LimaSocketPathReason,
+		"Error: " + orvo.LimaSocketPathReason,
 	} {
 		for _, output := range []string{line, diagnostics.Redact(line)} {
 			message := executionFailure("准备 Debian 13 镜像", errors.New("exit status 1"), output).Error()
-			if !strings.Contains(message, cage.LimaSocketPathReason) || !strings.Contains(message, "更短的本地目录") ||
+			if !strings.Contains(message, orvo.LimaSocketPathReason) || !strings.Contains(message, "更短的本地目录") ||
 				strings.Contains(message, "alice") {
 				t.Fatalf("%q -> %q", output, message)
 			}
@@ -150,7 +150,7 @@ func TestExecutionFailureNamesLimaSocketPath(t *testing.T) {
 		"Error: approval request too long",
 		"Error: approval request too long: `[home path]`",
 	} {
-		if msg := executionFailure("审核请求", errors.New("exit status 1"), line).Error(); strings.Contains(msg, cage.LimaSocketPathReason) {
+		if msg := executionFailure("审核请求", errors.New("exit status 1"), line).Error(); strings.Contains(msg, orvo.LimaSocketPathReason) {
 			t.Fatalf("unrelated error reported as a Lima socket failure: %q", msg)
 		}
 	}

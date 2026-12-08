@@ -15,10 +15,10 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
-	"github.com/Lee-xeo/Claude-Cage/internal/state"
-	"github.com/Lee-xeo/Claude-Cage/internal/version"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/state"
+	"github.com/wuyongheng2001-lab/Orvo/internal/version"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 )
 
 // `install` puts agent-vm on the PATH: a link to this executable in

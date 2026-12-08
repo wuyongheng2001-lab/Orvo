@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import { createWorkbench } from "./workbench-fixture.mjs";
 import { startDisplay } from "./rfb-wire-fixture.mjs";
 
-const display = await startDisplay(process.env.CAGE_UI_URL || "http://127.0.0.1:5198", { frameInterval: 1000 });
+const display = await startDisplay(process.env.ORVO_UI_URL || "http://127.0.0.1:5198", { frameInterval: 1000 });
 display.pauseFrames(true);
 const { browser, page, state, errors } = await createWorkbench({
   mockWebSockets: false, url: display.url, viewport: { width: 1100, height: 800 }, deviceScaleFactor: 2,
@@ -18,7 +18,7 @@ const { browser, page, state, errors } = await createWorkbench({
   }),
 });
 page.setDefaultTimeout(10000);
-const output = process.env.CAGE_DISPLAY_REPORT || "/tmp/cage-display-resolution";
+const output = process.env.ORVO_DISPLAY_REPORT || "/tmp/orvo-display-resolution";
 const requests = [], actions = [];
 let failResize = false;
 let runningDensity; // Existing guests/servers omit the density field.
@@ -104,12 +104,12 @@ try {
   await page.getByRole("button", { name: "收起侧栏", exact: true }).click();
   await matched();
   // #1263: the guest's upper-left menu must receive pointer input when the
-  // Cage sidebar is collapsed. Exercise the actual canvas at Retina density.
+  // Orvo sidebar is collapsed. Exercise the actual canvas at Retina density.
   const menuPoint = { x: 20, y: 20 };
   assert.ok(await canvas.evaluate((el, point) => {
     const box = el.getBoundingClientRect();
     return document.elementFromPoint(box.x + point.x, box.y + point.y) === el;
-  }, menuPoint), "Cage chrome intercepts the guest menu");
+  }, menuPoint), "Orvo chrome intercepts the guest menu");
   await canvas.click({ position: menuPoint });
   const deadline = Date.now() + 3000;
   while (!display.stats.lastLeftPress && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 20));

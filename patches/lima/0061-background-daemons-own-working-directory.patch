@@ -3,7 +3,7 @@ Subject: [PATCH] instance, usernet: start background daemons in their own direct
 StartWithPaths starts the hostagent, and usernet.Start the usernet
 daemon, with the caller's working directory. Both outlive the call. An
 embedding program that no longer moves itself into a fixed directory
-(Cage keeps the user's project directory for cage run, see Cage #1187)
+(Orvo keeps the user's project directory for orvo run, see Orvo #1187)
 would leave that directory in use by the daemons for the VM's whole
 life: busy for umount, undeletable and unrenamable on Windows. Run the
 hostagent in inst.Dir and the usernet daemon in its network directory,

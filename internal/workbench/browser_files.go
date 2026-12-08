@@ -13,8 +13,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
-	"github.com/Lee-xeo/Claude-Cage/internal/transfermeta"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/transfermeta"
 )
 
 const browserFileLimit int64 = 2 << 30
@@ -79,7 +79,7 @@ func (s *Server) browserUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	defer prepared.Close()
 	if prepared.Unclean {
-		w.Header().Set("X-Cage-Metadata-Warning", "metadata-may-remain")
+		w.Header().Set("X-Orvo-Metadata-Warning", "metadata-may-remain")
 	}
 	s.proxyBrowserFile(w, r, token, "POST", "/upload-file?"+query.Encode(), prepared.Body, prepared.Size)
 }

@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/desktop"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/desktop"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
 )
 
 func TestHostApprovalPrefersUIAndFallsBackToNative(t *testing.T) {
@@ -91,7 +91,7 @@ func TestUIApprovalBrokerForceAskRejectsAlways(t *testing.T) {
 		t.Error("unexpected native fallback")
 		return desktop.Deny, false
 	}
-	approvals.neverAlways["use-cage/workspace_manage_extension"] = true
+	approvals.neverAlways["use-orvo/workspace_manage_extension"] = true
 
 	events, unsub := broker.subscribe()
 	defer unsub()
@@ -99,7 +99,7 @@ func TestUIApprovalBrokerForceAskRejectsAlways(t *testing.T) {
 	done := make(chan error, 1)
 	go func() {
 		done <- approvals.approveTool(context.Background(), hostbridge.ToolRequest{
-			Plugin:    "use-cage",
+			Plugin:    "use-orvo",
 			Tool:      "workspace_manage_extension",
 			Arguments: `{"action":"reload"}`,
 		})

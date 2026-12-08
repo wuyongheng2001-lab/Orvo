@@ -59,7 +59,7 @@ func TestRelayGroupSourceAndCustomPoolRuntime(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(hops) != 2 || hops[0].GroupName != "CAGE-RELAY-0" || !reflect.DeepEqual(hops[0].Candidates, []string{hk1, hk2, jp1}) || hops[0].CandidateCount != 3 {
+	if len(hops) != 2 || hops[0].GroupName != "ORVO-RELAY-0" || !reflect.DeepEqual(hops[0].Candidates, []string{hk1, hk2, jp1}) || hops[0].CandidateCount != 3 {
 		t.Fatalf("unexpected resolved hops: %+v", hops)
 	}
 
@@ -79,10 +79,10 @@ func TestRelayGroupSourceAndCustomPoolRuntime(t *testing.T) {
 		t.Fatalf("want 2 proxy-groups, got %d: %+v", len(cfg.ProxyGroups), cfg.ProxyGroups)
 	}
 	if cfg.ProxyGroups[0]["name"] != Group || !reflect.DeepEqual(cfg.ProxyGroups[0]["proxies"], []any{exitID}) {
-		t.Fatalf("CAGE group should stay pinned to exit: %+v", cfg.ProxyGroups[0])
+		t.Fatalf("ORVO group should stay pinned to exit: %+v", cfg.ProxyGroups[0])
 	}
 	relayPG := cfg.ProxyGroups[1]
-	if relayPG["name"] != "CAGE-RELAY-0" || relayPG["type"] != "fallback" {
+	if relayPG["name"] != "ORVO-RELAY-0" || relayPG["type"] != "fallback" {
 		t.Fatalf("unexpected relay group: %+v", relayPG)
 	}
 	if !reflect.DeepEqual(relayPG["proxies"], []any{hk1, hk2, jp1}) {
@@ -96,16 +96,16 @@ func TestRelayGroupSourceAndCustomPoolRuntime(t *testing.T) {
 	if _, hasDialer := byName[hk2]["dialer-proxy"]; hasDialer {
 		t.Fatalf("hop 0 candidate hk2 retained imported dialer-proxy: %+v", byName[hk2])
 	}
-	// Exit must dial through CAGE-RELAY-0.
-	if byName[exitID]["dialer-proxy"] != "CAGE-RELAY-0" {
-		t.Fatalf("exit dialer-proxy = %v, want CAGE-RELAY-0", byName[exitID]["dialer-proxy"])
+	// Exit must dial through ORVO-RELAY-0.
+	if byName[exitID]["dialer-proxy"] != "ORVO-RELAY-0" {
+		t.Fatalf("exit dialer-proxy = %v, want ORVO-RELAY-0", byName[exitID]["dialer-proxy"])
 	}
 	// Per-account route for hk2 must keep its own cloned route-<id> with original imported dialer-proxy.
 	acctHK2, ok := byName["route-"+hk2]
 	if !ok || acctHK2["dialer-proxy"] != hk1 {
 		t.Fatalf("per-account route for hk2 did not preserve original dialer-proxy: %+v", acctHK2)
 	}
-	// Per-account route for exitID must keep its own cloned route-<id> without CAGE-RELAY-0.
+	// Per-account route for exitID must keep its own cloned route-<id> without ORVO-RELAY-0.
 	acctExit, ok := byName["route-"+exitID]
 	if !ok || acctExit["dialer-proxy"] != nil {
 		t.Fatalf("per-account route for exit leaked environment relay group: %+v", acctExit)
@@ -298,9 +298,9 @@ func TestRelayGroupRefreshRelaxedPruning(t *testing.T) {
 
 func findTestMihomo(t *testing.T) string {
 	t.Helper()
-	if p := os.Getenv("CAGE_TEST_REAL_MIHOMO"); p != "" {
+	if p := os.Getenv("ORVO_TEST_REAL_MIHOMO"); p != "" {
 		if !filepath.IsAbs(p) {
-			t.Fatal("CAGE_TEST_REAL_MIHOMO must be an absolute path to the test binary")
+			t.Fatal("ORVO_TEST_REAL_MIHOMO must be an absolute path to the test binary")
 		}
 		return p
 	}
@@ -421,7 +421,7 @@ func startTestConnectProxy(t *testing.T, hits *atomic.Int32) (addr string, stop 
 func TestRelayGroupRealMihomoValidationAndFailover(t *testing.T) {
 	mihomoPath := findTestMihomo(t)
 	if mihomoPath == "" {
-		t.Skip("set CAGE_TEST_REAL_MIHOMO or provide the bundled Mihomo binary")
+		t.Skip("set ORVO_TEST_REAL_MIHOMO or provide the bundled Mihomo binary")
 	}
 	profile := t.TempDir()
 	s, err := Load(profile)
@@ -594,7 +594,7 @@ func verifyRelayFailover(t *testing.T, mihomoPath string, s Store, r1, r2, exitI
 	})
 
 	// Wait for Mihomo ApplyConfig to finish completely (control API, mixed-port,
-	// unified-delay, routing rules, CAGE group, and the relay group).
+	// unified-delay, routing rules, ORVO group, and the relay group).
 	// Mihomo opens the Unix controller socket before ApplyConfig finishes loading
 	// rules and activating the tunnel; sending proxy traffic as soon as only
 	// the relay group responds can race with rule/tunnel activation and
@@ -637,7 +637,7 @@ func verifyRelayFailover(t *testing.T, mihomoPath string, s Store, r1, r2, exitI
 		time.Sleep(50 * time.Millisecond)
 	}
 
-	proxyURL, err := url.Parse(fmt.Sprintf("http://cage:%s@127.0.0.1:%d", s.Auth, mixedPort))
+	proxyURL, err := url.Parse(fmt.Sprintf("http://orvo:%s@127.0.0.1:%d", s.Auth, mixedPort))
 	if err != nil {
 		t.Fatal(err)
 	}

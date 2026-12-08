@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func TestTerminalRetryNeedsFreshEgressCountersAndRetainsDNS(t *testing.T) {
@@ -40,7 +40,7 @@ func TestTerminalRetryNeedsFreshEgressCountersAndRetainsDNS(t *testing.T) {
 				ctx, cancel = context.WithTimeout(ctx, time.Second)
 				defer cancel()
 			}
-			state := cage.GateStatus{Mode: cage.GateChecking, RunID: "run", Epoch: 7, CheckID: "check"}
+			state := orvo.GateStatus{Mode: orvo.GateChecking, RunID: "run", Epoch: 7, CheckID: "check"}
 			calls := 0
 			s.safetyProbeControl = func(_ context.Context, command string) ([]byte, error) {
 				calls++
@@ -77,7 +77,7 @@ func TestTerminalRetryNeedsFreshEgressCountersAndRetainsDNS(t *testing.T) {
 				}
 				return json.Marshal(v)
 			}
-			result, err := s.terminalNetworkObservation(ctx, state, func(context.Context) (cage.GateStatus, error) { return state, nil })
+			result, err := s.terminalNetworkObservation(ctx, state, func(context.Context) (orvo.GateStatus, error) { return state, nil })
 			if calls != tc.attempts {
 				t.Fatalf("attempts=%d want %d", calls, tc.attempts)
 			}

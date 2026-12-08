@@ -44,17 +44,17 @@ try {
   const settings = () => card().getByRole("button", { name: "设置", exact: true });
   const name = () => card().getByRole("textbox", { name: "账号命令名", exact: true });
   const valueFor = label => card().locator("dt").filter({ hasText: label }).locator("..").locator("dd");
-  await card().getByText("cage sarah", { exact: true }).waitFor();
+  await card().getByText("orvo sarah", { exact: true }).waitFor();
   await page.getByRole("article", { name: "#11 旧版记录", exact: true }).getByText("未设置", { exact: true }).waitFor();
   await settings().focus();
   await settings().press("Enter");
   // Each field has its own visible label, including the full fixed ID.
-  for (const [label, expected] of [["Cage 编号", "#03"], ["Cage ID", id], ["Claude 邮箱", original.email]]) {
+  for (const [label, expected] of [["Orvo 编号", "#03"], ["Orvo ID", id], ["Claude 邮箱", original.email]]) {
     assert.equal(await valueFor(label).textContent(), expected);
   }
   assert.equal(await name().inputValue(), "sarah");
   assert.equal(await card().getByRole("button", { name: "保存名称" }).isDisabled(), true);
-  const capture = process.env.CAGE_TEST_CAPTURE;
+  const capture = process.env.ORVO_TEST_CAPTURE;
   if (capture) {
     await mkdir(capture, { recursive: true });
     await page.screenshot({ path: join(capture, "account-name-desktop.png"), animations: "disabled" });
@@ -68,12 +68,12 @@ try {
   await name().press("Enter");
   await page.getByRole("alert").filter({ hasText: conflict }).waitFor();
   assert.equal(await name().inputValue(), "OPS");
-  await card().getByText("cage sarah", { exact: true }).waitFor();
+  await card().getByText("orvo sarah", { exact: true }).waitFor();
   assert.deepEqual(profiles[0], original);
   const renamed = "研发-é_2";
   await name().fill(renamed);
   await name().press("Enter");
-  await card().getByText("cage " + renamed, { exact: true }).waitFor();
+  await card().getByText("orvo " + renamed, { exact: true }).waitFor();
   assert.equal(await name().evaluate(input => input === document.activeElement), true);
   assert.equal(await page.getByRole("alert").filter({ hasText: conflict }).count(), 0);
   assert.deepEqual(mutations, [{ action: "update", id, name: "OPS" }, { action: "update", id, name: renamed }]);
@@ -97,15 +97,15 @@ try {
   const maximumName = "𐐀".repeat(64);
   await name().fill(maximumName);
   await name().press("Enter");
-  await card().getByText("cage " + maximumName, { exact: true }).waitFor();
+  await card().getByText("orvo " + maximumName, { exact: true }).waitFor();
   assert.ok(await card().evaluate(el => el.scrollWidth <= el.clientWidth + 1));
   await name().fill("sarah.work");
   await card().getByRole("button", { name: "保存名称" }).click();
-  await card().getByText("cage sarah.work", { exact: true }).waitFor();
+  await card().getByText("orvo sarah.work", { exact: true }).waitFor();
   await card().getByRole("button", { name: "修改 旧备注 的备注" }).click();
   await card().getByRole("textbox", { name: "账号备注" }).fill("值班备注");
   await card().getByRole("button", { name: "保存备注" }).click();
-  await page.getByRole("article", { name: "#03 值班备注", exact: true }).getByText("cage sarah.work", { exact: true }).waitFor();
+  await page.getByRole("article", { name: "#03 值班备注", exact: true }).getByText("orvo sarah.work", { exact: true }).waitFor();
   assert.deepEqual(mutations.slice(-2), [{ action: "update", id, name: "sarah.work" }, { action: "update", id, label: "值班备注" }]);
   assert.deepEqual(profiles[0], { ...original, name: "sarah.work", label: "值班备注" });
   const enabled = card().getByRole("checkbox", { name: "参与自动分配" });

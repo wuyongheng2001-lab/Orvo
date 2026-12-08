@@ -12,7 +12,7 @@ export const workspaceTools = [
 
 export function CodeNavigation({catalog, project, sessions, current, creating, onProject, onSession, onNew, onAction, formatTime}) {
   if (!catalog) return <p className="nav-note" role="status">{mobileText("正在读取项目…")}</p>;
-  if (!project) return <p className="nav-note">{mobileText("请先在电脑 Cage 打开项目。")}</p>;
+  if (!project) return <p className="nav-note">{mobileText("请先在电脑 Orvo 打开项目。")}</p>;
   return <section className="code-navigation" aria-label={mobileText("Claude Code 项目和会话")}>
     <div className="project-field">
       <InlineSelect label={mobileText("选择项目")} icon={<FolderOpen size={16} />} value={project.path}
@@ -24,7 +24,7 @@ export function CodeNavigation({catalog, project, sessions, current, creating, o
       {creating ? <LoaderCircle size={15} className="spin" /> : <Plus size={15} />}{mobileText("新建会话")}</button></div>
     {sessions.length ? <ul className="session-list">{sessions.map(s => <SessionRow key={s.id} session={s} current={current === s.id}
       disabled={creating} onSelect={() => onSession(s.id)} onAction={onAction} detail={formatTime(s.updated_at)}/>)}</ul>
-      : <p className="nav-note">{catalog.ready ? mobileText("这个项目还没有会话。") : mobileText("请先在电脑上启动 Cage。")}</p>}
+      : <p className="nav-note">{catalog.ready ? mobileText("这个项目还没有会话。") : mobileText("请先在电脑上启动 Orvo。")}</p>}
   </section>;
 }
 
@@ -34,7 +34,7 @@ export function ProjectTree({catalog, projectPath, sessionID, expanded, toggle, 
     <h2>Claude Code</h2>
     {catalog?.shared_sessions === false && <p className="nav-note">{mobileText("当前启动配置使用独立移动会话。共享电脑终端需要使用 claude 启动命令。")}</p>}
     {!catalog ? <p className="nav-note" role="status">{mobileText("正在读取项目…")}</p> :
-      !projects.length ? <p className="nav-note">{mobileText("请在电脑 Cage 打开项目。")}</p> : projects.map((project, index) => {
+      !projects.length ? <p className="nav-note">{mobileText("请在电脑 Orvo 打开项目。")}</p> : projects.map((project, index) => {
         const path = project.path;
         const open = expanded.get(path) ?? (path === projectPath || index === 0);
         const name = projects.some(other => other !== project && other.name === project.name) ? path : project.name;
@@ -72,7 +72,7 @@ function WorkspaceSidebarBody({active, name, onTool, onExit, onSettings, nativeP
       {children}
     </div>
     <footer className="drawer-footer"><button className="drawer-exit" type="button" onClick={onSettings}><Settings size={18}/>{mobileText("设置")}</button>
-      <a className="drawer-exit" href={nativePhone ? "cage://home" : "/"}
+      <a className="drawer-exit" href={nativePhone ? "orvo://home" : "/"}
       onClick={event => {if (onExit()) event.preventDefault();}}><LogOut size={18}/>{mobileText("退出")}</a></footer>
   </>;
 }

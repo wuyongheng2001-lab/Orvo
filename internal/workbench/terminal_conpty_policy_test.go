@@ -24,7 +24,7 @@ func TestSelectConPTYHostKeepsMouseTrackingOnWindows10(t *testing.T) {
 		t.Fatalf("Windows 10 without a bundle returned %v", err)
 	}
 	// Server 2022 and Windows 11 already forward the sequences, with or
-	// without the files the installer places beside cage.exe.
+	// without the files the installer places beside orvo.exe.
 	for _, build := range []uint32{20348, 22000, 26100} {
 		got, err = selectConPTYHost(build, true)
 		if err != nil || got != conptyHostInbox {

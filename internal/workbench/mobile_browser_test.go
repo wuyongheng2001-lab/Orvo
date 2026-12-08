@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/mobilelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mobilelink"
 	"github.com/google/uuid"
 )
 
@@ -29,7 +29,7 @@ func pairedHostRequest(s *Server, method, path, body string) *httptest.ResponseR
 
 // Called with a real QR enrollment, relay tunnel, TLS peer and authenticated
 // workbench. Guest HTTP responses and the X display effect use bounded fixtures.
-func testPairedBrowser(t *testing.T, ctx context.Context, s *Server, phone *mobilelink.Client, gate *cage.EgressGate) {
+func testPairedBrowser(t *testing.T, ctx context.Context, s *Server, phone *mobilelink.Client, gate *orvo.EgressGate) {
 	t.Helper()
 	s.phones.mu.Lock()
 	profile := s.phones.peerLocked()

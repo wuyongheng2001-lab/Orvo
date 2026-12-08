@@ -25,14 +25,19 @@ type Desktop struct {
 	Documentation string `json:"documentation"`
 }
 
-func DefaultVisible() []string { return []string{"codex", "opencode", "cursor", "antigravity"} }
+func DefaultVisible() []string {
+	return []string{"codex", "opencode", "cursor", "antigravity", "claude", "grok", "copilot"}
+}
 
 func List() []Agent {
 	return []Agent{
-		{ID: "codex", Label: "Codex", Name: "Codex CLI", Command: "codex", Install: "npm install --global --prefix \"$HOME/.local\" @openai/codex@0.174.0", Login: []string{"login", "--device-auth"}, CanLogin: true, Preinstalled: true, Desktop: &Desktop{ID: "codex", Title: "Codex · Linux Preview", Preview: true, Documentation: "https://learn.chatgpt.com/docs/linux/linux-app"}},
-		{ID: "opencode", Label: "OpenCode", Name: "OpenCode", Command: "opencode", Install: "npm install --global --prefix \"$HOME/.local\" opencode-ai", Desktop: &Desktop{ID: "opencode", Title: "OpenCode Desktop", Documentation: "https://opencode.ai/desktop"}},
-		{ID: "cursor", Label: "Cursor", Name: "Cursor", Desktop: &Desktop{ID: "cursor", Title: "Cursor · Linux", Documentation: "https://cursor.com/download"}},
-		{ID: "antigravity", Label: "Antigravity", Name: "Antigravity", Desktop: &Desktop{ID: "antigravity", Title: "Antigravity · Linux", Documentation: "https://antigravity.google/download?os=linux"}},
+		{ID: "codex", Label: "Codex", Name: "Codex", Command: "codex", Install: "npm install --global --prefix \"$HOME/.local\" @openai/codex@latest", Login: []string{"login", "--device-auth"}, CanLogin: true, Desktop: &Desktop{ID: "codex", Title: "Codex", Preview: true, Documentation: "https://learn.chatgpt.com/docs/linux/linux-app"}},
+		{ID: "opencode", Label: "OpenCode", Name: "OpenCode", Command: "opencode", Install: "npm install --global --prefix \"$HOME/.local\" @opencode/cli@latest", Desktop: &Desktop{ID: "opencode", Title: "OpenCode", Documentation: "https://opencode.ai/desktop"}},
+		{ID: "cursor", Label: "Cursor", Name: "Cursor", Command: "cursor-agent", Desktop: &Desktop{ID: "cursor", Title: "Cursor", Documentation: "https://cursor.com/download"}},
+		{ID: "antigravity", Label: "Antigravity", Name: "Antigravity", Command: "agy", Desktop: &Desktop{ID: "antigravity", Title: "Antigravity", Documentation: "https://antigravity.google/download?os=linux"}},
+		{ID: "claude", Label: "Claude", Name: "Claude", Command: "claude", Desktop: &Desktop{ID: "claude", Title: "Claude", Documentation: "https://code.claude.com/docs/en/desktop-linux"}},
+		{ID: "grok", Label: "Grok", Name: "Grok", Command: "grok", Desktop: &Desktop{ID: "grok", Title: "Grok", Documentation: "https://grok.com/product/download"}},
+		{ID: "copilot", Label: "GitHub Copilot", Name: "GitHub Copilot", Command: "copilot", Desktop: &Desktop{ID: "copilot", Title: "GitHub Copilot", Documentation: "https://github.com/github/app"}},
 		{ID: "vibe", Label: "Mistral Vibe", Name: "Mistral Vibe", Command: "vibe", Install: "uv tool install mistral-vibe"},
 		{ID: "pi", Label: "Pi", Name: "Pi", Command: "pi", Install: "npm install --global --prefix \"$HOME/.local\" @mariozechner/pi-coding-agent"},
 	}

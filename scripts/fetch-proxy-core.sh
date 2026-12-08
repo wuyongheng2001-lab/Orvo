@@ -2,10 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # The release and every checksum are pinned in packaging/proxy-core.json.
-case "${CAGE_CORE_ARCH:-$(uname -m)}" in
+case "${ORVO_CORE_ARCH:-$(uname -m)}" in
   arm64) platform=darwin-arm64 ;;
   x86_64|amd64) platform=darwin-amd64 ;;
-  *) echo 'Unsupported Cage proxy-core architecture' >&2; exit 1 ;;
+  *) echo 'Unsupported Orvo proxy-core architecture' >&2; exit 1 ;;
 esac
 version=$(node scripts/proxy-core.mjs get version)
 pinned_asset=$(node scripts/proxy-core.mjs get asset "$platform")
@@ -35,14 +35,14 @@ Source archive: $source_url (SHA-256 $source_checksum)
 To retry the download, remove any cached files reported as invalid. Alternatively:
   - Download the plain-text LICENSE from the URL above on a connected machine and copy it to $PWD/$directory/LICENSE
   - Save the source archive above as $PWD/$source_archive
-  - Set CAGE_GITHUB_MIRROR to a reachable HTTPS GitHub mirror prefix and rerun the build
+  - Set ORVO_GITHUB_MIRROR to a reachable HTTPS GitHub mirror prefix and rerun the build
 EOF
     exit 1
   fi
   mv "$directory/LICENSE.part" "$directory/LICENSE"
 fi
 cat > "$directory/NOTICE" <<EOF
-Mihomo $version, distributed as a separate executable by Cage.
+Mihomo $version, distributed as a separate executable by Orvo.
 Upstream: https://github.com/MetaCubeX/mihomo
 Source for this unmodified binary: $source_url
 License: GPL-3.0. See LICENSE.

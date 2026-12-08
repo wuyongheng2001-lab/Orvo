@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { createWorkbench } from "./workbench-fixture.mjs";
 
-const base = process.env.CAGE_UI_URL || "http://127.0.0.1:5209";
-const engine = process.env.CAGE_TEST_BROWSER || "chromium";
-const output = process.env.CAGE_TEST_CAPTURE || "../output/archive-bulk-20261108";
+const base = process.env.ORVO_UI_URL || "http://127.0.0.1:5209";
+const engine = process.env.ORVO_TEST_BROWSER || "chromium";
+const output = process.env.ORVO_TEST_CAPTURE || "../output/archive-bulk-20261108";
 const alpha = "/fixture/alpha", beta = "/fixture/beta";
 const seed = [
   {id:"a1",workspace:alpha,title:"项目方案",pinned:true},
@@ -113,7 +113,7 @@ try {
   assert.deepEqual(operations.filter(o => o.operation === "purge").map(o => o.id),["b1","b2","b2"]);
   // Phone uses the same component and host API, including offline restore and deletion restrictions.
   sessions = structuredClone(seed);
-  const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:"CageMobile/1"});
+  const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:"OrvoMobile/1"});
   const phone = await context.newPage();
   const phoneErrors = []; phone.on("pageerror",e => phoneErrors.push(e.message));
   let ready = false;

@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/clipboardfiles"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/clipboardfiles"
 	"github.com/gorilla/websocket"
 )
 
@@ -57,7 +57,7 @@ func TestLinuxClipboardCommandFitsWindowsProcessLimit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(script) != cage.SharedClipboardHelper {
+	if string(script) != orvo.SharedClipboardHelper {
 		t.Fatal("剪贴板脚本在压缩传输中发生变化")
 	}
 }
@@ -79,23 +79,23 @@ func TestDesktopClipboardCommandIsScopedAndValidatesID(t *testing.T) {
 	if !strings.HasSuffix(importCmd.Args[len(importCmd.Args)-1], " --import --session sess-1 --desktop "+id) {
 		t.Fatalf("desktop clipboard import missing scoped flags: %s", importCmd.Args[len(importCmd.Args)-1])
 	}
-	exportCmd, _, err := s.clipboardCommand(t.Context(), "export", clipboardFileSelection{User: "cage", Paths: []string{"/tmp/a.txt"}, DesktopID: id})
+	exportCmd, _, err := s.clipboardCommand(t.Context(), "export", clipboardFileSelection{User: "orvo", Paths: []string{"/tmp/a.txt"}, DesktopID: id})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasSuffix(exportCmd.Args[len(exportCmd.Args)-1], " --export-user cage --paths-stdin --desktop "+id) {
+	if !strings.HasSuffix(exportCmd.Args[len(exportCmd.Args)-1], " --export-user orvo --paths-stdin --desktop "+id) {
 		t.Fatalf("desktop clipboard export missing scoped flags: %s", exportCmd.Args[len(exportCmd.Args)-1])
 	}
 	for _, invalid := range []string{"default", "../other", id + ";echo bad"} {
 		for _, op := range []string{"stream", "import", "export"} {
-			if _, _, err := s.clipboardCommand(t.Context(), op, clipboardFileSelection{User: "cage", DesktopID: invalid}); err == nil {
+			if _, _, err := s.clipboardCommand(t.Context(), op, clipboardFileSelection{User: "orvo", DesktopID: invalid}); err == nil {
 				t.Fatalf("accepted invalid instance %q for %s", invalid, op)
 			}
 		}
 	}
 	// File selections are scoped by DesktopID so identical paths in separate PrivateTmp namespaces do not collide.
-	defaultSel := s.registerClipboardFiles([]string{"/tmp/shared.txt"}, "cage")
-	desktopSel := s.registerClipboardFiles([]string{"/tmp/shared.txt"}, "cage", id)
+	defaultSel := s.registerClipboardFiles([]string{"/tmp/shared.txt"}, "orvo")
+	desktopSel := s.registerClipboardFiles([]string{"/tmp/shared.txt"}, "orvo", id)
 	if defaultSel == desktopSel {
 		t.Fatal("file selection collided across default and isolated desktop instances")
 	}
@@ -230,9 +230,9 @@ func TestClipboardReceiveRequiresProducerCompletion(t *testing.T) {
 			temp := t.TempDir()
 			t.Setenv("TMPDIR", temp)
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				w.Header().Set("Trailer", "X-Cage-Clipboard-Status")
+				w.Header().Set("Trailer", "X-Orvo-Clipboard-Status")
 				_, _ = w.Write(archive.Bytes())
-				w.Header().Set("X-Cage-Clipboard-Status", status)
+				w.Header().Set("X-Orvo-Clipboard-Status", status)
 			}))
 			defer server.Close()
 			response, err := server.Client().Get(server.URL)
@@ -264,7 +264,7 @@ func TestClipboardReceiveRequiresProducerCompletion(t *testing.T) {
 		})
 	}
 	// Losing the connection before all file bytes arrive must not create a file.
-	response := &http.Response{Body: io.NopCloser(bytes.NewReader(archive.Bytes()[:520])), Trailer: http.Header{"X-Cage-Clipboard-Status": {"ok"}}}
+	response := &http.Response{Body: io.NopCloser(bytes.NewReader(archive.Bytes()[:520])), Trailer: http.Header{"X-Orvo-Clipboard-Status": {"ok"}}}
 	cache := clipboardfiles.CacheStore{Directory: filepath.Join(t.TempDir(), "records")}
 	if selection, err := receiveClipboardArchive(response, cache); err == nil || len(selection.Paths) != 0 {
 		t.Fatal("truncated archive succeeded")
@@ -324,7 +324,7 @@ func TestSharedClipboardRequiresSessionAndUnlockedAccount(t *testing.T) {
 
 // Opt-in integration: uses disposable real X11 displays in the supplied QA VM.
 func TestSharedClipboardGuestWebSocketAndFileStream(t *testing.T) {
-	config := os.Getenv("CAGE_CLIPBOARD_QA_SSH_CONFIG")
+	config := os.Getenv("ORVO_CLIPBOARD_QA_SSH_CONFIG")
 	if config == "" {
 		t.Skip("isolated clipboard guest not configured")
 	}
@@ -347,7 +347,7 @@ func TestSharedClipboardGuestWebSocketAndFileStream(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(s.instanceDir(), "ssh.config"), []byte(strings.Join(lines, "\n")), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(s.instanceDir(), "cage-running.json"), []byte(fmt.Sprintf(`{"pid":%d}`, os.Getpid())), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(s.instanceDir(), "orvo-running.json"), []byte(fmt.Sprintf(`{"pid":%d}`, os.Getpid())), 0600); err != nil {
 		t.Fatal(err)
 	}
 	server := httptest.NewServer(s.handler())

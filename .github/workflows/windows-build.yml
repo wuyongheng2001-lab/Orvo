@@ -46,7 +46,7 @@ jobs:
           corresponding-sources: ${{ matrix.os == 'windows-2025' }}
       - name: Build, test and install the unsigned development package
         env:
-          CAGE_BUILD_REF: ${{ inputs.ref }}
+          ORVO_BUILD_REF: ${{ inputs.ref }}
         run: ./scripts/ci-windows-build.ps1
       - uses: actions/upload-artifact@v4
         with:
@@ -63,7 +63,7 @@ jobs:
           path: |
             _output/windows-amd64/app/**
             _output/windows-build-*/app/**
-            _output/releases/*/windows/Cage-*-windows-amd64-setup-unsigned.exe
+            _output/releases/*/windows/Orvo-*-windows-amd64-setup-unsigned.exe
             _output/releases/*/windows/SHA256SUMS
           if-no-files-found: ignore
           compression-level: 0
@@ -75,16 +75,16 @@ jobs:
         with:
           name: ${{ inputs.artifact_name }}-${{ matrix.os }}-reports
           path: |
-            ${{ runner.temp }}/cage-smoke-*.json
-            ${{ runner.temp }}/cage-build-ui-*/smoke.json
-            ${{ runner.temp }}/cage-build-ui-*/*.png
+            ${{ runner.temp }}/orvo-smoke-*.json
+            ${{ runner.temp }}/orvo-build-ui-*/smoke.json
+            ${{ runner.temp }}/orvo-build-ui-*/*.png
           if-no-files-found: ignore
           overwrite: true
           retention-days: 14
   release:
     if: ${{ inputs.release }}
     runs-on: windows-2025
-    environment: cage-release
+    environment: orvo-release
     timeout-minutes: 60
     defaults:
       run:
@@ -104,21 +104,21 @@ jobs:
           java-version: '21'
       - name: Build, sign, test and install the release candidate
         env:
-          CAGE_BUILD_REF: ${{ inputs.ref }}
-          CAGE_WINDOWS_SIGNING_PROVIDER: ${{ vars.CAGE_WINDOWS_SIGNING_PROVIDER }}
-          CAGE_ESIGNER_USERNAME: ${{ secrets.CAGE_ESIGNER_USERNAME }}
-          CAGE_ESIGNER_PASSWORD: ${{ secrets.CAGE_ESIGNER_PASSWORD }}
-          CAGE_ESIGNER_CREDENTIAL_ID: ${{ secrets.CAGE_ESIGNER_CREDENTIAL_ID }}
-          CAGE_ESIGNER_CERTIFICATE_SERIAL: ${{ vars.CAGE_ESIGNER_CERTIFICATE_SERIAL }}
-          CAGE_ESIGNER_TOTP_SECRET: ${{ secrets.CAGE_ESIGNER_TOTP_SECRET }}
-          CAGE_WINDOWS_PFX_BASE64: ${{ secrets.CAGE_WINDOWS_PFX_BASE64 }}
-          CAGE_WINDOWS_PFX_PASSWORD: ${{ secrets.CAGE_WINDOWS_PFX_PASSWORD }}
+          ORVO_BUILD_REF: ${{ inputs.ref }}
+          ORVO_WINDOWS_SIGNING_PROVIDER: ${{ vars.ORVO_WINDOWS_SIGNING_PROVIDER }}
+          ORVO_ESIGNER_USERNAME: ${{ secrets.ORVO_ESIGNER_USERNAME }}
+          ORVO_ESIGNER_PASSWORD: ${{ secrets.ORVO_ESIGNER_PASSWORD }}
+          ORVO_ESIGNER_CREDENTIAL_ID: ${{ secrets.ORVO_ESIGNER_CREDENTIAL_ID }}
+          ORVO_ESIGNER_CERTIFICATE_SERIAL: ${{ vars.ORVO_ESIGNER_CERTIFICATE_SERIAL }}
+          ORVO_ESIGNER_TOTP_SECRET: ${{ secrets.ORVO_ESIGNER_TOTP_SECRET }}
+          ORVO_WINDOWS_PFX_BASE64: ${{ secrets.ORVO_WINDOWS_PFX_BASE64 }}
+          ORVO_WINDOWS_PFX_PASSWORD: ${{ secrets.ORVO_WINDOWS_PFX_PASSWORD }}
         run: ./scripts/ci-windows-build.ps1 -Release
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact_name }}
           path: |
-            _output/releases/*/windows/Cage-*-windows-amd64-setup.exe
+            _output/releases/*/windows/Orvo-*-windows-amd64-setup.exe
             _output/releases/*/windows/SHA256SUMS
             _output/releases/*/windows/mihomo-*-source.tar.gz
             _output/releases/*/windows/qemu-*-source.tar.gz
@@ -133,9 +133,9 @@ jobs:
         with:
           name: ${{ inputs.artifact_name }}-reports
           path: |
-            ${{ runner.temp }}/cage-smoke-*.json
-            ${{ runner.temp }}/cage-build-ui-*/smoke.json
-            ${{ runner.temp }}/cage-build-ui-*/*.png
+            ${{ runner.temp }}/orvo-smoke-*.json
+            ${{ runner.temp }}/orvo-build-ui-*/smoke.json
+            ${{ runner.temp }}/orvo-build-ui-*/*.png
           if-no-files-found: ignore
           retention-days: 14
       # The caller owns publication. This workflow has no repository write access.

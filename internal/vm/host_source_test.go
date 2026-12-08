@@ -8,19 +8,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostimage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostimage"
 )
 
 func TestHostLinuxImageHasNoFallbackOrHostMounts(t *testing.T) {
 	l := newTestLima(t)
 	directory := t.TempDir()
 	config := filepath.Join(directory, "config.json")
-	data, _ := json.Marshal(cage.DefaultConfig())
+	data, _ := json.Marshal(orvo.DefaultConfig())
 	if err := os.WriteFile(config, data, 0600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(cage.ConfigEnv, config)
+	t.Setenv(orvo.ConfigEnv, config)
 	plan := hostimage.Plan{Host: hostimage.Identity{System: "debian-12", Version: "12", Arch: "amd64"}, Version: "12", Format: "qcow2", Path: filepath.Join(directory, "debian.img"), Digest: "sha256:" + strings.Repeat("a", 64)}
 	if err := hostimage.WriteLinuxTemplate(directory, plan); err != nil {
 		t.Fatal(err)

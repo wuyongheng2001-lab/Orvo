@@ -19,8 +19,8 @@ import (
 )
 
 func TestSessionArchiveContentionInBrowser(t *testing.T) {
-	if os.Getenv("CAGE_TEST_ARCHIVE_BROWSER") == "" {
-		t.Skip("set CAGE_TEST_ARCHIVE_BROWSER after building the UI to test with real archive handlers")
+	if os.Getenv("ORVO_TEST_ARCHIVE_BROWSER") == "" {
+		t.Skip("set ORVO_TEST_ARCHIVE_BROWSER after building the UI to test with real archive handlers")
 	}
 	s, id, project := metadataFixture(t)
 	record, _ := s.mobileCLI.record(s.profile, id)
@@ -56,7 +56,7 @@ func TestSessionArchiveContentionInBrowser(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	driver := exec.CommandContext(ctx, "node", "../../ui/scripts/archive-contention-smoke.mjs")
-	driver.Env = append(os.Environ(), "CAGE_TEST_BROWSER="+os.Getenv("CAGE_TEST_ARCHIVE_BROWSER"))
+	driver.Env = append(os.Environ(), "ORVO_TEST_BROWSER="+os.Getenv("ORVO_TEST_ARCHIVE_BROWSER"))
 	driver.Stdin = strings.NewReader(string(input))
 	if output, err := driver.CombinedOutput(); err != nil {
 		t.Fatalf("browser: %v\n%s", err, output)

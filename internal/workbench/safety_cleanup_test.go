@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/usererror"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
 )
 
 // A transient guest SSH failure (exit 255) can end a full recheck whose
@@ -26,7 +26,7 @@ func TestSafetyCheckCleanupKeepsFirstFailureAndRecovers(t *testing.T) {
 		s, gate := failedMonitoringServer(t)
 		expected := s.recovery
 		started := time.Now()
-		var newer cage.GateStatus
+		var newer orvo.GateStatus
 		err := s.runNetworkRecovery(expected, func() error {
 			client, err := s.gateClient()
 			if err != nil {
@@ -46,14 +46,14 @@ func TestSafetyCheckCleanupKeepsFirstFailureAndRecovers(t *testing.T) {
 			s.mu.Unlock()
 			return s.finishSafetyCheck(client, owned, false, transient())
 		})
-		if !errors.Is(err, cage.ErrObservationSuperseded) {
+		if !errors.Is(err, orvo.ErrObservationSuperseded) {
 			t.Fatalf("cleanup lost the superseded sentinel: %v", err)
 		}
 		displayed := usererror.Display("检查联网条件", err, "请重新检测。").Error()
 		if displayed != transient().Error() {
 			t.Fatalf("job error lost the initial SSH failure: %s", displayed)
 		}
-		if after := gate.Status(); after.Mode != cage.GateClosed || after.Epoch != newer.Epoch || after.Reason != newer.Reason {
+		if after := gate.Status(); after.Mode != orvo.GateClosed || after.Epoch != newer.Epoch || after.Reason != newer.Reason {
 			t.Fatalf("stale cleanup mutated the newer gate: newer=%+v after=%+v", newer, after)
 		}
 		s.mu.Lock()
@@ -93,11 +93,11 @@ func TestSafetyCheckCleanupKeepsFirstFailureAndRecovers(t *testing.T) {
 			s.publishGate(owned)
 			return s.finishSafetyCheck(client, owned, false, transient())
 		})
-		if errors.Is(err, cage.ErrObservationSuperseded) || usererror.Code(err) != "environment.control.attach" {
+		if errors.Is(err, orvo.ErrObservationSuperseded) || usererror.Code(err) != "environment.control.attach" {
 			t.Fatalf("owned cleanup replaced the transient failure: %v", err)
 		}
 		after := gate.Status()
-		if after.Mode != cage.GateClosed || !strings.Contains(after.Reason, "退出码 255") {
+		if after.Mode != orvo.GateClosed || !strings.Contains(after.Reason, "退出码 255") {
 			t.Fatalf("owned check was not closed with its failure: %+v", after)
 		}
 		s.mu.Lock()
@@ -110,7 +110,7 @@ func TestSafetyCheckCleanupKeepsFirstFailureAndRecovers(t *testing.T) {
 		// the exact closure this check left behind.
 		s.recovery.Next = time.Now().Add(-time.Second)
 		err = s.runNetworkRecovery(s.recovery, func() error {
-			if gate.Status().Mode != cage.GateClosed {
+			if gate.Status().Mode != orvo.GateClosed {
 				t.Fatal("recovery opened the gate before the next full check")
 			}
 			if err := gate.BeginCheck(); err != nil {
@@ -119,7 +119,7 @@ func TestSafetyCheckCleanupKeepsFirstFailureAndRecovers(t *testing.T) {
 			grantTestGate(t, gate)
 			return nil
 		})
-		if err != nil || gate.Status().Mode != cage.GateOpen || s.recovery.RunID != "" {
+		if err != nil || gate.Status().Mode != orvo.GateOpen || s.recovery.RunID != "" {
 			t.Fatalf("full recheck did not recover: mode=%s err=%v", gate.Status().Mode, err)
 		}
 	})

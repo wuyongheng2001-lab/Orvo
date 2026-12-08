@@ -1,13 +1,13 @@
 #requires -Version 7.0
 . (Join-Path $PSScriptRoot 'windows-common.ps1')
 $compiler = Get-BuildCommand @('makensis.exe', 'makensis')
-$root = Join-Path ([IO.Path]::GetTempPath()) ('cage-nsis-options-' + [guid]::NewGuid().ToString('N'))
+$root = Join-Path ([IO.Path]::GetTempPath()) ('orvo-nsis-options-' + [guid]::NewGuid().ToString('N'))
 $null = New-Item -Path $root -ItemType Directory
 $source = Join-Path $root 'fixture.nsi'
 $setup = Join-Path $root 'fixture.exe'
 $report = Join-Path $root 'options.txt'
-$options = Join-Path $PSScriptRoot '../packaging/windows/CageInstallerOptions.nsh'
-$directoryRules = Join-Path $PSScriptRoot '../packaging/windows/CageInstallerDirectory.nsh'
+$options = Join-Path $PSScriptRoot '../packaging/windows/OrvoInstallerOptions.nsh'
+$directoryRules = Join-Path $PSScriptRoot '../packaging/windows/OrvoInstallerDirectory.nsh'
 $preferred = Join-Path $root 'preferred drive'
 $null = New-Item -ItemType Directory -Path $preferred
 try {
@@ -23,16 +23,16 @@ OutFile "${SETUP}"
 Function .onInit
   StrCpy $DesktopShortcut "1"
   StrCpy $StartMenuShortcuts "1"
-  Call ParseCageInstallOptions
+  Call ParseOrvoInstallOptions
   StrCpy $INSTDIR "fallback"
-  !insertmacro PreferWritableInstallParent "${PREFERRED}\" "${PREFERRED}\Cage"
+  !insertmacro PreferWritableInstallParent "${PREFERRED}\" "${PREFERRED}\Orvo"
   FileOpen $0 "${REPORT}.directory" w
   FileWrite $0 "$INSTDIR"
   FileClose $0
   FileOpen $0 "${REPORT}" w
-  FileWrite $0 "$CageInstallDirectory|$DesktopShortcut|$StartMenuShortcuts|$UpdateMode|$DiagnosticFile|$CageOptionError"
+  FileWrite $0 "$OrvoInstallDirectory|$DesktopShortcut|$StartMenuShortcuts|$UpdateMode|$DiagnosticFile|$OrvoOptionError"
   FileClose $0
-  ${If} $CageOptionError != ""
+  ${If} $OrvoOptionError != ""
     SetErrorLevel 2
     Quit
   ${EndIf}
@@ -51,15 +51,15 @@ SectionEnd
             }
         } finally { $process.Dispose() }
     }
-    Check-InstallerOptions '/S /UPDATE /DESKTOPSHORTCUT=0 /STARTMENUSHORTCUT=1 /DIAGNOSTICS="D:\Test Folder\report.json" /D=D:\Cage Builds\Cage' 0 '^D:\\Cage Builds\\Cage\|0\|1\|1\|D:\\Test Folder\\report\.json\|$'
+    Check-InstallerOptions '/S /UPDATE /DESKTOPSHORTCUT=0 /STARTMENUSHORTCUT=1 /DIAGNOSTICS="D:\Test Folder\report.json" /D=D:\Orvo Builds\Orvo' 0 '^D:\\Orvo Builds\\Orvo\|0\|1\|1\|D:\\Test Folder\\report\.json\|$'
     Check-InstallerOptions '/S /STARTMENUSHORTCUT=0 /DESKTOPSHORTCUT=1' 0 '^\|1\|0\|0\|\|$'
-    Check-InstallerOptions '/S /UPDATE /D=D:\Cage /DESKTOPSHORTCUT=0 /STARTMENUSHORTCUT=0' 2 '/D= must be the last option'
-    Check-InstallerOptions '/S /D=D:\Cage /D=D:\Other' 2 '/D= must be the last option'
-    Check-InstallerOptions '/S /D="D:\Cage Builds\Cage"' 2 '/D= must be the last option'
-    Check-InstallerOptions '/S "/D=D:\Cage Builds\Cage"' 2 '/D= must be the last option'
-    Check-InstallerOptions '/S /D=Cage' 2 '/D= must be the last option'
-    Check-InstallerOptions '/S /DESKTOPSHORTCUT=00 /D=D:\Cage' 2 'DESKTOPSHORTCUT must be 0 or 1'
-    if ((Get-Content -LiteralPath "$report.directory" -Raw) -ne (Join-Path $preferred 'Cage')) { throw 'Writable preferred drive was skipped.' }
+    Check-InstallerOptions '/S /UPDATE /D=D:\Orvo /DESKTOPSHORTCUT=0 /STARTMENUSHORTCUT=0' 2 '/D= must be the last option'
+    Check-InstallerOptions '/S /D=D:\Orvo /D=D:\Other' 2 '/D= must be the last option'
+    Check-InstallerOptions '/S /D="D:\Orvo Builds\Orvo"' 2 '/D= must be the last option'
+    Check-InstallerOptions '/S "/D=D:\Orvo Builds\Orvo"' 2 '/D= must be the last option'
+    Check-InstallerOptions '/S /D=Orvo' 2 '/D= must be the last option'
+    Check-InstallerOptions '/S /DESKTOPSHORTCUT=00 /D=D:\Orvo' 2 'DESKTOPSHORTCUT must be 0 or 1'
+    if ((Get-Content -LiteralPath "$report.directory" -Raw) -ne (Join-Path $preferred 'Orvo')) { throw 'Writable preferred drive was skipped.' }
     if (Get-ChildItem -LiteralPath $preferred -Force) { throw 'Default-directory probe left a file or directory behind.' }
 
     # Deny creation only on this isolated directory, never on the actual drive.

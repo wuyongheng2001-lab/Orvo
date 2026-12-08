@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm/vmtest"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm/vmtest"
 )
 
 func TestLinuxExistingVMChecksPrerequisitesBeforeBoot(t *testing.T) {

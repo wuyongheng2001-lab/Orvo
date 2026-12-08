@@ -48,9 +48,9 @@ func TestTokenUsageRealBridgeReadsOnlyGuestCounters(t *testing.T) {
 }
 
 func TestTokenUsageOfficialCLITranscript(t *testing.T) {
-	binary := os.Getenv("CAGE_TEST_CLAUDE_CLI")
+	binary := os.Getenv("ORVO_TEST_CLAUDE_CLI")
 	if runtime.GOOS != "darwin" || !filepath.IsAbs(binary) {
-		t.Skip("requires CAGE_TEST_CLAUDE_CLI and the macOS isolation sandbox")
+		t.Skip("requires ORVO_TEST_CLAUDE_CLI and the macOS isolation sandbox")
 	}
 	binary, err := filepath.EvalSymlinks(binary)
 	if err != nil {

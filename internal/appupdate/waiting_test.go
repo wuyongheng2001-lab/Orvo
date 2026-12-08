@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 )
 
 func TestUpdateCheckWaitsForProxyButDownloadReportsFailure(t *testing.T) {
@@ -20,7 +20,7 @@ func TestUpdateCheckWaitsForProxyButDownloadReportsFailure(t *testing.T) {
 		t.Run(operation, func(t *testing.T) {
 			profile := t.TempDir()
 			config := filepath.Join(profile, "config.json")
-			data, _ := json.Marshal(cage.DefaultConfig())
+			data, _ := json.Marshal(orvo.DefaultConfig())
 			if err := os.WriteFile(config, data, 0600); err != nil {
 				t.Fatal(err)
 			}

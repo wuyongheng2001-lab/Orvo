@@ -5,9 +5,9 @@ typedef struct {
     char *owner;
     gboolean composing, resetting;
     guint end_idle;
-} CageNativeInput;
+} OrvoNativeInput;
 
-static CageNativeInput native_input;
+static OrvoNativeInput native_input;
 
 static void input_emit(const char *kind, const char *text, int start, int end) {
     if (!native_input.owner) return;
@@ -22,7 +22,7 @@ static void input_emit(const char *kind, const char *text, int start, int end) {
     JsonGenerator *generator = json_generator_new();
     json_generator_set_root(generator, node);
     char *json = json_generator_to_data(generator, NULL);
-    char *script = g_strdup_printf("window.dispatchEvent(new CustomEvent('cage-native-input',{detail:%s}));", json);
+    char *script = g_strdup_printf("window.dispatchEvent(new CustomEvent('orvo-native-input',{detail:%s}));", json);
     webkit_web_view_evaluate_javascript(native_input.web, script, -1, NULL, NULL, NULL, NULL, NULL);
     g_free(script); g_free(json); json_node_free(node); g_object_unref(generator);
 }

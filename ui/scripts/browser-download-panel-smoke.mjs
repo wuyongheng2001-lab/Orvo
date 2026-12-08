@@ -8,7 +8,7 @@ const downloads = [
     id: "report",
     name: "产品需求与界面验收报告.pdf",
     state: "saved",
-    path: "/Users/test/Cage/Downloads/产品需求与界面验收报告.pdf",
+    path: "/Users/test/Orvo/Downloads/产品需求与界面验收报告.pdf",
   },
   {
     id: "video",
@@ -29,11 +29,11 @@ const downloads = [
     id: `history-${index}`,
     name: `历史文件 ${index + 1}.txt`,
     state: "saved",
-    path: `/Users/test/Cage/Downloads/历史文件 ${index + 1}.txt`,
+    path: `/Users/test/Orvo/Downloads/历史文件 ${index + 1}.txt`,
   })),
 ];
 let records = downloads;
-const output = process.env.CAGE_DOWNLOAD_CAPTURE || "/tmp/cage-download-panel";
+const output = process.env.ORVO_DOWNLOAD_CAPTURE || "/tmp/orvo-download-panel";
 await fs.mkdir(output, { recursive: true });
 for (const platform of ["darwin", "win32", "linux"]) {
   const calls = [];

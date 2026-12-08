@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm/vmtest"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm/vmtest"
 )
 
 func TestInstall(t *testing.T) {

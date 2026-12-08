@@ -11,8 +11,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/desktop"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/desktop"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
 )
 
 func approvalsAnswering(scope desktop.Scope, answered bool, asked *atomic.Int32, shown *string) *hostApprovals {

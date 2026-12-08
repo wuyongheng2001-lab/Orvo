@@ -17,9 +17,9 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
 	"github.com/lima-vm/sshocker/pkg/reversesshfs"
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/knownhosts"
@@ -53,7 +53,7 @@ func (r *Runtime) networkState(ctx context.Context, containerID string) (network
 	if json.Unmarshal(data, &record) != nil || record.ContainerID != containerID || record.RunID == "" || !record.Shared {
 		return record, errors.New("容器连接记录不属于当前运行环境")
 	}
-	if record.SharedDirectory == "" || !paths.Equal(record.SharedDirectory, cage.EnvironmentDir(r.profile)) {
+	if record.SharedDirectory == "" || !paths.Equal(record.SharedDirectory, orvo.EnvironmentDir(r.profile)) {
 		return record, errSharedDirectoryChanged
 	}
 	for _, address := range []string{record.SSHAddress, record.BrowserAddress, record.VNCAddress} {
@@ -64,7 +64,7 @@ func (r *Runtime) networkState(ctx context.Context, containerID string) (network
 			return record, errors.New("容器连接入口无效")
 		}
 	}
-	client, err := cage.OpenGateClient(r.InstanceDir())
+	client, err := orvo.OpenGateClient(r.InstanceDir())
 	if err != nil {
 		return record, err
 	}
@@ -79,7 +79,7 @@ func (r *Runtime) networkState(ctx context.Context, containerID string) (network
 // Parent cancellation before readiness terminates only this newly created
 // worker; the persistent container and all of its files remain available.
 func (r *Runtime) Start(ctx context.Context, configPath string, log io.Writer) error {
-	cfg, err := cage.Load(configPath)
+	cfg, err := orvo.Load(configPath)
 	if err != nil {
 		return err
 	}
@@ -102,14 +102,14 @@ func (r *Runtime) Start(ctx context.Context, configPath string, log io.Writer) e
 		return err
 	}
 	if !inspection.State.Exists {
-		return errors.New("容器尚未准备，请先运行 Cage 容器安装")
+		return errors.New("容器尚未准备，请先运行 Orvo 容器安装")
 	}
 	if inspection.State.Running {
 		if !inspection.State.MountsReady {
 			return errors.New("容器的项目挂载尚未初始化，请先完整停止环境再启动；文件和登录状态会保留")
 		}
 		if _, err := r.networkState(ctx, inspection.State.ContainerID); err == nil {
-			client, err := cage.OpenGateClient(r.InstanceDir())
+			client, err := orvo.OpenGateClient(r.InstanceDir())
 			if err != nil {
 				return err
 			}
@@ -164,7 +164,7 @@ func (r *Runtime) Start(ctx context.Context, configPath string, log io.Writer) e
 		return err
 	}
 	command := exec.Command(executable, "container-network")
-	command.Env = append(os.Environ(), cage.ConfigEnv+"="+configPath)
+	command.Env = append(os.Environ(), orvo.ConfigEnv+"="+configPath)
 	command.Stdout, command.Stderr = file, file
 	detachWorker(command)
 	if err := command.Start(); err != nil {
@@ -195,7 +195,7 @@ func (r *Runtime) Start(ctx context.Context, configPath string, log io.Writer) e
 			cancel()
 			if err == nil && record.PID == command.Process.Pid {
 				if log != nil {
-					fmt.Fprintln(log, "Cage container network and protected project share are ready.")
+					fmt.Fprintln(log, "Orvo container network and protected project share are ready.")
 				}
 				return nil
 			}
@@ -203,7 +203,7 @@ func (r *Runtime) Start(ctx context.Context, configPath string, log io.Writer) e
 	}
 }
 
-// ServeNetwork runs in the dedicated `cage container-network` process. It is
+// ServeNetwork runs in the dedicated `orvo container-network` process. It is
 // independent of viewer connections. Exiting closes the gate, every proxy
 // connection and the sole TAP; it never adds a fallback network.
 func (r *Runtime) ServeNetwork(ctx context.Context, configPath string) error {
@@ -217,7 +217,7 @@ func (r *Runtime) ServeNetwork(ctx context.Context, configPath string) error {
 	defer unlock()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	stopWatch, err := cage.WatchJobStop(r.profile, os.Getenv(cage.JobEnv), cancel)
+	stopWatch, err := orvo.WatchJobStop(r.profile, os.Getenv(orvo.JobEnv), cancel)
 	if err != nil {
 		return err
 	}
@@ -232,7 +232,7 @@ func (r *Runtime) ServeNetwork(ctx context.Context, configPath string) error {
 	if !inspection.State.MountsReady {
 		return errors.New("容器项目挂载尚未初始化，请完整停止后重新启动")
 	}
-	cfg, err := cage.Load(configPath)
+	cfg, err := orvo.Load(configPath)
 	if err != nil {
 		return err
 	}
@@ -275,7 +275,7 @@ func (r *Runtime) ServeNetwork(ctx context.Context, configPath string) error {
 	defer client.Close()
 	interruptSSH := context.AfterFunc(ctx, func() { _ = client.Close() })
 	defer interruptSSH()
-	sharedDirectory := cage.EnvironmentDir(r.profile)
+	sharedDirectory := orvo.EnvironmentDir(r.profile)
 	shareDone, stopShare, err := r.shareEnvironment(ctx, client, sharedDirectory)
 	if err != nil {
 		return err
@@ -303,7 +303,7 @@ func (r *Runtime) ServeNetwork(ctx context.Context, configPath string) error {
 	go func() { serviceDone <- network.ServeSSH(ctx, sshListener) }()
 	go func() { serviceDone <- serveGuestService(ctx, client, browserListener, "127.0.0.1:18500") }()
 	go func() { serviceDone <- serveGuestService(ctx, client, vncListener, "127.0.0.1:15900") }()
-	stopGate, err := cage.StartGateControl(configPath, r.InstanceDir(), network.Gate)
+	stopGate, err := orvo.StartGateControl(configPath, r.InstanceDir(), network.Gate)
 	if err != nil {
 		return err
 	}
@@ -311,7 +311,7 @@ func (r *Runtime) ServeNetwork(ctx context.Context, configPath string) error {
 	if err := cfg.RecordRunningAt(r.InstanceDir()); err != nil {
 		return err
 	}
-	defer os.Remove(filepath.Join(r.InstanceDir(), "cage-running.json"))
+	defer os.Remove(filepath.Join(r.InstanceDir(), "orvo-running.json"))
 	record := networkRecord{ContainerID: inspection.State.ContainerID, PID: os.Getpid(), RunID: network.Gate.Status().RunID, SSHAddress: sshListener.Addr().String(), BrowserAddress: browserListener.Addr().String(), VNCAddress: vncListener.Addr().String(), Shared: true, SharedDirectory: sharedDirectory}
 	if err := writePrivateJSON(filepath.Join(r.InstanceDir(), "network.json"), record); err != nil {
 		return err
@@ -342,7 +342,7 @@ func (r *Runtime) connectGuestSSH(ctx context.Context, network *Network, user st
 		if err == nil {
 			_ = connection.SetDeadline(time.Now().Add(2 * time.Second))
 			stop := context.AfterFunc(attemptCtx, func() { _ = connection.Close() })
-			transport, channels, requests, handshakeErr := ssh.NewClientConn(connection, "cage-container-"+r.identity+":22", configuration)
+			transport, channels, requests, handshakeErr := ssh.NewClientConn(connection, "orvo-container-"+r.identity+":22", configuration)
 			stop()
 			cancel()
 			if handshakeErr == nil {
@@ -443,7 +443,7 @@ func (r *Runtime) shareEnvironment(ctx context.Context, client *ssh.Client, work
 	if err != nil {
 		return nil, nil, errors.New("无法准备容器项目共享目录")
 	}
-	probe, err := os.CreateTemp(workspace, ".cage-mount-probe-*")
+	probe, err := os.CreateTemp(workspace, ".orvo-mount-probe-*")
 	if err != nil {
 		return nil, nil, err
 	}

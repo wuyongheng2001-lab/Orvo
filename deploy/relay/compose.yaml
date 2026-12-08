@@ -1,8 +1,8 @@
-name: cage-relay
+name: orvo-relay
 
 services:
   relay:
-    image: cage-relay:local
+    image: orvo-relay:local
     build:
       context: ../..
       dockerfile: deploy/relay/Dockerfile

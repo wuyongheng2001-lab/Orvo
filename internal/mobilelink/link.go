@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/relay"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/relay"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotelink"
 	"github.com/gorilla/websocket"
 	"golang.org/x/net/http2"
 )
@@ -203,7 +203,7 @@ func join(ctx context.Context, base, roomID, role, token string) (*websocket.Con
 }
 
 // ServeHost waits for an authenticated device and serves this workbench only.
-// All requests pass the canonical mobile route filter and local Cage gates.
+// All requests pass the canonical mobile route filter and local Orvo gates.
 func ServeHost(ctx context.Context, base, roomID, hostToken string, identity *remotelink.Identity, expectedPin string, b *Workbench) error {
 	if b == nil {
 		return errors.New("local workbench session required")
@@ -227,7 +227,7 @@ func ServeHost(ctx context.Context, base, roomID, hostToken string, identity *re
 	server.ServeConn(conn, &http2.ServeConnOpts{Context: ctx, BaseConfig: &http.Server{
 		MaxHeaderBytes: 16 << 10, IdleTimeout: 5 * time.Minute, ErrorLog: log.New(io.Discard, "", 0),
 	}, Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Host != "cage-mobile.invalid" {
+		if r.Host != "orvo-mobile.invalid" {
 			http.Error(w, "invalid mobile authority", http.StatusForbidden)
 			return
 		}

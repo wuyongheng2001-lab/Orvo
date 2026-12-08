@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
-using Cage.Windows;
+using Orvo.Windows;
 
 internal static class CliUpdateTests
 {
@@ -37,7 +37,7 @@ internal static class CliUpdateTests
         try { using var wrong = process.Pin(Path.Combine(Path.GetTempPath(), "different.exe")); throw new Exception("wrong installed executable accepted"); }
         catch (IOException) { }
 
-        using var updater = new AppUpdater(_ => {}, () => throw new Exception("unexpected quit"), () => {}, standaloneCLI: true);
+        using var updater = new AppUpdater(_ => {}, () => throw new Exception("unexpected quit"), () => {}, standaloneCLI: true, manualUpdatesOnly: false);
         var plan = new InstallPlan("unused-archive", "unused-digest", "99.0.0", "fixture-publisher", "unused-target", 1, 2, Guid.NewGuid().ToString(), true);
         typeof(AppUpdater).GetField("prepared", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(updater, plan);
         using var pending = new PendingConfirmation(); using var owner = new MemoryStream();

@@ -216,7 +216,7 @@ function remoteHost(url) {
   try { return new URL(url).hostname; } catch { return ""; }
 }
 
-const DESKTOP_QUALITY_KEY = "cage-mobile-desktop-quality";
+const DESKTOP_QUALITY_KEY = "orvo-mobile-desktop-quality";
 function readDesktopQuality() {
   try {
     return localStorage.getItem(DESKTOP_QUALITY_KEY) === "smooth" ? "smooth" : "standard";
@@ -245,7 +245,7 @@ export function RemoteDisplay({visible, onBack, onReopen, id, tool, start, initi
   const gesture = useRef(null);
   const [state, setState] = useState({});
   const [keyboard, setKeyboard] = useState("");
-  const preview = location.protocol === "cage-preview:";
+  const preview = location.protocol === "orvo-preview:";
   const frame = visible ? state.frame : null;
   // The guest identifies each editable element within its document. The
   // separate frame token changes on resize and protects input coordinates.
@@ -467,6 +467,6 @@ export function RemoteDisplay({visible, onBack, onReopen, id, tool, start, initi
       <Tool label={mobileText("输入文字")} icon={Keyboard} disabled={!focus || state.busy || overlayOpen}
         onClick={() => flushSync(() => setKeyboard(focus))} />
     </nav>}
-    {desktop && frame?.login_supported === false && <p className="remote-home-note" role="status">{mobileText("需要登录时，请在电脑的 Cage 中完成 Claude Desktop 登录，手机会继续使用同一登录状态。")}</p>}
+    {desktop && frame?.login_supported === false && <p className="remote-home-note" role="status">{mobileText("需要登录时，请在电脑的 Orvo 中完成 Claude Desktop 登录，手机会继续使用同一登录状态。")}</p>}
   </section>;
 }

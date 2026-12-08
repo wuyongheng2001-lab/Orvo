@@ -22,7 +22,7 @@ func TestLaunchCommands(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(args, []string{"codex", "login", "--device-auth"}) {
 		t.Fatalf("default login: %v %v", args, err)
 	}
-	for _, id := range []string{"claude", "codex; touch /tmp/injected", "../codex", "CODEX"} {
+	for _, id := range []string{"unknown", "codex; touch /tmp/injected", "../codex", "CODEX"} {
 		if _, err := Argv(id, false); err == nil {
 			t.Fatalf("accepted %q", id)
 		}

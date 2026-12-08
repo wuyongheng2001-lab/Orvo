@@ -197,7 +197,7 @@ func TestToolsDescribeOnlyWhatTheyDo(t *testing.T) {
 			t.Errorf("tool %s mentions %q", tool.Name, word)
 		}
 	}
-	for _, text := range []string{"cage_run", "Runs inside the VM", "在虚拟机里运行", "guest files"} {
+	for _, text := range []string{"orvo_run", "Runs inside the VM", "在虚拟机里运行", "guest files"} {
 		if _, found := CheckWording(&mcp.Tool{Name: "x", Description: text}); !found {
 			t.Errorf("%q passed the wording check", text)
 		}

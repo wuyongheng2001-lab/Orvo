@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
 )
 
 func installSettingsPlugin(t *testing.T, s *Server, kind string) hostbridge.Manifest {
@@ -21,7 +21,7 @@ func installSettingsPlugin(t *testing.T, s *Server, kind string) hostbridge.Mani
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	manifest := `{"name":"notes","version":"1","description":"A plugin.","permissions":[],"engines":{"cage":">=0.2.0"},"kind":"` + kind + `",
+	manifest := `{"name":"notes","version":"1","description":"A plugin.","permissions":[],"engines":{"orvo":">=0.2.0"},"kind":"` + kind + `",
   "contributes":{"mcpServers":[{"id":"notes","command":["notes"]}],"settings":[
     {"id":"url","title":"URL","type":"string","env":"NOTES_URL","required":true},
     {"id":"token","title":"Token","type":"secret","env":"NOTES_TOKEN","required":true},
@@ -99,7 +99,7 @@ func TestPluginSettingsAreKeptAndGiven(t *testing.T) {
 	}
 }
 
-func TestPluginSecretsNeedCageUnlocked(t *testing.T) {
+func TestPluginSecretsNeedOrvoUnlocked(t *testing.T) {
 	s := testServer(t)
 	manifest := installSettingsPlugin(t, s, hostbridge.KindHost)
 	if err := s.savePluginSettings("notes", map[string]*string{"url": settingText("u"), "token": settingText("one"), "extra": settingText("two")}, false); err != nil {
@@ -196,7 +196,7 @@ func TestGuestPluginSettingsReachTheProgram(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the script runs in the environment, which is Linux")
 	}
-	home, folder := t.TempDir(), ".cage-plugins/notes"
+	home, folder := t.TempDir(), ".orvo-plugins/notes"
 	if err := os.MkdirAll(filepath.Join(home, folder), 0o700); err != nil {
 		t.Fatal(err)
 	}

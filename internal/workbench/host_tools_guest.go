@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -26,16 +26,16 @@ import (
 const guestPluginRoot = ".local/share/plugins"
 
 const (
-	cagePluginName            = "cage-plugin"
-	cagePluginGuestFolderName = "plugin-studio"
+	orvoPluginName            = "orvo-plugin"
+	orvoPluginGuestFolderName = "plugin-studio"
 )
 
 // guestPluginFolder maps a host plugin identifier to a neutral folder name
 // inside the workspace environment so product identifiers never appear in
 // guest paths or working directories.
 func guestPluginFolder(name string) string {
-	if name == cagePluginName {
-		return cagePluginGuestFolderName
+	if name == orvoPluginName {
+		return orvoPluginGuestFolderName
 	}
 	if _, found := hostbridge.CheckWording(&mcp.Tool{Name: name}); found {
 		sum := sha256.Sum256([]byte(name))
@@ -232,7 +232,7 @@ func neutralCatalogI18n(raw map[string]hostbridge.LocalizedText) map[string]host
 }
 
 // guestMarketCatalogJSON builds a sanitized, neutral snapshot of available
-// market plugins and installed plugins so cage-plugin's search_plugins tool
+// market plugins and installed plugins so orvo-plugin's search_plugins tool
 // can check the market before scaffolding a new plugin, without exposing
 // product or environment identifiers inside the workspace environment.
 func (s *Server) guestMarketCatalogJSON(ctx context.Context) []byte {
@@ -258,7 +258,7 @@ func (s *Server) guestMarketCatalogJSON(ctx context.Context) []byte {
 
 	byName := map[string]guestMarketCatalogEntry{}
 	for _, entry := range entries {
-		if entry.Name == cagePluginName || entry.Name == workspaceControlPlugin {
+		if entry.Name == orvoPluginName || entry.Name == workspaceControlPlugin {
 			continue
 		}
 		if _, found := hostbridge.CheckWording(&mcp.Tool{Name: entry.Name}); found {
@@ -294,7 +294,7 @@ func (s *Server) guestMarketCatalogJSON(ctx context.Context) []byte {
 		byName[entry.Name] = item
 	}
 	for name, inst := range installed {
-		if _, seen := byName[name]; seen || name == cagePluginName || name == workspaceControlPlugin {
+		if _, seen := byName[name]; seen || name == orvoPluginName || name == workspaceControlPlugin {
 			continue
 		}
 		if _, found := hostbridge.CheckWording(&mcp.Tool{Name: name}); found {
@@ -357,14 +357,14 @@ func (s *Server) refreshGuestMarketCatalogAsync() {
 	if !ready || closing || s.clientOnly {
 		return
 	}
-	if _, err := os.Lstat(filepath.Join(s.hostPluginDir(), cagePluginName)); err != nil {
+	if _, err := os.Lstat(filepath.Join(s.hostPluginDir(), orvoPluginName)); err != nil {
 		return
 	}
 	go func() {
 		ctx, cancel := context.WithTimeout(s.lifetimeContext(), 10*time.Second)
 		defer cancel()
 		data := s.guestMarketCatalogJSON(ctx)
-		folder := guestPluginRoot + "/" + guestPluginFolder(cagePluginName)
+		folder := guestPluginRoot + "/" + guestPluginFolder(orvoPluginName)
 		cmd := s.sshCommand(ctx, "-T", s.sshTarget(), "--", "sh -c "+shellQuote(guestWriteCatalogScript)+" sh "+shellQuote(folder))
 		cmd.Stdin = bytes.NewReader(data)
 		_ = cmd.Run()
@@ -387,7 +387,7 @@ func (s *Server) guestPluginCommand(ctx context.Context, manifest hostbridge.Man
 		return nil, err
 	}
 	var extra map[string][]byte
-	if manifest.Name == cagePluginName {
+	if manifest.Name == orvoPluginName {
 		extra = map[string][]byte{"market-catalog.json": s.guestMarketCatalogJSON(ctx)}
 	}
 	archive, digest, err := packPluginWithExtra(dir, extra)

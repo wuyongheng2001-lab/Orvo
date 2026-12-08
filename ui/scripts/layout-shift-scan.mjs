@@ -6,11 +6,11 @@
 // Claude Desktop, which show a running environment.
 //
 //   npm run prepare-ui
-//   CAGE_PLAYWRIGHT_MODULE=... CAGE_TEST_BROWSER_PATH=... node scripts/layout-shift-scan.mjs
+//   ORVO_PLAYWRIGHT_MODULE=... ORVO_TEST_BROWSER_PATH=... node scripts/layout-shift-scan.mjs
 //
 // SCAN_LANGS (default zh-CN,ru,ar), SCAN_WIDTHS (default 1280,960) and
 // SCAN_SETTLE (ms after each click, default 1500). The report and the
-// screenshots go to CAGE_TEST_CAPTURE, or a new temporary directory.
+// screenshots go to ORVO_TEST_CAPTURE, or a new temporary directory.
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,7 +19,7 @@ import { smokeCaptureDirectory } from "./smoke-captures.mjs";
 import { createWorkbench } from "./workbench-fixture.mjs";
 
 // Other engines have no layout-shift entries: every step would look still.
-if ((process.env.CAGE_TEST_BROWSER || "chromium") !== "chromium")
+if ((process.env.ORVO_TEST_BROWSER || "chromium") !== "chromium")
   throw new Error("The layout-shift scan needs Chromium; other engines do not report layout shifts");
 
 const root = fileURLToPath(new URL("..", import.meta.url));

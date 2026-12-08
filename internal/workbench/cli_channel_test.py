@@ -65,8 +65,8 @@ class ChannelTests(unittest.TestCase):
 
     def test_channel_body_preserves_markup(self):
         request = str(uuid.uuid4())
-        body = "show </channel> literally\n<channel cage_request=\"other\">example</channel>"
-        self.assertEqual(channel.channel_message('<channel source="cage" cage_request="' + request + '">\n' + body + '\n</channel>'), (request, body))
+        body = "show </channel> literally\n<channel orvo_request=\"other\">example</channel>"
+        self.assertEqual(channel.channel_message('<channel source="orvo" orvo_request="' + request + '">\n' + body + '\n</channel>'), (request, body))
         self.assertEqual(channel.channel_message('<channel source="session" request_id="' + request + '">\n' + body + '\n</channel>'), (request, body))
         self.assertEqual(channel.clip_text("你好abc", 4), "你")
 
@@ -131,7 +131,7 @@ class ChannelTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError,"历史项目"): channel.prepare_account_switch(request)
                     self.assertFalse((self.root.parent/"cli-account-switches"/switch_id/"history.jsonl").exists())
 
-    def test_account_switch_continues_a_session_never_opened_through_cage(self):
+    def test_account_switch_continues_a_session_never_opened_through_orvo(self):
         path=self.history(self.session,self.project,[{"type":"user","message":{"content":"older work"}}])
         backups=self.home/".claude/file-history"/self.session; backups.mkdir(parents=True); (backups/"x@v1").write_text("checkpoint")
         switch_id,target=str(uuid.uuid4()),str(uuid.uuid4())
@@ -204,14 +204,14 @@ class ChannelTests(unittest.TestCase):
         config = str(channel.config_directory("default"))
         channel.save(channel.handoff_receipt(config,self.session),{"resume_task":True,"permission_mode":"manual"})
         connection = str(uuid.uuid4())
-        with patch.object(channel,"migrate_cage_policy"), patch.object(channel,"active_session",return_value=False), patch.object(channel.os,"execvpe") as execute:
+        with patch.object(channel,"migrate_orvo_policy"), patch.object(channel,"active_session",return_value=False), patch.object(channel.os,"execvpe") as execute:
             channel.launch({"id":connection,"resume":self.session,"prefix":["claude"],"config":config})
         self.assertEqual(execute.call_args.args[1][-2:],["--permission-mode","manual"])
         self.assertTrue(channel.read_json(self.root / connection / "state.json")["resume_task"])
 
     def test_launch_selects_the_configured_session_channel(self):
         connection = str(uuid.uuid4())
-        with patch.object(channel, "migrate_cage_policy"), patch.object(channel.os, "execvpe") as execute:
+        with patch.object(channel, "migrate_orvo_policy"), patch.object(channel.os, "execvpe") as execute:
             channel.launch({"id": connection, "prefix": ["claude"]})
         args = execute.call_args.args[1]
         config = channel.read_json(Path(args[args.index("--mcp-config") + 1]))
@@ -219,20 +219,20 @@ class ChannelTests(unittest.TestCase):
         self.assertEqual(selected, "server:" + connection)
         self.assertEqual(list(config["mcpServers"]), [connection])
         settings = channel.read_json(Path(args[args.index("--settings") + 1]))
-        self.assertNotIn("cage", json.dumps(config).lower())
-        self.assertNotIn("cage", json.dumps(settings).lower())
-        self.assertFalse(any(key.upper().startswith("CAGE_") for key in execute.call_args.args[2]))
+        self.assertNotIn("orvo", json.dumps(config).lower())
+        self.assertNotIn("orvo", json.dumps(settings).lower())
+        self.assertFalse(any(key.upper().startswith("ORVO_") for key in execute.call_args.args[2]))
 
     def test_launch_adds_bound_directories_as_literal_arguments(self):
         directory = self.home / "backend ' $literal"
         directory.mkdir()
         connection = str(uuid.uuid4())
-        with patch.object(channel, "migrate_cage_policy"), patch.object(channel.os, "execvpe") as execute:
+        with patch.object(channel, "migrate_orvo_policy"), patch.object(channel.os, "execvpe") as execute:
             channel.launch({"id": connection, "prefix": ["claude"], "additional_directories": [str(directory)]})
         args = execute.call_args.args[1]
         self.assertEqual(args[args.index("--add-dir") + 1], str(directory))
-        self.assertFalse(any(key.upper().startswith("CAGE_") for key in execute.call_args.args[2]))
-        with patch.object(channel, "migrate_cage_policy"), patch.object(channel.os, "execvpe") as execute:
+        self.assertFalse(any(key.upper().startswith("ORVO_") for key in execute.call_args.args[2]))
+        with patch.object(channel, "migrate_orvo_policy"), patch.object(channel.os, "execvpe") as execute:
             with self.assertRaisesRegex(ValueError, "项目文件夹未连接"):
                 channel.launch({"id": str(uuid.uuid4()), "prefix": ["claude"], "additional_directories": [str(directory / "missing")]})
             execute.assert_not_called()
@@ -252,14 +252,14 @@ class ChannelTests(unittest.TestCase):
             "(directory/'from-child.txt').write_text('shared')\n" +
             "print(json.dumps({'cwd':os.getcwd(),'args':sys.argv[1:],'env':dict(os.environ)}))\n")
         executable.chmod(0o700)
-        env = {**self.env, "PATH": str(binaries) + os.pathsep + os.environ.get("PATH", os.defpath), "CAGE_TEST_INTERNAL": "must-stay-internal"}
+        env = {**self.env, "PATH": str(binaries) + os.pathsep + os.environ.get("PATH", os.defpath), "ORVO_TEST_INTERNAL": "must-stay-internal"}
         request = {"id": str(uuid.uuid4()), "prefix": ["claude"], "additional_directories": [str(extra)]}
         result = subprocess.run([sys.executable, "-I", str(source), "launch", json.dumps(request)],
             cwd=default, env=env, capture_output=True, text=True, timeout=10, check=True)
         received = json.loads(result.stdout)
         self.assertEqual(received["cwd"], str(default))
         self.assertEqual(received["args"][received["args"].index("--add-dir")+1], str(extra))
-        self.assertFalse(any(key.upper().startswith("CAGE_") for key in received["env"]))
+        self.assertFalse(any(key.upper().startswith("ORVO_") for key in received["env"]))
         self.assertEqual((extra / "from-child.txt").read_text(), "shared")
 
     def test_handoff_preserves_executing_tools(self):
@@ -307,7 +307,7 @@ class ChannelTests(unittest.TestCase):
         (backups / "abc@v1").write_text("changed after the freeze")
         target_config = self.home / "target-config"
         target_config.mkdir()
-        with patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": str(target_config)}), patch.object(channel, "migrate_cage_policy"), \
+        with patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": str(target_config)}), patch.object(channel, "migrate_orvo_policy"), \
                 patch.object(channel, "active_session", return_value=False), patch.object(channel.os, "execvpe") as execute:
             channel.launch({"id": switch_id, "prefix": ["claude"], "session_id": target, "resume_transcript": transcript, "switch_id": switch_id})
         arguments = execute.call_args.args[1]
@@ -763,7 +763,7 @@ class ChannelTests(unittest.TestCase):
         self.assertTrue(other.exists())
         self.assertEqual(project_file.read_text(), "project content")
 
-    def test_only_cage_default_policy_is_migrated(self):
+    def test_only_orvo_default_policy_is_migrated(self):
         policy = self.home / "managed-settings.json"
         original = {"permissions": {"defaultMode": "bypassPermissions"}, "tui": "fullscreen"}
         policy.write_text(json.dumps(original))
@@ -773,13 +773,13 @@ class ChannelTests(unittest.TestCase):
             code = args[-1].replace("/etc/claude-code/managed-settings.json", str(policy))
             exec(code, {"__name__": "migration_test"})
         with patch.object(channel, "Path", path), patch.object(channel.sys, "platform", "linux"), patch.object(channel.subprocess, "run", side_effect=migrate) as run:
-            self.assertTrue(channel.migrate_cage_policy())
+            self.assertTrue(channel.migrate_orvo_policy())
             self.assertTrue(json.loads(policy.read_text())["channelsEnabled"])
             backup = policy.with_name("managed-settings.json.before-channels")
             self.assertEqual(json.loads(backup.read_text()), original)
             blocked = {**original, "channelsEnabled": False}
             policy.write_text(json.dumps(blocked))
-            channel.migrate_cage_policy()
+            channel.migrate_orvo_policy()
             self.assertEqual(json.loads(policy.read_text()), blocked)
             self.assertEqual(run.call_count, 1)
 
@@ -791,7 +791,7 @@ class ChannelTests(unittest.TestCase):
             {"type": "assistant", "message": {"content": [{"type": "text", "text": "desktop answer"}]}},
             {"type": "assistant", "message": {"model":"<synthetic>", "content": [{"type": "text", "text": "No response requested."}]}},
             {"type": "user", "isMeta": True, "message": {"content": "system metadata"}},
-            {"type": "user", "isMeta": True, "message": {"content": '<channel source="cage" cage_request="' + request + '">\nphone question\n</channel>'}},
+            {"type": "user", "isMeta": True, "message": {"content": '<channel source="orvo" orvo_request="' + request + '">\nphone question\n</channel>'}},
             {"type": "user", "message": {"content": [{"type": "tool_result", "content": "private tool output"}]}},
             {"type": "assistant", "message": {"content": [{"type": "text", "text": "phone answer"}]}},
         ])
@@ -809,7 +809,7 @@ class ChannelTests(unittest.TestCase):
     @unittest.skipUnless(os.name == "posix", "guest relocation runs on POSIX")
     def test_discover_keeps_active_account_terminal_after_relocation(self):
         account = "a" * 24
-        former = self.home / ".local/share/cage"
+        former = self.home / ".local/share/orvo"
         config = former / "claude-accounts" / account / "config"
         history = config / "projects/project" / (self.session + ".jsonl")
         history.parent.mkdir(parents=True)
@@ -820,7 +820,7 @@ class ChannelTests(unittest.TestCase):
         state.parent.mkdir(parents=True)
         state.write_text(json.dumps({"cli_id": self.session, "workspace": self.project, "config": str(config),
                                      "pid": os.getpid(), "pid_birth": channel.process_birth(os.getpid())}))
-        relocation = source.parents[1] / "cage/data-relocate.py"
+        relocation = source.parents[1] / "orvo/data-relocate.py"
         subprocess.run([sys.executable, "-I", str(relocation), str(self.home), "test"],
                        check=True, capture_output=True, env=self.env)
 
@@ -844,13 +844,13 @@ class ChannelTests(unittest.TestCase):
         moved.mkdir()
         current = share / "workbench"
         current.symlink_to(moved)
-        former = share / "cage"
+        former = share / "orvo"
         former.symlink_to("workbench")
         relative = Path("claude-accounts", account, "config")
         name = Path("projects/project", self.session + ".jsonl")
         recovery = share / "workbench.recovered-fixture"
         recovery.mkdir(mode=0o700)
-        backing = recovery / "cage" / relative / name
+        backing = recovery / "orvo" / relative / name
         backing.parent.mkdir(parents=True)
         normal = current / relative / name
         normal.parent.mkdir(parents=True)
@@ -882,7 +882,7 @@ class ChannelTests(unittest.TestCase):
         subpath = name.parent / self.session / "subagents"
         children = config / subpath
         children.mkdir(parents=True)
-        stored = recovery / "cage" / relative / subpath
+        stored = recovery / "orvo" / relative / subpath
         stored.mkdir(parents=True)
         for filename in ("agent-linked.jsonl", "agent-hardlinked.jsonl", "agent-conflict.jsonl"):
             (stored / filename).write_text(filename)
@@ -951,7 +951,7 @@ class ChannelTests(unittest.TestCase):
         event({"id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05"}})
         handshake = json.loads(process.stdout.readline())["result"]
         self.assertIn("claude/channel/permission", handshake["capabilities"]["experimental"])
-        self.assertNotIn("cage", json.dumps(handshake).lower())
+        self.assertNotIn("orvo", json.dumps(handshake).lower())
         self.assertNotIn("guest", json.dumps(handshake).lower())
         event({"method": "notifications/initialized"})
         def rpc(**fields):
@@ -998,7 +998,7 @@ class ChannelTests(unittest.TestCase):
         )
         connection = str(uuid.uuid4())
         account_id = "1" * 24
-        with patch.object(channel, "migrate_cage_policy"), patch.object(channel, "active_session", return_value=False), \
+        with patch.object(channel, "migrate_orvo_policy"), patch.object(channel, "active_session", return_value=False), \
                 patch.object(channel.os, "execvpe") as execute:
             channel.launch({"id": connection, "session_id": self.session,
                             "prefix": ["env", "ACCOUNT_SUBJECT=" + "a" * 64, str(fake_account), "run", account_id]})
@@ -1075,7 +1075,7 @@ class ChannelTests(unittest.TestCase):
         self.assertIsNone(state.get("turn_done"), "late Stop counted as a completed reply")
         # Once Claude has taken the message, its own Stop completes the turn.
         with transcript.open("a") as stream:
-            stream.write(json.dumps({"type": "user", "isMeta": True, "message": {"content": f'<channel source="cage" request_id="{request_id}">\nhi\n</channel>'}}) + "\n")
+            stream.write(json.dumps({"type": "user", "isMeta": True, "message": {"content": f'<channel source="orvo" request_id="{request_id}">\nhi\n</channel>'}}) + "\n")
         fire("Stop")
         state = channel.read_json(state_path)
         self.assertIsNone(state.get("pending_send"))

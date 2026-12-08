@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotehost"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotehost"
 )
 
 const AgentProtocol = 1
@@ -197,24 +197,24 @@ func agentResponseError(code int, recovery string) *AgentError {
 	e := agentHTTPError(code)
 	if code == http.StatusLocked && recovery == accountMissingRecovery {
 		e.Code = "account_missing"
-		e.Message = "Create the Cage account before configuring the environment."
+		e.Message = "Create the Orvo account before configuring the environment."
 		e.NextAction = "account.create"
 	}
 	return e
 }
 
 func agentHTTPError(code int) *AgentError {
-	e := &AgentError{Code: "request_rejected", Message: "Cage rejected the operation. Check the input and run doctor.", NextAction: "doctor", HTTPStatus: code}
+	e := &AgentError{Code: "request_rejected", Message: "Orvo rejected the operation. Check the input and run doctor.", NextAction: "doctor", HTTPStatus: code}
 	switch code {
 	case 401:
 		// service.start reuses a running controller, so it cannot renew a
 		// rejected session.
 		e.Code = "authentication_failed"
-		e.Message = "The controller rejected this session. Reopen the workbench from the Cage app, then retry."
+		e.Message = "The controller rejected this session. Reopen the workbench from the Orvo app, then retry."
 		e.NextAction = "open_desktop"
 	case 423:
 		e.Code = "account_locked"
-		e.Message = "Unlock Cage before configuring the environment."
+		e.Message = "Unlock Orvo before configuring the environment."
 		e.NextAction = "account.unlock"
 	case 403:
 		e.Code = "user_action_required"
@@ -253,7 +253,7 @@ func AgentStartService(ctx context.Context, configPath string) error {
 			if ctx.Err() != nil {
 				return &AgentError{Code: "service_start_timeout", Message: "The controller has not become ready. It may still be starting.", NextAction: "doctor", Retryable: true}
 			}
-			return &AgentError{Code: "service_start_failed", Message: "Cage could not start its controller.", NextAction: "doctor"}
+			return &AgentError{Code: "service_start_failed", Message: "Orvo could not start its controller.", NextAction: "doctor"}
 		}
 	} else if err != nil {
 		return &AgentError{Code: "service_unavailable", Message: "The controller cannot be authenticated. Preserve its data and inspect diagnostics.", NextAction: "doctor"}
@@ -297,7 +297,7 @@ func agentCheckController(c *controllerClient, configPath string) error {
 func agentConnect(ctx context.Context, configPath string) (*controllerClient, error) {
 	c, err := connectController(filepath.Dir(configPath))
 	if err != nil {
-		return nil, &AgentError{Code: "service_unavailable", Message: "The local Cage controller is unavailable. Run the top-level command cage agent service.start (not call), open the Cage app, or run doctor.", NextAction: "service.start"}
+		return nil, &AgentError{Code: "service_unavailable", Message: "The local Orvo controller is unavailable. Run the top-level command orvo agent service.start (not call), open the Orvo app, or run doctor.", NextAction: "service.start"}
 	}
 	fail := func(err error) (*controllerClient, error) { c.close(); return nil, err }
 	if err := agentCheckController(c, configPath); err != nil {
@@ -431,7 +431,7 @@ func lockedJob(job Job) lockedAgentJob {
 		view.Message = "已取消"
 	case job.Error != "":
 		view.Message = "操作失败"
-		view.Error = "解锁 Cage 后可查看失败原因"
+		view.Error = "解锁 Orvo 后可查看失败原因"
 	case job.ID != "":
 		view.Message = "已完成"
 	}
@@ -490,7 +490,7 @@ func (s *Server) agentSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if home, ok := in.Patch["browser_home_url"]; ok && !in.DryRun {
 		if len(in.Patch) != 1 {
-			w.Header().Set("X-Cage-Recovery", "browser.preferences.set")
+			w.Header().Set("X-Orvo-Recovery", "browser.preferences.set")
 			http.Error(w, "Change browser_home_url through browser.preferences.set separately from environment settings", 400)
 			return
 		}

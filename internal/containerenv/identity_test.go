@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 	"github.com/lima-vm/lima/v2/pkg/guestidentity"
 )
 
@@ -48,7 +48,7 @@ func TestGuestIdentityCreationAndLoopbackValidation(t *testing.T) {
 		if err != nil || !reflect.DeepEqual(restored, identity) {
 			t.Fatal("saved identity changed on reconnect")
 		}
-		container.HostConfig.ExtraHosts = []string{"cage:127.0.1.1"}
+		container.HostConfig.ExtraHosts = []string{"orvo:127.0.1.1"}
 		if checkContainerConfiguration(container) == nil {
 			t.Fatal("accepted a hostname alias outside the saved identity")
 		}
@@ -60,7 +60,7 @@ func TestGuestIdentityCreationAndLoopbackValidation(t *testing.T) {
 }
 
 func TestLegacyAndCreatedContainerHostnameValidation(t *testing.T) {
-	// Legacy container without an identity label and with hostname "cage" stays valid.
+	// Legacy container without an identity label and with hostname "orvo" stays valid.
 	legacy := &engineContainer{}
 	legacy.Config.Hostname = legacyContainerHostname
 	legacy.HostConfig.NetworkMode, legacy.HostConfig.IpcMode, legacy.HostConfig.CgroupnsMode = "none", "private", "private"
@@ -70,7 +70,7 @@ func TestLegacyAndCreatedContainerHostnameValidation(t *testing.T) {
 	}
 
 	// An unlabelled container with an explicit non-empty hostname must match its
-	// own hostname rather than falling back to "cage".
+	// own hostname rather than falling back to "orvo".
 	custom := &engineContainer{}
 	custom.Config.Hostname = "DESKTOP-7K2M9Q"
 	custom.HostConfig.NetworkMode, custom.HostConfig.IpcMode, custom.HostConfig.CgroupnsMode = "none", "private", "private"
@@ -80,7 +80,7 @@ func TestLegacyAndCreatedContainerHostnameValidation(t *testing.T) {
 	}
 	custom.HostConfig.ExtraHosts = []string{legacyContainerHostname + ":127.0.1.1"}
 	if checkContainerConfiguration(custom) == nil {
-		t.Fatal("unlabelled container with custom hostname accepted cage loopback alias")
+		t.Fatal("unlabelled container with custom hostname accepted orvo loopback alias")
 	}
 
 	// Newly created containers must always persist their randomized guest identity.
@@ -119,7 +119,7 @@ func TestGuestIdentityNetworkUsesSavedMACs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	gate, err := cage.NewEgressGate(cage.DefaultConfig())
+	gate, err := orvo.NewEgressGate(orvo.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestGuestIdentityNetworkUsesSavedMACs(t *testing.T) {
 	if len(configuration.NAT) != 0 || len(configuration.Forwards) != 0 || configuration.Ec2MetadataAccess {
 		t.Fatal("network isolation changed")
 	}
-	first, err := newNetwork(cage.DefaultConfig(), identity)
+	first, err := newNetwork(orvo.DefaultConfig(), identity)
 	if err != nil {
 		t.Fatal(err)
 	}

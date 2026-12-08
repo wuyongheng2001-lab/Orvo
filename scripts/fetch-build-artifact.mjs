@@ -57,9 +57,9 @@ function curl(url, file, resume) {
 }
 
 // Optional HTTPS mirror prefix for GitHub release downloads (e.g.
-// CAGE_GITHUB_MIRROR=https://mirror.example.com). Downloaded bytes are still
+// ORVO_GITHUB_MIRROR=https://mirror.example.com). Downloaded bytes are still
 // verified against the pinned SHA-256 / SHA-512 checksum below.
-export function resolveArtifactURL(rawURL, mirror = process.env.CAGE_GITHUB_MIRROR) {
+export function resolveArtifactURL(rawURL, mirror = process.env.ORVO_GITHUB_MIRROR) {
   const parsed = new URL(rawURL);
   if (parsed.protocol !== "https:") {
     throw new Error("Build downloads require HTTPS and a pinned SHA-256 or SHA-512.");
@@ -71,7 +71,7 @@ export function resolveArtifactURL(rawURL, mirror = process.env.CAGE_GITHUB_MIRR
   }
   const mirrorURL = new URL(prefix);
   if (mirrorURL.protocol !== "https:" || mirrorURL.username || mirrorURL.password || mirrorURL.search || mirrorURL.hash) {
-    throw new Error("CAGE_GITHUB_MIRROR must be an HTTPS URL without credentials, query, or fragment.");
+    throw new Error("ORVO_GITHUB_MIRROR must be an HTTPS URL without credentials, query, or fragment.");
   }
   return `${prefix.replace(/\/+$/, "")}/${rawURL}`;
 }
@@ -80,7 +80,7 @@ export function resolveArtifactURL(rawURL, mirror = process.env.CAGE_GITHUB_MIRR
 // Each caller owns its partial file; no unfinished download is a cache hit.
 // An attempt that added bytes does not use up a retry, so a slow link that
 // keeps progressing converges; four attempts in a row without progress fail.
-export async function fetchBuildArtifact(url, expected, destination, transfer = curl, { maxTransfers = 64, mirror = process.env.CAGE_GITHUB_MIRROR } = {}) {
+export async function fetchBuildArtifact(url, expected, destination, transfer = curl, { maxTransfers = 64, mirror = process.env.ORVO_GITHUB_MIRROR } = {}) {
   const pinned = pinnedDigest(expected);
   if (new URL(url).protocol !== "https:" || !pinned) {
     throw new Error("Build downloads require HTTPS and a pinned SHA-256 or SHA-512.");
@@ -95,7 +95,7 @@ export async function fetchBuildArtifact(url, expected, destination, transfer = 
     return destination;
   }
   await mkdir(dirname(destination), { recursive: true });
-  const stage = await mkdtemp(join(dirname(destination), ".cage-download-"));
+  const stage = await mkdtemp(join(dirname(destination), ".orvo-download-"));
   const part = join(stage, name + ".part");
   try {
     for (let attempt = 1, transfers = 1; attempt <= 4 && transfers <= maxTransfers; attempt++, transfers++) {

@@ -17,8 +17,8 @@ function WorkbenchLoading() {
 
 installDiagnostics();
 // Keep the native menu usable while the workbench is loading or disconnected.
-window.cageNativeAction = (command) => {
-  if (window.cageWorkbenchAction) return window.cageWorkbenchAction(command);
+window.orvoNativeAction = (command) => {
+  if (window.orvoWorkbenchAction) return window.orvoWorkbenchAction(command);
   if (command === "quit") return native("quitNow");
 };
 createRoot(document.getElementById("root")).render(

@@ -135,7 +135,7 @@ func TestResolveHostCommandAcceptsWorkingStorePython(t *testing.T) {
 	}
 }
 
-func TestExternalUseCageStartsWhenWindowsAppsPython3StubPrecedesRealPython(t *testing.T) {
+func TestExternalUseOrvoStartsWhenWindowsAppsPython3StubPrecedesRealPython(t *testing.T) {
 	// Only run this live probe when a real python.exe exists outside WindowsApps.
 	var realDir string
 	for _, dir := range windowsPathDirs(os.Environ()) {
@@ -152,12 +152,12 @@ func TestExternalUseCageStartsWhenWindowsAppsPython3StubPrecedesRealPython(t *te
 		t.Skip("no real non-WindowsApps python.exe on PATH")
 	}
 
-	// Deploy the actual preinstalled use-cage plugin into a temp directory.
-	pluginDir := filepath.Join(t.TempDir(), "use-cage")
+	// Deploy the actual preinstalled use-orvo plugin into a temp directory.
+	pluginDir := filepath.Join(t.TempDir(), "use-orvo")
 	if err := os.MkdirAll(pluginDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	entries, err := defaultPluginFiles.ReadDir("defaults/use-cage")
+	entries, err := defaultPluginFiles.ReadDir("defaults/use-orvo")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +165,7 @@ func TestExternalUseCageStartsWhenWindowsAppsPython3StubPrecedesRealPython(t *te
 		if entry.IsDir() {
 			continue
 		}
-		data, err := defaultPluginFiles.ReadFile("defaults/use-cage/" + entry.Name())
+		data, err := defaultPluginFiles.ReadFile("defaults/use-orvo/" + entry.Name())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -189,11 +189,11 @@ func TestExternalUseCageStartsWhenWindowsAppsPython3StubPrecedesRealPython(t *te
 
 	ext := &External{Dir: pluginDir, Manifest: manifest}
 	if err := ext.Start(context.Background()); err != nil {
-		t.Fatalf("use-cage External.Start failed with WindowsApps python3 stub ahead of real python.exe: %v", err)
+		t.Fatalf("use-orvo External.Start failed with WindowsApps python3 stub ahead of real python.exe: %v", err)
 	}
 	t.Cleanup(ext.Close)
 	if len(ext.Tools()) == 0 {
-		t.Fatal("use-cage started with zero tools")
+		t.Fatal("use-orvo started with zero tools")
 	}
 }
 

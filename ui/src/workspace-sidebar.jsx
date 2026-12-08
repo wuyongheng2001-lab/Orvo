@@ -10,7 +10,6 @@ import {
   FileCode2,
   Folder,
   Globe2,
-  Monitor,
   MoreHorizontal,
   Network,
   Palette,
@@ -34,7 +33,6 @@ import { dropAfter, isClientProjectPath, moveItem, orderedProjects as sortProjec
 import { ProjectAppearanceDialog, ProjectIcon } from "./project-appearance";
 import { WorkspaceTabs } from "./workspace-tabs";
 import { SESSION_PREVIEW_LIMIT, previewSessionRows, projectSessionRows, sessionKey, unassignedTerminalTabs } from "./session-order.mjs";
-import { AccountMenu } from "./account";
 import { useSSHNavigation } from "./remote-hosts";
 import { useTranslation } from "./interface-language.mjs";
 
@@ -119,13 +117,13 @@ function ProjectActionMenu({
     document.addEventListener("click", outside, true);
     document.addEventListener("keydown", keydown);
     document.addEventListener("scroll", onScroll, true);
-    document.addEventListener("cage-close-modal", closeCommand);
+    document.addEventListener("orvo-close-modal", closeCommand);
     window.addEventListener("resize", closeCommand);
     return () => {
       document.removeEventListener("click", outside, true);
       document.removeEventListener("keydown", keydown);
       document.removeEventListener("scroll", onScroll, true);
-      document.removeEventListener("cage-close-modal", closeCommand);
+      document.removeEventListener("orvo-close-modal", closeCommand);
       window.removeEventListener("resize", closeCommand);
     };
   }, [menu]);
@@ -266,8 +264,7 @@ export function WorkspaceSidebar({
   plugins,
   selectedAgent,
   onAgentDesktop,
-  onLinuxDesktop,
-  linuxDesktopOpen,
+  onAgentHidden,
   onClaudeWeb,
   onClaudeDesktop,
   defaultDesktopRunning,
@@ -277,8 +274,6 @@ export function WorkspaceSidebar({
   desktopOpen,
   onEditor,
   onSettings,
-  onAccountConfirm,
-  onAccountStatus,
   onSafety,
   onCollapse,
   updateAction,
@@ -389,12 +384,7 @@ export function WorkspaceSidebar({
             {tr("浏览器")}
           </button>
         </div>
-        <button className={`sidebar-link ${linuxDesktopOpen ? "selected" : ""}`}
-          aria-current={linuxDesktopOpen ? "page" : undefined}
-          onClick={onLinuxDesktop} aria-label={tr("打开 Linux 桌面")}>
-          <Monitor size={17} aria-hidden="true" />{tr("Linux 桌面")}
-        </button>
-        <AgentNavigation selected={selectedAgent} onDesktop={onAgentDesktop} />
+        <AgentNavigation selected={selectedAgent} onDesktop={onAgentDesktop} onHideCurrent={onAgentHidden} />
         {(plugins || onTailscale) && (
           <>
             <div className="sidebar-nav-divider" aria-hidden="true" />
@@ -668,12 +658,11 @@ export function WorkspaceSidebar({
         )}
       </div>
       <div className="sidebar-bottom">
-        <button className="sidebar-status" onClick={onSafety}>
-          <i className={`status-dot ${network.mode}`} />
-          <span>{healthy ? tr("环境运行正常") : runtimeLabel}</span>
-        </button>
         <div className="sidebar-footer-actions">
-          <AccountMenu onSettings={onSettings} onConfirm={onAccountConfirm} onStatus={onAccountStatus} busy={busy} />
+          <button className="sidebar-status" title={healthy ? tr("环境运行正常") : runtimeLabel} onClick={onSafety}>
+            <i className={`status-dot ${network.mode}`} />
+            <span>{healthy ? tr("环境运行正常") : runtimeLabel}</span>
+          </button>
           <button className="icon-button" aria-label={tr("设置")} title={`${tr("设置")} ${shortcut("⌘,")}`} onClick={() => onSettings("keyboard")}><Settings size={17} /></button>
           {updateAction}
         </div>

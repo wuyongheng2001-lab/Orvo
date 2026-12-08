@@ -14,11 +14,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: cage-platform-preview
+  group: orvo-platform-preview
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.repository == 'Lee-xeo/Claude-Cage' && github.ref == 'refs/heads/main' && inputs.unsigned_windows
+    if: github.repository == 'wuyongheng2001-lab/Orvo' && github.ref == 'refs/heads/main' && inputs.unsigned_windows
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -38,19 +38,19 @@ jobs:
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.run_id }}
-          name: cage-windows-amd64-test-windows-2025
+          name: orvo-windows-amd64-test-windows-2025
           path: _output/platform-publication/windows
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.run_id }}
-          name: cage-linux-amd64-test
+          name: orvo-linux-amd64-test
           path: _output/platform-publication/linux
       - name: Verify and add platform packages to the existing version release
         id: publish
         env:
           GH_TOKEN: ${{ github.token }}
-          CAGE_PREVIEW_RUN: ${{ inputs.run_id }}
+          ORVO_PREVIEW_RUN: ${{ inputs.run_id }}
         run: node scripts/publish-platform-preview.mjs
   website:
     needs: publish

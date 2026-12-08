@@ -67,7 +67,7 @@ try {
   assert.equal(await page.getByRole("option", { name: "测试节点" }).getAttribute("aria-selected"), "true");
   await exit.press("Escape");
   assert.deepEqual(await submit.boundingBox(), closed);
-  if (process.env.CAGE_TEST_CAPTURE) await accountPage.screenshot({ path: process.env.CAGE_TEST_CAPTURE });
+  if (process.env.ORVO_TEST_CAPTURE) await accountPage.screenshot({ path: process.env.ORVO_TEST_CAPTURE });
   assert.deepEqual(actions, []);
   await accountPage.getByRole("button", { name: "创建并打开浏览器" }).click();
 

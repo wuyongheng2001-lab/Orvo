@@ -51,6 +51,6 @@ func (t localViewTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	// An older full controller can also route remote sessions. Pin the local
 	// side of this hop even if some other caller changes that controller's mode.
 	req := r.Clone(r.Context())
-	req.Header.Set("X-Cage-Connection", "local")
+	req.Header.Set("X-Orvo-Connection", "local")
 	return t.base.RoundTrip(req)
 }

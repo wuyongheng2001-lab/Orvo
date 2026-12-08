@@ -11,8 +11,8 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/containerenv"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 )
 
 func (s *Server) vnc(w http.ResponseWriter, r *http.Request) {

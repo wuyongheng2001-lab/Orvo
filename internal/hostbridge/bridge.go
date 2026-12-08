@@ -179,7 +179,7 @@ func (b *Bridge) authorize(next http.Handler) http.Handler {
 
 // reservedWords must not appear in anything a tool shows the model: they
 // describe this product or where it runs rather than what the tool does.
-var reservedWords = []string{"cage", "guest", "virtual machine", "vm", "虚拟机", "客机"}
+var reservedWords = []string{"orvo", "guest", "virtual machine", "vm", "虚拟机", "客机"}
 
 // CheckTextWording reports the first reserved word found in text that will be
 // shown to the model. Latin words are matched whole.

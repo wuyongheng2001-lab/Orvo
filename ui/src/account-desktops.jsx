@@ -736,11 +736,11 @@ export function DesktopPane({
           input.current = installRemoteInput(
             {
               events: client,
-              setKeyboardTarget: (target) => client.cageSetKeyboardTarget(target),
+              setKeyboardTarget: (target) => client.orvoSetKeyboardTarget(target),
               sendKey: (...key) => client.sendKey(...key),
               focus: () => client.focus(),
-              pasteText: (text) => client.cagePasteText(text),
-              runKeyAction: (action) => client.cageRunInput(action),
+              pasteText: (text) => client.orvoPasteText(text),
+              runKeyAction: (action) => client.orvoRunInput(action),
             },
             container,
             {
@@ -755,7 +755,7 @@ export function DesktopPane({
               },
               caretRect: native_input ? (session) => request({ mode: "status", session }) : undefined,
               insertComposition: native_input
-                ? (_id, value) => client.cageRunInput(async () => {
+                ? (_id, value) => client.orvoRunInput(async () => {
                     const result = await request(value);
                     if (value.mode !== "cancel" && !result.available) {
                       throw new Error("输入位置已失去焦点，请重新点击输入框");
@@ -767,14 +767,14 @@ export function DesktopPane({
                 // A confirmed batch may finish after another pane gains focus.
                 // Both transports here belong to this account and connection.
                 const targetValid = committed ? () => live : valid;
-                if (!native_input) return client.cagePasteContent(Promise.resolve({ text }), undefined, targetValid);
-                return client.cageRunInput(async () => {
+                if (!native_input) return client.orvoPasteContent(Promise.resolve({ text }), undefined, targetValid);
+                return client.orvoRunInput(async () => {
                   if (!targetValid()) throw new Error("输入实例已切换，请重新点击输入框");
                   const state = await connection.request({ mode: "status" });
                   return commitDesktopText(connection.request, state, text, targetValid);
                 });
               },
-              pasteContent: (content) => client.cagePasteContent(
+              pasteContent: (content) => client.orvoPasteContent(
                 content,
                 (payload) => {
                   if (!valid()) throw new Error("输入目标已切换，请重新传递文件");

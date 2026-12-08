@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/state"
-	"github.com/Lee-xeo/Claude-Cage/internal/ui"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm/vmtest"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/state"
+	"github.com/wuyongheng2001-lab/Orvo/internal/ui"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm/vmtest"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 )
 
 // testEnv runs commands against fake, with a state folder of its own and

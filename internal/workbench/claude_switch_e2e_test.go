@@ -35,7 +35,7 @@ func TestClaudeAccountSwitchThroughSharedSession(t *testing.T) {
 }
 
 func testClaudeAccountSwitchThroughSharedSession(t *testing.T, automatic bool) {
-	binary := os.Getenv("CAGE_TEST_CLAUDE_CLI")
+	binary := os.Getenv("ORVO_TEST_CLAUDE_CLI")
 	if runtime.GOOS != "darwin" || !filepath.IsAbs(binary) {
 		t.Skip("requires official CLI and macOS sandbox")
 	}
@@ -87,7 +87,7 @@ func testClaudeAccountSwitchThroughSharedSession(t *testing.T, automatic bool) {
 	_ = os.WriteFile(filepath.Join(memory, "MEMORY.md"), []byte("PROJECT_SHARED_MEMORY"), 0600)
 	list := claudeAccountList{Scheduling: claudeScheduling{Mode: "sequential", SwitchPolicy: "ask"}}
 	features := map[string]bool{}
-	if data, err := os.ReadFile(os.Getenv("CAGE_TEST_CHANNEL_FEATURES")); err == nil {
+	if data, err := os.ReadFile(os.Getenv("ORVO_TEST_CHANNEL_FEATURES")); err == nil {
 		_ = json.Unmarshal(data, &features)
 	}
 	if err := writePrivate(filepath.Join(home, ".claude.json"), map[string]any{"hasCompletedOnboarding": true, "cachedGrowthBookFeatures": features, "cachedGrowthBookFeaturesAt": time.Now().UnixMilli()}); err != nil {

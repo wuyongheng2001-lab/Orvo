@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 	"github.com/google/gopacket"
 	"github.com/google/gopacket/layers"
 	"github.com/lima-vm/lima/v2/pkg/guestidentity"
@@ -46,7 +46,7 @@ func TestContainerNetworkARPAndClosedDNS(t *testing.T) {
 }
 
 func testContainerNetworkARPAndClosedDNS(t *testing.T, identity *guestidentity.Identity) {
-	network, err := newNetwork(cage.DefaultConfig(), identity)
+	network, err := newNetwork(orvo.DefaultConfig(), identity)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func testContainerNetworkARPAndClosedDNS(t *testing.T, identity *guestidentity.I
 
 func TestHostRejectsGuestMalformedFrames(t *testing.T) {
 	for _, size := range []uint32{0, 13, 0xffffffff} {
-		network, err := NewNetwork(cage.DefaultConfig())
+		network, err := NewNetwork(orvo.DefaultConfig())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -144,12 +144,12 @@ func TestHostRejectsGuestMalformedFrames(t *testing.T) {
 }
 
 func TestProcessEndpointClosesIdleProcess(t *testing.T) {
-	if os.Getenv("CAGE_CONTAINER_PIPE_TEST") == "1" {
+	if os.Getenv("ORVO_CONTAINER_PIPE_TEST") == "1" {
 		_, _ = io.Copy(os.Stdout, os.Stdin)
 		os.Exit(0)
 	}
 	command := exec.Command(os.Args[0], "-test.run=^TestProcessEndpointClosesIdleProcess$")
-	command.Env = append(os.Environ(), "CAGE_CONTAINER_PIPE_TEST=1")
+	command.Env = append(os.Environ(), "ORVO_CONTAINER_PIPE_TEST=1")
 	endpoint, wait, err := ProcessEndpoint(command)
 	if err != nil {
 		t.Fatal(err)

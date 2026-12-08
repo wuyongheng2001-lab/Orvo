@@ -1,5 +1,5 @@
 // Package hostproxy routes host-side image and application requests through the host's
-// proxy settings. Guest traffic must continue to use cage.Egress instead.
+// proxy settings. Guest traffic must continue to use orvo.Egress instead.
 package hostproxy
 
 import (

@@ -12,10 +12,10 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 )
 
-const profileLabel = "cn.cage.profile"
+const profileLabel = "cn.orvo.profile"
 
 type Config struct {
 	Engine      string `json:"engine"`
@@ -131,8 +131,8 @@ func (r *Runtime) InstanceDir() string {
 	return filepath.Join(r.profile, "state", "container", "environment")
 }
 func (r *Runtime) SSHConfig() string { return filepath.Join(r.InstanceDir(), "ssh.config") }
-func (r *Runtime) SSHTarget() string { return "cage-container" }
-func (r *Runtime) Name() string      { return "cage-" + r.identity }
+func (r *Runtime) SSHTarget() string { return "orvo-container" }
+func (r *Runtime) Name() string      { return "orvo-" + r.identity }
 
 func writePrivateJSON(path string, value any) error {
 	if err := host.EnsurePrivateDir(filepath.Dir(path)); err != nil {

@@ -215,7 +215,7 @@ func TestProjectRemovalRejectsDisconnectedOrUnknownVM(t *testing.T) {
 		if err := s.rememberSharedProject(project); err != nil {
 			t.Fatal(err)
 		}
-		record := filepath.Join(s.profile, "state", "lima", "guest", "cage-running.json")
+		record := filepath.Join(s.profile, "state", "lima", "guest", "orvo-running.json")
 		value := any(map[string]int{"pid": os.Getpid()})
 		if malformed {
 			value = map[string]string{"pid": "invalid"}

@@ -21,13 +21,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/appupdate/catalog"
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
-	"github.com/Lee-xeo/Claude-Cage/internal/usererror"
-	"github.com/Lee-xeo/Claude-Cage/internal/version"
+	"github.com/wuyongheng2001-lab/Orvo/internal/appupdate/catalog"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
+	"github.com/wuyongheng2001-lab/Orvo/internal/version"
 )
 
 const repository = catalog.Repository
@@ -134,9 +134,9 @@ func Run(configPath string, args []string, output io.Writer) int {
 	if runtime.GOOS == "linux" {
 		return fail(errors.New("Linux 版本使用系统安装包更新，请从发布页面下载新版 .deb"))
 	}
-	localName := "Cage.dmg"
+	localName := "Orvo.dmg"
 	if runtime.GOOS == "windows" {
-		localName = "Cage-setup.exe"
+		localName = "Orvo-setup.exe"
 	}
 	state, err = fetchArchive(ctx, client, configPath, *c, localName, state, func(next State) { _ = enc.Encode(next) })
 	if err != nil {
@@ -188,19 +188,19 @@ func fetchArchive(ctx context.Context, client *http.Client, configPath string, c
 }
 
 func managedClient(ctx context.Context, configPath string) (*http.Client, error) {
-	cfg, err := cage.Load(configPath)
+	cfg, err := orvo.Load(configPath)
 	if err != nil {
-		return nil, errors.New("Cage 所选代理尚未配置")
+		return nil, errors.New("Orvo 所选代理尚未配置")
 	}
 	profile := filepath.Dir(configPath)
 	p, err := managedproxy.Applied(profile, cfg.ProxyURL, cfg.ProxyRevision)
 	if err != nil {
-		return nil, &proxyUnavailableError{"Cage 所选代理尚未应用"}
+		return nil, &proxyUnavailableError{"Orvo 所选代理尚未应用"}
 	}
 	if !managedproxy.Running(ctx, profile, p) {
-		return nil, &proxyUnavailableError{"Cage 所选代理未运行"}
+		return nil, &proxyUnavailableError{"Orvo 所选代理未运行"}
 	}
-	egress, err := cage.NewEgress(cfg)
+	egress, err := orvo.NewEgress(cfg)
 	if err != nil {
 		return nil, errors.New("更新代理配置无效")
 	}
@@ -247,7 +247,7 @@ func request(ctx context.Context, client *http.Client, raw string) (*http.Respon
 func requestFrom(ctx context.Context, client *http.Client, raw string, offset int64) (*http.Response, error) {
 	u, err := url.Parse(raw)
 	if err != nil || !allowedURL(u, false) {
-		return nil, errors.New("更新地址不属于 Cage 的受信发布源")
+		return nil, errors.New("更新地址不属于 Orvo 的受信发布源")
 	}
 	req, err := http.NewRequestWithContext(ctx, "GET", raw, nil)
 	if err != nil {
@@ -269,7 +269,7 @@ func requestFrom(ctx context.Context, client *http.Client, raw string, offset in
 		if errors.As(err, &unavailable) {
 			return nil, &transientError{unavailable}
 		}
-		return nil, &transientError{usererror.Wrap("连接应用更新源", errors.Join(ctx.Err(), err), "请检查主机网络与系统代理；主机连接失败时还会尝试 Cage 所选代理。恢复网络后可重新检测更新。")}
+		return nil, &transientError{usererror.Wrap("连接应用更新源", errors.Join(ctx.Err(), err), "请检查主机网络与系统代理；主机连接失败时还会尝试 Orvo 所选代理。恢复网络后可重新检测更新。")}
 	}
 	if resp.StatusCode != http.StatusOK && !(offset > 0 && resp.StatusCode == http.StatusPartialContent) {
 		resp.Body.Close()
@@ -278,7 +278,7 @@ func requestFrom(ctx context.Context, client *http.Client, raw string, offset in
 			if strings.Contains(u.Path, "/compare/") {
 				return nil, errors.New("当前构建提交未被源码仓库收录，无法核对提交关系")
 			}
-			return nil, errors.New("更新源找不到请求的版本或安装包（HTTP 404）。请稍后检查更新；需要手动安装时，请核对 Cage 发布页面中的对应平台文件。")
+			return nil, errors.New("更新源找不到请求的版本或安装包（HTTP 404）。请稍后检查更新；需要手动安装时，请核对 Orvo 发布页面中的对应平台文件。")
 		case 403, 429:
 			return nil, updateSourceError(resp, time.Now())
 		default:

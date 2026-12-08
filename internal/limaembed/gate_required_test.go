@@ -9,16 +9,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 )
 
-// A Cage environment's host agent carries every connection of the guest
+// A Orvo environment's host agent carries every connection of the guest
 // through the egress gate. When the gate cannot be installed the agent must
 // end before it starts the environment: started without it, the network
 // stack would dial for the guest from the host directly.
 func TestHostagentEndsWhenTheGateCannotBeInstalled(t *testing.T) {
-	if os.Getenv("CAGE_TEST_HOSTAGENT_RUN") == "1" {
+	if os.Getenv("ORVO_TEST_HOSTAGENT_RUN") == "1" {
 		// Reached past the gate only if Run goes on to start the agent.
 		Run([]string{"hostagent", "gate-required"})
 		os.Exit(0)
@@ -40,7 +40,7 @@ func TestHostagentEndsWhenTheGateCannotBeInstalled(t *testing.T) {
 		},
 		"no applied proxy": func(t *testing.T, profile string) string {
 			path := filepath.Join(profile, "config.json")
-			data, err := json.Marshal(cage.DefaultConfig())
+			data, err := json.Marshal(orvo.DefaultConfig())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -53,7 +53,7 @@ func TestHostagentEndsWhenTheGateCannotBeInstalled(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			profile, state := t.TempDir(), t.TempDir()
 			cmd := exec.Command(program, "-test.run=^TestHostagentEndsWhenTheGateCannotBeInstalled$")
-			cmd.Env = append(os.Environ(), "CAGE_TEST_HOSTAGENT_RUN=1", cage.ConfigEnv+"="+configure(t, profile),
+			cmd.Env = append(os.Environ(), "ORVO_TEST_HOSTAGENT_RUN=1", orvo.ConfigEnv+"="+configure(t, profile),
 				"AGENT_VM_STATE_DIR="+state, "HOME="+state, "USERPROFILE="+state)
 			output, err := cmd.CombinedOutput()
 			if err == nil {

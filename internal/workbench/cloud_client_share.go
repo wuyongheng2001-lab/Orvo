@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotehost"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotehost"
 	"github.com/lima-vm/sshocker/pkg/reversesshfs"
 )
 
@@ -55,14 +55,14 @@ func ShareNativeCloudProject(configPath, connection, path string, readonly bool)
 	entry, _ := url.Parse(client.launch.URL)
 	code, err := client.call("POST", "/api/session", map[string]string{"token": entry.Fragment}, nil)
 	if err != nil || code != http.StatusOK {
-		return result, errors.New("无法连接本机 Cage")
+		return result, errors.New("无法连接本机 Orvo")
 	}
 	current, err := client.bindConnection(connection)
 	if err != nil {
 		return result, err
 	}
 	if current.Mode != "remote" {
-		return result, errors.New("请先选择远程 Cage")
+		return result, errors.New("请先选择远程 Orvo")
 	}
 	client.client.Timeout = 35 * time.Second
 	body, err := json.Marshal(clientShareRequest{Token: client.record.Token, Path: path, Readonly: &readonly})
@@ -85,7 +85,7 @@ func ShareNativeCloudProject(configPath, connection, path string, readonly bool)
 		return result, errors.New("无法共享本机项目：" + strings.TrimSpace(string(data)))
 	}
 	if err := json.NewDecoder(io.LimitReader(response.Body, 32<<10)).Decode(&result); err != nil {
-		return result, errors.New("本机 Cage 返回了无效的共享结果，请重新查看共享列表")
+		return result, errors.New("本机 Orvo 返回了无效的共享结果，请重新查看共享列表")
 	}
 	return result, nil
 }
@@ -129,7 +129,7 @@ func (s *Server) clientProjectShareRequest(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if !session.Manifest.Capabilities["client_project_share"] {
-		http.Error(w, "此云端 Cage 尚不支持共享本机项目", http.StatusConflict)
+		http.Error(w, "此云端 Orvo 尚不支持共享本机项目", http.StatusConflict)
 		return
 	}
 	switch {
@@ -150,7 +150,7 @@ func (s *Server) clientProjectShareRequest(w http.ResponseWriter, r *http.Reques
 			return
 		}
 		if !equalSecret(in.Token, s.token) {
-			http.Error(w, "请使用本机 Cage 的文件夹选择器授权", http.StatusForbidden)
+			http.Error(w, "请使用本机 Orvo 的文件夹选择器授权", http.StatusForbidden)
 			return
 		}
 		if in.Readonly == nil {
@@ -206,11 +206,11 @@ func (s *Server) clientProjectRoot(path string) (string, error) {
 		private = []string{"/proc", "/sys", "/dev", "/etc", "/boot", "/run", "/bin", "/sbin", "/usr/bin", "/usr/sbin", "/System", "/Library", "/Applications"}
 	}
 	for _, p := range private {
-		if cage.StoragePathsOverlap(root, p) {
+		if orvo.StoragePathsOverlap(root, p) {
 			return "", errors.New("系统目录不能共享")
 		}
 		real, err := paths.Resolve(p)
-		if err == nil && cage.StoragePathsOverlap(root, real) {
+		if err == nil && orvo.StoragePathsOverlap(root, real) {
 			return "", errors.New("系统目录不能共享")
 		}
 	}
@@ -260,7 +260,7 @@ func (s *Server) createClientProjectShare(request context.Context, session *remo
 		return empty, errViewChanged
 	}
 	for _, active := range g.clientShares {
-		if (!readonly || !active.Readonly) && cage.StoragePathsOverlap(active.Path, root) {
+		if (!readonly || !active.Readonly) && orvo.StoragePathsOverlap(active.Path, root) {
 			g.mu.Unlock()
 			cancel()
 			files.Close()
@@ -300,14 +300,14 @@ func (s *Server) createClientProjectShare(request context.Context, session *remo
 			return
 		}
 		req.Header.Set("Connection", "Upgrade")
-		req.Header.Set("Upgrade", "cage-sftp-v1")
+		req.Header.Set("Upgrade", "orvo-sftp-v1")
 		res, err := session.Transport.RoundTrip(req)
 		if err != nil {
 			return
 		}
 		defer res.Body.Close()
 		stream, ok := res.Body.(io.ReadWriteCloser)
-		if res.StatusCode != http.StatusSwitchingProtocols || !ok || !strings.EqualFold(res.Header.Get("Upgrade"), "cage-sftp-v1") {
+		if res.StatusCode != http.StatusSwitchingProtocols || !ok || !strings.EqualFold(res.Header.Get("Upgrade"), "orvo-sftp-v1") {
 			return
 		}
 		stop := context.AfterFunc(ctx, func() { stream.Close() })
@@ -324,7 +324,7 @@ func (s *Server) createClientProjectShare(request context.Context, session *remo
 	failed := func() (ClientProjectShare, error) {
 		cancel()
 		<-entry.done
-		return empty, errors.New("云端未确认项目挂载，请检查 Cage 是否已解锁、环境是否已启动")
+		return empty, errors.New("云端未确认项目挂载，请检查 Orvo 是否已解锁、环境是否已启动")
 	}
 	select {
 	case <-upgraded:

@@ -125,7 +125,7 @@ class UsageTests(unittest.TestCase):
         relative = Path("claude-accounts", account, "config/projects/project/session.jsonl")
         recovery = share / "workbench.recovered-fixture"
         recovery.mkdir(mode=0o700)
-        backing = self.write([self.row("first")], recovery / "cage" / relative)
+        backing = self.write([self.row("first")], recovery / "orvo" / relative)
         normal = share / "workbench" / relative
         normal.parent.mkdir(parents=True)
         normal.symlink_to(backing)

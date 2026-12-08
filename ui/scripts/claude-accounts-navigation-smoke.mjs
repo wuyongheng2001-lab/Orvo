@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { createWorkbench } from "./workbench-fixture.mjs";
 
-const capture = process.env.CAGE_TEST_CAPTURE;
+const capture = process.env.ORVO_TEST_CAPTURE;
 if (capture) await mkdir(capture, { recursive: true });
 for (const [platform, system] of [["darwin", "macos"], ["win32", "windows-11"], ["linux", "debian-13"]]) {
   const { page, state, browser, errors } = await createWorkbench({

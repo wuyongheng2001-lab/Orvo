@@ -1,4 +1,4 @@
-From: Cage maintainers
+From: Orvo maintainers
 Subject: [PATCH] usernet: listen on native socket paths without URL parsing
 
 On Windows an absolute socket path contains a drive letter and backslashes.
@@ -48,7 +48,7 @@ new file mode 100644
 +
 +func TestNetstackWindowsNativeSocketPaths(t *testing.T) {
 +	// A drive letter, spaces and URL punctuation must remain a file path.
-+	dir, err := os.MkdirTemp("", "cage %23-")
++	dir, err := os.MkdirTemp("", "orvo %23-")
 +	if err != nil {
 +		t.Fatal(err)
 +	}

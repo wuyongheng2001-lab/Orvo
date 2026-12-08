@@ -59,7 +59,7 @@ func TestProtocolOptionsSurviveImportStoreAndRuntime(t *testing.T) {
 			if !reflect.DeepEqual(generated.Proxies[0], want) {
 				t.Fatal("protocol fields changed during import, persistence or runtime generation")
 			}
-			if os.Getenv("CAGE_PROXY_INTEGRATION") == "1" {
+			if os.Getenv("ORVO_PROXY_INTEGRATION") == "1" {
 				if err := Validate(context.Background(), profile, loaded); err != nil {
 					t.Fatal(err)
 				}
@@ -68,7 +68,7 @@ func TestProtocolOptionsSurviveImportStoreAndRuntime(t *testing.T) {
 	}
 }
 
-// #1097: VLESS XHTTP YAML is handed to the bundled core unchanged. Cage does not
+// #1097: VLESS XHTTP YAML is handed to the bundled core unchanged. Orvo does not
 // judge XHTTP parameters itself; the pinned mihomo v1.19.33 implements xhttp in
 // adapter/outbound/vless.go, and its `-t` check accepts stream-one with a path
 // but rejects the same node with download-settings. Neither result says the
@@ -115,7 +115,7 @@ func TestVLESSXHTTPYAMLReachesCoreUnchanged(t *testing.T) {
 }
 
 func TestBundledCoreValidatesVLESSXHTTPParameters(t *testing.T) {
-	if os.Getenv("CAGE_PROXY_INTEGRATION") != "1" {
+	if os.Getenv("ORVO_PROXY_INTEGRATION") != "1" {
 		t.Skip("requires a test binary beside the bundled Mihomo")
 	}
 	for _, tc := range []struct {
@@ -177,12 +177,12 @@ func TestImportBoundaryRecognizesCoreKeyVariants(t *testing.T) {
 		t.Fatal("valid key variants rejected", err)
 	}
 	if nodes[0].Config["udp"] != false || nodes[0].Config["UDP"] != nil || nodes[1].Config["dialer-proxy"] != nodes[0].ID || nodes[1].Config["DIALER_PROXY"] != nil {
-		t.Fatal("key variants escaped Cage's UDP policy or chain namespacing")
+		t.Fatal("key variants escaped Orvo's UDP policy or chain namespacing")
 	}
 }
 
 func TestCoreRejectsInvalidProtocolParameterAfterImport(t *testing.T) {
-	if os.Getenv("CAGE_PROXY_INTEGRATION") != "1" {
+	if os.Getenv("ORVO_PROXY_INTEGRATION") != "1" {
 		t.Skip("requires a test binary beside the bundled Mihomo")
 	}
 	profile := t.TempDir()

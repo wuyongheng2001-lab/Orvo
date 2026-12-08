@@ -60,16 +60,16 @@ export function useAppUpdates() {
       if (event.detail?.phase) setState(event.detail);
     };
     const check = () => {
-      if (document.visibilityState === "hidden" || window.cageWindowVisible === false) return;
+      if (document.visibilityState === "hidden" || window.orvoWindowVisible === false) return;
       const phase = current.current.phase;
       const interval = ["failed", "waiting"].includes(phase) ? retryInterval : checkInterval;
       const deadline = phase === "failed" && Number.isFinite(Date.parse(current.current.retryAt || ""))
         ? Date.parse(current.current.retryAt) : lastCheck.current + interval;
       if (["idle", "current", "failed", "waiting", "available", "manual"].includes(phase) && Date.now() >= deadline) void run("check");
     };
-    window.addEventListener("cage-app-update", receive);
+    window.addEventListener("orvo-app-update", receive);
     window.addEventListener("focus", check);
-    window.addEventListener("cage-window-visibility", check);
+    window.addEventListener("orvo-window-visibility", check);
     document.addEventListener("visibilitychange", check);
     (async () => {
       try {
@@ -86,9 +86,9 @@ export function useAppUpdates() {
     return () => {
       live = false;
       clearInterval(timer);
-      window.removeEventListener("cage-app-update", receive);
+      window.removeEventListener("orvo-app-update", receive);
       window.removeEventListener("focus", check);
-      window.removeEventListener("cage-window-visibility", check);
+      window.removeEventListener("orvo-window-visibility", check);
       document.removeEventListener("visibilitychange", check);
     };
   }, [available, run]);
@@ -151,7 +151,7 @@ export function AppUpdateDialog({ updates, onStatus }) {
     </button>
   </>}>
     <div className="modal-body">
-      <p>{tr("更新已下载并验证。请先保存文件，点击下方按钮停止环境后安装并重启 Cage。当前终端任务会结束，项目、账户和登录状态会保留。")}</p>
+      <p>{tr("更新已下载并验证。请先保存文件，点击下方按钮停止环境后安装并重启 Orvo。当前终端任务会结束，项目、账户和登录状态会保留。")}</p>
       {state.officialUpgrade && <p>{tr("当前运行的是本地未签名构建。继续安装将切换为官方签名发行版，本地源码改动不会保留；配置、账户、项目和虚拟机磁盘会保留，后续将持续接收官方自动更新。")}</p>}
       <p>{tr("取消可稍后安装，已下载的更新会保留。停止开始后，取消只推迟安装，环境仍会停止。")}</p>
       {stopping && <p role="status"><LoaderCircle size={16} className="spin" />{" " + tr("正在等待环境停止，完成后继续安装…")}</p>}

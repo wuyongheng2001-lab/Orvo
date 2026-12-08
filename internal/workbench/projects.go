@@ -76,7 +76,7 @@ func (s *Server) openProject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.lockProjectOperation(r.Context()) {
-		w.Header().Set("X-Cage-Recovery", "project-operation-busy")
+		w.Header().Set("X-Orvo-Recovery", "project-operation-busy")
 		http.Error(w, "另一个操作仍在进行，请稍候", 409)
 		return
 	}
@@ -233,11 +233,11 @@ func (s *Server) ensureProjectShare(path string) (returned error) {
 	// this explicitly authorized path, without changing other projects' mounts.
 	prepared, err := s.guest(ctx, prepareProjectMountCommand(quoted))
 	if err != nil {
-		return errors.New("无法在 Cage 中准备项目目录")
+		return errors.New("无法在 Orvo 中准备项目目录")
 	}
 	// 挂载与 SFTP 服务使用同一组客机 UID/GID：客机工具把文件 chown 给自己时，宿主视为属主不变。
 	owner := parseGuestOwner(prepared)
-	probe, err := os.CreateTemp(path, ".cage-mount-probe-*")
+	probe, err := os.CreateTemp(path, ".orvo-mount-probe-*")
 	if err != nil {
 		return fmt.Errorf("无法验证项目目录的读写权限：%w", err)
 	}

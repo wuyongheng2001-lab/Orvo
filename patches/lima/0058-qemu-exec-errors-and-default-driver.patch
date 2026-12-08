@@ -34,8 +34,8 @@ index 00000000..62059313
 +// Some loader failures occur before QEMU can write to stderr. Preserve the
 +// cause and give the hostagent log a marker the workbench can surface.
 +func qemuExecutionError(err error) error {
-+	const blocked = "Windows 应用程序控制或签名校验阻止加载 QEMU。请使用有可信签名的 Cage 安装包"
-+	const missing = "QEMU 缺少运行时 DLL。请使用完整的 Cage 安装包"
++	const blocked = "Windows 应用程序控制或签名校验阻止加载 QEMU。请使用有可信签名的 Orvo 安装包"
++	const missing = "QEMU 缺少运行时 DLL。请使用完整的 Orvo 安装包"
 +	if errors.Is(err, windows.ERROR_ACCESS_DISABLED_BY_POLICY) || errors.Is(err, windows.ERROR_INVALID_IMAGE_HASH) {
 +		return fmt.Errorf("qemu[loader]: %s: %w", blocked, err)
 +	}

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 )
 
 func TestProxyImportAPIReportsPartialSuccessAndProtectsRefresh(t *testing.T) {
@@ -106,7 +106,7 @@ func TestProxyImportAPIReportsPartialSuccessAndProtectsRefresh(t *testing.T) {
 }
 
 func TestProxyImportAndRefreshUseBundledCoreValidation(t *testing.T) {
-	if os.Getenv("CAGE_PROXY_INTEGRATION") != "1" {
+	if os.Getenv("ORVO_PROXY_INTEGRATION") != "1" {
 		t.Skip("requires a test binary beside the bundled Mihomo")
 	}
 	s := testServer(t)
@@ -217,7 +217,7 @@ func TestProxyImportAPIValidatesVLESSXHTTPWithCore(t *testing.T) {
 }
 
 func TestProxyImportBundledCoreAcceptsValidAndRejectsInvalidXHTTP(t *testing.T) {
-	if os.Getenv("CAGE_PROXY_INTEGRATION") != "1" {
+	if os.Getenv("ORVO_PROXY_INTEGRATION") != "1" {
 		t.Skip("requires a test binary beside the bundled Mihomo")
 	}
 	s := testServer(t)
@@ -339,7 +339,7 @@ func TestProxyImportPendingGroupWithNoSelectedRoute(t *testing.T) {
 	if err := store.Save(s.profile); err != nil {
 		t.Fatal(err)
 	}
-	if os.Getenv("CAGE_PROXY_INTEGRATION") != "1" {
+	if os.Getenv("ORVO_PROXY_INTEGRATION") != "1" {
 		old := validateProxyCore
 		t.Cleanup(func() { validateProxyCore = old })
 		validateProxyCore = func(_ context.Context, profile string, candidate managedproxy.Store) error {

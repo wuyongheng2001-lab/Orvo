@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { createWorkbench } from "./workbench-fixture.mjs";
 
-const output=process.env.CAGE_TOKEN_USAGE_EVIDENCE;
+const output=process.env.ORVO_TOKEN_USAGE_EVIDENCE;
 if(output) await mkdir(output,{recursive:true});
 const rows=[];
 for(let day=0;day<108;day++) {

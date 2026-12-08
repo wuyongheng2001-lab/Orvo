@@ -38,7 +38,7 @@ export type SavedTurn = {
 let db: IDBDatabase;
 export function openHistory(): Promise<void> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("cage-assistant-history", 1);
+    const request = indexedDB.open("orvo-assistant-history", 1);
     request.onupgradeneeded = () => {
       const database = request.result;
       database.createObjectStore("chats", { keyPath: "id" });

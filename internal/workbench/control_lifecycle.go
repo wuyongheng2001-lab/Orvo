@@ -11,10 +11,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/containerenv"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
-	"github.com/Lee-xeo/Claude-Cage/internal/version"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/version"
 )
 
 const controlProtocol = 1
@@ -95,7 +95,7 @@ func (s *Server) handoffWithVMOwnerLocked(w http.ResponseWriter, permittedOwner 
 	if s.closing {
 		s.mu.Unlock()
 		s.op.Unlock()
-		http.Error(w, "后台正在更新，请重新打开 Cage。", http.StatusServiceUnavailable)
+		http.Error(w, "后台正在更新，请重新打开 Orvo。", http.StatusServiceUnavailable)
 		return
 	}
 	reason := ""
@@ -150,7 +150,7 @@ func (s *Server) handoffPreservingVMLocked(w http.ResponseWriter) {
 	if s.closing {
 		s.mu.Unlock()
 		s.op.Unlock()
-		http.Error(w, "后台正在更新，请重新打开 Cage。", http.StatusServiceUnavailable)
+		http.Error(w, "后台正在更新，请重新打开 Orvo。", http.StatusServiceUnavailable)
 		return
 	}
 	reason := ""
@@ -208,7 +208,7 @@ func controllerVMOwners(profile string) ([]string, error) {
 		}
 		return []string{fmt.Sprintf("%s/%d", state.ContainerID, state.PID)}, nil
 	}
-	records, err := filepath.Glob(filepath.Join(profile, "state", "lima", "*", "cage-running.json"))
+	records, err := filepath.Glob(filepath.Join(profile, "state", "lima", "*", "orvo-running.json"))
 	if err != nil {
 		return nil, err
 	}
@@ -223,7 +223,7 @@ func controllerVMOwners(profile string) ([]string, error) {
 		}
 		if len(bytes.TrimSpace(b)) == 0 || !json.Valid(b) {
 			// Only a crash or power loss can leave an empty or cut-off record
-			// (see cage.Config.RecordRunningAt); it names no live owner.
+			// (see orvo.Config.RecordRunningAt); it names no live owner.
 			continue
 		}
 		var record struct {
@@ -233,7 +233,7 @@ func controllerVMOwners(profile string) ([]string, error) {
 		if json.Unmarshal(b, &record) != nil || record.PID <= 0 {
 			return nil, errors.New("环境进程记录无效")
 		}
-		if processExists(record.PID) && cage.ProcessStartMatches(record.PID, record.Started) {
+		if processExists(record.PID) && orvo.ProcessStartMatches(record.PID, record.Started) {
 			owners = append(owners, fmt.Sprintf("%s/%d", filepath.Base(filepath.Dir(path)), record.PID))
 		}
 	}

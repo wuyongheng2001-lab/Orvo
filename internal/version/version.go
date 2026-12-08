@@ -2,7 +2,7 @@
 package version
 
 import (
-	agentvm "github.com/Lee-xeo/Claude-Cage"
+	agentvm "github.com/wuyongheng2001-lab/Orvo"
 	"strings"
 )
 
@@ -12,7 +12,7 @@ var Version string
 
 func init() {
 	if Version == "" {
-		Version = strings.TrimSpace(agentvm.CageVersion)
+		Version = strings.TrimSpace(agentvm.OrvoVersion)
 	}
 }
 

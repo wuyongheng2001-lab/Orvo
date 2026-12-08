@@ -26,7 +26,7 @@ export DEBIAN_FRONTEND=noninteractive
 # would swallow the lines after it, which then never run.
 apt_get() {
   local status before='' retries=3 timeout=60
-  if [[ "${CAGE_AGENTS:-}" == 1 ]]; then
+  if [[ "${ORVO_AGENTS:-}" == 1 ]]; then
     before="$(awk '$1 == "oom_kill" {print $2}' /proc/vmstat)"
     retries=1
     timeout=15
@@ -38,7 +38,7 @@ apt_get() {
   fi
   # Report the failing command and packages for the host to interpret.
   printf 'APT_FAILED exit=%s command=apt-get %s\n' "$status" "$*" >&2
-  if [[ "${CAGE_AGENTS:-}" == 1 ]]; then
+  if [[ "${ORVO_AGENTS:-}" == 1 ]]; then
     printf 'APT failed (exit %s); guest memory evidence follows. oom_kill before=%s\n' "$status" "$before" >&2
     apt-get --version | head -n 1 >&2 || true
     awk '/^(MemTotal|MemAvailable|SwapTotal|SwapFree):/' /proc/meminfo >&2 || true
@@ -57,9 +57,9 @@ install_repository_key() (
   local url="$1" target="$2" stage replacement='' attempt status=1
   stage="$(mktemp)"
   trap 'rm -f "$stage"; if [ -n "$replacement" ]; then sudo rm -f "$replacement"; fi' EXIT
-  if [[ "${CAGE_AGENTS:-}" == 1 ]]; then
+  if [[ "${ORVO_AGENTS:-}" == 1 ]]; then
     for attempt in 1 2 3 4; do
-      if cage_curl_download "$stage" --proto '=https' --proto-redir '=https' --tlsv1.2 --fail --location --show-error --silent \
+      if orvo_curl_download "$stage" --proto '=https' --proto-redir '=https' --tlsv1.2 --fail --location --show-error --silent \
         --connect-timeout 15 "$url" -o "$stage" </dev/null; then
         status=0
         break
@@ -153,31 +153,32 @@ echo '$nrconf{restart} = '"'"'a'"'"';' | sudo tee /etc/needrestart/conf.d/no-pro
 # avahi-daemon, upower, Vulkan drivers), some of them running daemons. The
 # recommended packages that are used are listed by name instead.
 echo "Installing base packages..."
-if [[ "${CAGE_AGENTS:-}" == 1 ]]; then
+if [[ "${ORVO_AGENTS:-}" == 1 ]]; then
   # This runs in the guest, through its configured DNS and proxy-only route.
   package_host=$(. /etc/os-release; if [ "$ID" = ubuntu ]; then printf '%s' archive.ubuntu.com; else printf '%s' deb.debian.org; fi)
   echo "Checking guest DNS for system packages..."
   if ! timeout 15 getent ahostsv4 mirrors.nju.edu.cn >/dev/null &&
      ! timeout 15 getent ahostsv4 mirrors.ustc.edu.cn >/dev/null &&
      ! timeout 15 getent ahostsv4 "$package_host" >/dev/null; then
-    echo 'Guest DNS could not resolve the system download sources. Check Cage Network & Proxy / DNS settings, apply and retry.' >&2
+    echo 'Guest DNS could not resolve the system download sources. Check Orvo Network & Proxy / DNS settings, apply and retry.' >&2
     exit 1
   fi
 fi
 apt_get update
-apt_get install -y --no-install-recommends \
-  git curl jq zsh \
-  wget build-essential pkgconf patch \
-  ripgrep fd-find htop \
-  unzip zip \
-  ca-certificates sshfs \
-  libssl-dev libreadline-dev zlib1g-dev libyaml-dev libffi-dev
-
-# Cage's download inactivity monitor needs Python even when an optional
-# language preinstall is disabled. Keep standalone agent-vm choices intact.
-if [[ "${CAGE_AGENTS:-}" == 1 ]]; then
-  apt_get install -y --no-install-recommends python3
-fi
+install_base_packages() {
+  apt_get install -y --no-install-recommends \
+    git curl jq zsh unzip ca-certificates sshfs
+  if [[ "${ORVO_AGENTS:-}" == 1 ]]; then
+    # Orvo's services and download monitor need Python's runtime, not its SDK.
+    apt_get install -y --no-install-recommends python3
+  else
+    # Preserve the standalone agent-vm development environment.
+    apt_get install -y --no-install-recommends \
+      wget build-essential pkgconf patch ripgrep fd-find htop zip \
+      libssl-dev libreadline-dev zlib1g-dev libyaml-dev libffi-dev
+  fi
+}
+install_base_packages
 
 # sshfs 3.7.6 (and Debian's 3.7.3-1.2~deb13u1) refuses symlinks whose target
 # is absolute or contains "..", with EPERM: contain_symlinks, on by default
@@ -247,15 +248,13 @@ echo 'export PATH=$HOME/.local/bin:$PATH' >> ~/.zshenv
 echo '[ -f "$HOME/.agent-vm.env" ] && { set -a; . "$HOME/.agent-vm.env"; set +a; }' >> ~/.zshenv
 
 # Install mise (polyglot version manager for Ruby, Python, Node, etc.).
-# Always installed so users can `mise install ruby@latest`, etc., even when
-# they've opted out of preinstalled Node.
-echo "Installing mise..."
-if [[ "${CAGE_AGENTS:-}" == "1" ]]; then
-  cage_install_tool mise
-else
+# The standalone developer VM includes it; Orvo leaves development tools to
+# the user. A later manual install is picked up by the next shell session.
+if [[ "${ORVO_AGENTS:-}" != "1" ]]; then
+  echo "Installing mise..."
   curl -fsSL https://mise.run | sh
 fi
-echo 'eval "$(~/.local/bin/mise activate zsh)"' >> ~/.zshenv
+echo '[ ! -x "$HOME/.local/bin/mise" ] || eval "$("$HOME/.local/bin/mise" activate zsh)"' >> ~/.zshenv
 
 if [[ "$INSTALL_DOCKER" == "1" ]]; then
   # Install Docker from official repo (includes docker compose)
@@ -276,7 +275,7 @@ if [[ "$INSTALL_DOCKER" == "1" ]]; then
 fi
 
 if [[ "$INSTALL_NODE" == "1" ]]; then
-  # Install Node.js 24 LTS (needed for MCP servers and Codex CLI)
+  # Install Node.js 24 LTS (also runs Orvo's browser controller).
   # The NodeSource repo is set up by hand, as their setup_24.x script does,
   # rather than piping that script to a root shell: it also installs gnupg
   # just to dearmor the key, while apt reads an armored .asc key as is. The pin
@@ -301,8 +300,8 @@ if [[ "$INSTALL_CHROMIUM" == "1" ]]; then
   # Debian ships the non-English locale resources in this separate package.
   chromium_binary=/usr/bin/chromium
   chromium_packages=(chromium chromium-l10n fonts-liberation fonts-dejavu-core xvfb xauth)
-  if [[ "${CAGE_AGENTS:-}" == 1 ]]; then
-    cage_cache_chromium --no-install-recommends "${chromium_packages[@]}"
+  if [[ "${ORVO_AGENTS:-}" == 1 ]]; then
+    orvo_cache_chromium --no-install-recommends "${chromium_packages[@]}"
   fi
   apt_get install -y --no-install-recommends "${chromium_packages[@]}"
   sudo mkdir -p /opt/google/chrome
@@ -317,8 +316,8 @@ if [[ "$INSTALL_GH" == "1" ]]; then
   # Announce the stage before downloading so a download failure is not
   # attributed to the previous component.
   echo "Installing GitHub CLI..."
-  if [[ "${CAGE_AGENTS:-}" == 1 ]]; then
-    cage_install_tool gh
+  if [[ "${ORVO_AGENTS:-}" == 1 ]]; then
+    orvo_install_tool gh
   else
     # Install GitHub CLI from official repo
     sudo mkdir -p -m 755 /etc/apt/keyrings
@@ -341,7 +340,7 @@ if [[ "$INSTALL_CODEX" == "1" ]]; then
     echo "Skipping Codex CLI: requires Node.js (re-run setup with Node.js enabled)." >&2
   else
     echo "Installing Codex CLI..."
-    cage_install_tool codex
+    orvo_install_tool codex
   fi
 fi
 
@@ -488,8 +487,8 @@ if [[ "$INSTALL_CODE_SERVER" == "1" ]]; then
   # The editor of `agent-vm code` (internal/cli/code.go). No password here: every VM
   # is a copy of this disk, so each one makes its own on first use.
   echo "Installing code-server..."
-  if [[ "${CAGE_AGENTS:-}" == "1" ]]; then
-    cage_install_tool code-server
+  if [[ "${ORVO_AGENTS:-}" == "1" ]]; then
+    orvo_install_tool code-server
   else
     curl -fsSL https://code-server.dev/install.sh | sh
   fi

@@ -10,10 +10,10 @@ import { fetchBuildArtifact, sha256 as digest } from "./fetch-build-artifact.mjs
 import { readPin } from "./proxy-core.mjs";
 
 const supportedArches = ["amd64", "arm64"];
-const offlineKits = { amd64: process.env.CAGE_CLOUD_KIT, arm64: process.env.CAGE_CLOUD_KIT_ARM64 };
+const offlineKits = { amd64: process.env.ORVO_CLOUD_KIT, arm64: process.env.ORVO_CLOUD_KIT_ARM64 };
 
 function parseArgs(args) {
-  let arch = process.env.CAGE_CLOUD_KIT_ARCHES || "amd64";
+  let arch = process.env.ORVO_CLOUD_KIT_ARCHES || "amd64";
   let prefetch = false;
   let destination;
   for (let i = 0; i < args.length; i++) {
@@ -38,14 +38,14 @@ async function prepareCore(arch) {
 
 async function bundleOnline(target, arch) {
   const { archive, checksum } = await prepareCore(arch);
-  const stage = fs.mkdtempSync(path.join(os.tmpdir(), "cage-bootstrap-"));
+  const stage = fs.mkdtempSync(path.join(os.tmpdir(), "orvo-bootstrap-"));
   try {
     const version = fs.readFileSync("VERSION", "utf8").trim();
-    const binary = path.join(stage, "cage");
+    const binary = path.join(stage, "orvo");
     for (const tailnetArch of supportedArches) {
-      if (!fs.existsSync(path.resolve("internal/tailnetassets/assets/cage-tailnet-linux-" + tailnetArch + ".gz"))) throw Error("Build Tailscale guest assets before packaging the cloud kit");
+      if (!fs.existsSync(path.resolve("internal/tailnetassets/assets/orvo-tailnet-linux-" + tailnetArch + ".gz"))) throw Error("Build Tailscale guest assets before packaging the cloud kit");
     }
-    execFileSync("go", ["build", "-trimpath", "-ldflags", "-s -w -X github.com/Lee-xeo/Claude-Cage/internal/version.Version=" + version, "-o", binary, "./cmd/cage"], {
+    execFileSync("go", ["build", "-trimpath", "-ldflags", "-s -w -X github.com/wuyongheng2001-lab/Orvo/internal/version.Version=" + version, "-o", binary, "./cmd/orvo"], {
       env: {...process.env, CGO_ENABLED:"0", GOOS:"linux", GOARCH:arch}, stdio:"inherit"
     });
     await pipeline(fs.createReadStream(binary), createGzip(), fs.createWriteStream(binary + ".gz"));
@@ -57,9 +57,9 @@ async function bundleOnline(target, arch) {
     fs.mkdirSync(recipe, {recursive:true});
     for (const name of ["Dockerfile.guest","restore-apt-sources.sh","build-guest.sh"])
       fs.copyFileSync(path.join("deploy/cloud",name),path.join(recipe,name));
-    fs.mkdirSync(path.join(stage,"internal/cage"),{recursive:true});
-    fs.copyFileSync("internal/cage/apt-bootstrap.sh",path.join(stage,"internal/cage/apt-bootstrap.sh"));
-    for (const name of ["cage-server.service","cage-container-engine.service"])
+    fs.mkdirSync(path.join(stage,"internal/orvo"),{recursive:true});
+    fs.copyFileSync("internal/orvo/apt-bootstrap.sh",path.join(stage,"internal/orvo/apt-bootstrap.sh"));
+    for (const name of ["orvo-server.service","orvo-container-engine.service"])
       fs.copyFileSync(path.join("deploy/cloud",name),path.join(stage,name));
     const runtime = JSON.parse(fs.readFileSync("deploy/cloud/runtime-artifacts.json"));
     const artifacts = runtime.artifacts[arch];

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -18,7 +18,7 @@ func transferMountServer(t *testing.T, running bool, mounted string) *Server {
 	transfer, old := t.TempDir(), t.TempDir()
 	transfer, _ = filepath.EvalSymlinks(transfer)
 	old, _ = filepath.EvalSymlinks(old)
-	if err := writePrivate(filepath.Join(s.profile, "environment.json"), cage.EnvironmentRecord{Directory: transfer, IdentityDirectory: old}); err != nil {
+	if err := writePrivate(filepath.Join(s.profile, "environment.json"), orvo.EnvironmentRecord{Directory: transfer, IdentityDirectory: old}); err != nil {
 		t.Fatal(err)
 	}
 	if mounted == "current" {
@@ -38,7 +38,7 @@ func transferMountServer(t *testing.T, running bool, mounted string) *Server {
 		t.Fatal(err)
 	}
 	if running {
-		if err = writePrivate(filepath.Join(s.instanceDir(), "cage-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
+		if err = writePrivate(filepath.Join(s.instanceDir(), "orvo-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -71,7 +71,7 @@ func TestTransferMountMigrationRequiresRestartAtEveryEntry(t *testing.T) {
 			case "start":
 				err = s.startEnvironment(false)
 			case "vm-start":
-				err = s.runCage("vm-start")
+				err = s.runOrvo("vm-start")
 			}
 			var failure *projectShareError
 			if !errors.As(err, &failure) || failure.Recovery != "environment-restart" || s.ready {
@@ -98,12 +98,12 @@ func TestTransferMountMigrationRequiresRestartAtEveryEntry(t *testing.T) {
 func TestStartRefusesTransferDirectoryLimaCannotShare(t *testing.T) {
 	for _, name := range []string{"Jae Young", "JaeYoung"} {
 		s := testServer(t)
-		transfer := filepath.Join(t.TempDir(), name, ".cage-agents-downloads")
+		transfer := filepath.Join(t.TempDir(), name, ".orvo-downloads")
 		if err := os.MkdirAll(transfer, 0700); err != nil {
 			t.Fatal(err)
 		}
 		transfer, _ = filepath.EvalSymlinks(transfer)
-		if err := writePrivate(filepath.Join(s.profile, "environment.json"), cage.EnvironmentRecord{Directory: transfer}); err != nil {
+		if err := writePrivate(filepath.Join(s.profile, "environment.json"), orvo.EnvironmentRecord{Directory: transfer}); err != nil {
 			t.Fatal(err)
 		}
 		s.exe = filepath.Join(t.TempDir(), "must-not-start")

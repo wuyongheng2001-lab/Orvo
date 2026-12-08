@@ -94,7 +94,7 @@ try {
     if (variant === "app") {
       const { png } = await render(512, variant);
       const bytes = Buffer.from(png, "base64");
-      for (const target of ["assets/brand/orvo.png", "ui/src/logo.png", "ui/public/cage.png", "logo.png"]) await save(target, bytes);
+      for (const target of ["assets/brand/orvo.png", "ui/src/logo.png", "ui/public/orvo.png", "logo.png"]) await save(target, bytes);
     } else {
       const { png } = await render(64, variant);
       await save(`assets/brand/orvo-tray-${variant}.png`, Buffer.from(png, "base64"));

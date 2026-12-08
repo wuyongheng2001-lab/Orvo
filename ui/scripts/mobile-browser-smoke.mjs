@@ -1,12 +1,12 @@
 // Exercises UI recovery and touch mapping with a synthetic, paired-host API.
-// Run after node mobile/build-ui.mjs with CAGE_PLAYWRIGHT_MODULE as needed.
+// Run after node mobile/build-ui.mjs with ORVO_PLAYWRIGHT_MODULE as needed.
 import assert from "node:assert/strict";
 import http from "node:http";
 import {mkdir, readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
-const playwright = await import(process.env.CAGE_PLAYWRIGHT_MODULE || "playwright");
-const engine = process.env.CAGE_TEST_MOBILE_BROWSER || "chromium";
+const playwright = await import(process.env.ORVO_PLAYWRIGHT_MODULE || "playwright");
+const engine = process.env.ORVO_TEST_MOBILE_BROWSER || "chromium";
 const resources = new URL("../../mobile/.build/resources/mobile-ui/", import.meta.url);
 const httpd = http.createServer(async (req, res) => {
   const path = new URL(req.url, "http://localhost").pathname;
@@ -22,15 +22,15 @@ await new Promise(resolve => httpd.listen(0, "127.0.0.1", resolve));
 let browser;
 try {
   browser = await playwright[engine].launch();
-  const context = await browser.newContext({viewport:{width:390, height:844}, hasTouch:true, isMobile:true, deviceScaleFactor:1, userAgent:"CageMobile/1"});
+  const context = await browser.newContext({viewport:{width:390, height:844}, hasTouch:true, isMobile:true, deviceScaleFactor:1, userAgent:"OrvoMobile/1"});
   await context.addInitScript(() => {
-    window.__cageDevices = {current:"a", devices:[{id:"a",name:"Cage 工作电脑"},{id:"b",name:"另一台电脑"}]};
+    window.__orvoDevices = {current:"a", devices:[{id:"a",name:"Orvo 工作电脑"},{id:"b",name:"另一台电脑"}]};
     window.deviceCommands = [];
-    window.CageDevices = {postMessage(raw) {
+    window.OrvoDevices = {postMessage(raw) {
       const message = JSON.parse(raw); window.deviceCommands.push(message);
       if (message.action === "select") {
-        window.__cageDevices = {...window.__cageDevices,current:message.id};
-        window.dispatchEvent(new CustomEvent("cage-devices",{detail:window.__cageDevices}));
+        window.__orvoDevices = {...window.__orvoDevices,current:message.id};
+        window.dispatchEvent(new CustomEvent("orvo-devices",{detail:window.__orvoDevices}));
       }
     }};
   });
@@ -62,7 +62,7 @@ try {
     {id:"one",title:"设计指引",url:"https://design.example/",folder_id:"ref"},
     {id:"another",title:"日历",url:"https://calendar.example/",folder_id:""},
   ]};
-  const sessionList = [{id:"70d7194d-33c0-428d-867e-f9e4cb9f902e",workspace:"/work/cage",
+  const sessionList = [{id:"70d7194d-33c0-428d-867e-f9e4cb9f902e",workspace:"/work/orvo",
     title:"移动端导航",generation:"qa",revision:1,turns:[],updated_at:new Date().toISOString()}];
   const graphicCalls = [];
   const holdResize = () => {
@@ -75,8 +75,8 @@ try {
     const req = route.request();
     const path = new URL(req.url()).pathname, body = req.postDataJSON();
     const reply = (value) => route.fulfill({json: value});
-    if (path === "/api/mobile/cli/projects") return reply({host:"Cage 工作电脑", ready:true,
-      projects:[{path:"/work/cage",name:"Cage"},{path:"/work/web",name:"个人网站"}]});
+    if (path === "/api/mobile/cli/projects") return reply({host:"Orvo 工作电脑", ready:true,
+      projects:[{path:"/work/orvo",name:"Orvo"},{path:"/work/web",name:"个人网站"}]});
     if (path === "/api/mobile/cli/sessions" && body) {
       const session = {id:body.id, workspace:body.workspace, title:"测试会话", generation:"qa", revision:1, turns:[], updated_at:new Date().toISOString()};
       sessionList.push(session);
@@ -189,13 +189,13 @@ try {
   assert.equal(await drawer.getByRole("button",{name:"Claude Code",exact:true}).count(),0);
   assert.equal(await drawer.getByRole("combobox").count(),0);
   const menu = page.getByRole("button",{name:"展开侧栏",exact:true});
-  const firstFolder = drawer.getByRole("button",{name:"项目 Cage",exact:true});
+  const firstFolder = drawer.getByRole("button",{name:"项目 Orvo",exact:true});
   const secondFolder = drawer.getByRole("button",{name:"项目 个人网站",exact:true});
   const exit = drawer.getByRole("link",{name:"退出",exact:true});
   await drawer.getByRole("button",{name:"移动端导航",exact:true}).waitFor();
-  if (process.env.CAGE_TEST_MOBILE_CAPTURE) {
-    await mkdir(process.env.CAGE_TEST_MOBILE_CAPTURE,{recursive:true});
-    await page.screenshot({path:join(process.env.CAGE_TEST_MOBILE_CAPTURE,engine+"-workspace-drawer.png")});
+  if (process.env.ORVO_TEST_MOBILE_CAPTURE) {
+    await mkdir(process.env.ORVO_TEST_MOBILE_CAPTURE,{recursive:true});
+    await page.screenshot({path:join(process.env.ORVO_TEST_MOBILE_CAPTURE,engine+"-workspace-drawer.png")});
   }
   await page.setViewportSize({width:390,height:300});
   const scroll = drawer.locator(".drawer-content");
@@ -210,7 +210,7 @@ try {
   await page.touchscreen.tap(380, 400);
   await drawer.waitFor({state:"hidden"});
   assert.equal(await page.locator(".topbar button").count(),1);
-  assert.ok(await menu.getByRole("img",{name:"Cage"}).count());
+  assert.ok(await menu.getByRole("img",{name:"Orvo"}).count());
   await page.getByRole("img",{name:"Claude Code",exact:true}).waitFor();
   await menu.click();
   await page.waitForFunction(() => document.querySelector(".workspace-drawer")?.getAnimations().some(animation => animation.transitionProperty === "transform"));
@@ -519,7 +519,7 @@ try {
   const bookmarks = page.getByRole("button",{name:"收藏夹",exact:true});
   const panel = page.getByRole("region",{name:"电脑收藏夹",exact:true});
   await bookmarks.click();
-  await panel.getByText("这台电脑尚不支持共享收藏夹，请更新电脑端 Cage。").waitFor();
+  await panel.getByText("这台电脑尚不支持共享收藏夹，请更新电脑端 Orvo。").waitFor();
   favoritesAvailable = true;
   await panel.getByRole("button",{name:"刷新收藏夹"}).click();
   const folder = panel.getByRole("button",{name:"参考资料",exact:true});
@@ -546,7 +546,7 @@ try {
   await panel.getByRole("button",{name:"刷新收藏夹"}).click();
   const added = panel.getByRole("button",{name:/^电脑新加入/});
   await added.waitFor();
-  if (process.env.CAGE_TEST_MOBILE_CAPTURE) await page.screenshot({path:join(process.env.CAGE_TEST_MOBILE_CAPTURE,engine+"-phone-favorites.png")});
+  if (process.env.ORVO_TEST_MOBILE_CAPTURE) await page.screenshot({path:join(process.env.ORVO_TEST_MOBILE_CAPTURE,engine+"-phone-favorites.png")});
   const opensBefore = actions.filter(a=>a.type === "navigate").length;
   await added.click();
   await panel.waitFor({state:"detached"});

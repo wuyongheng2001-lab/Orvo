@@ -36,14 +36,14 @@ jobs:
           printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::ForceIPv4 "true";\n' > /etc/apt/apt.conf.d/80-ci-retries
           # Use an ordered mirrorlist so APT automatically falls through when
           # Canonical or Azure Ubuntu mirrors time out on hosted runners.
-          cat <<'EOF' > /etc/apt/cage-ubuntu-mirrors.txt
+          cat <<'EOF' > /etc/apt/orvo-ubuntu-mirrors.txt
           http://mirrors.edge.kernel.org/ubuntu/
           http://mirrors.mit.edu/ubuntu/
           http://mirror.math.princeton.edu/pub/ubuntu/
           http://azure.archive.ubuntu.com/ubuntu/
           http://archive.ubuntu.com/ubuntu/
           EOF
-          sed -i -E 's#https?://(archive|security)\.ubuntu\.com/ubuntu/?#mirror+file:/etc/apt/cage-ubuntu-mirrors.txt#g' /etc/apt/sources.list
+          sed -i -E 's#https?://(archive|security)\.ubuntu\.com/ubuntu/?#mirror+file:/etc/apt/orvo-ubuntu-mirrors.txt#g' /etc/apt/sources.list
           apt-get -o APT::Update::Error-Mode=any update
           DEBIAN_FRONTEND=noninteractive apt-get install -y build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libjson-glib-dev dpkg-dev curl ca-certificates git qemu-system-x86 qemu-utils ovmf openssh-client iproute2 dbus-x11 xvfb xauth fonts-noto-cjk zsh sudo tzdata
           # Ubuntu 22.04 predates safe.bareRepository. Build the signed upstream
@@ -56,23 +56,23 @@ jobs:
           make -C /tmp/git-source -j4 prefix=/usr/local NO_TCLTK=YesPlease install > /tmp/git-install.log
           hash -r
           dpkg --compare-versions "$(git --version | awk '{print $3}')" ge 2.38
-          useradd -m -s /bin/bash cage
-          echo "cage ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/cage
+          useradd -m -s /bin/bash orvo
+          echo "orvo ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/orvo
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
       - name: Verify the immutable build revision
         env:
-          CAGE_BUILD_REF: ${{ inputs.ref }}
-          CAGE_RELEASE: ${{ inputs.release }}
+          ORVO_BUILD_REF: ${{ inputs.ref }}
+          ORVO_RELEASE: ${{ inputs.release }}
         run: |
           # checkout's temporary HOME does not persist into later container
           # steps. Trust this CI-owned checkout only, before root builds it.
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          [[ "$CAGE_BUILD_REF" =~ ^[0-9a-fA-F]{40}$ ]] || { echo 'Build ref must be a complete commit SHA.' >&2; exit 1; }
-          [[ "$(git rev-parse HEAD)" == "${CAGE_BUILD_REF,,}" ]] || { echo 'Checkout differs from the requested commit.' >&2; exit 1; }
-          if [[ "$CAGE_RELEASE" == true && "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+          [[ "$ORVO_BUILD_REF" =~ ^[0-9a-fA-F]{40}$ ]] || { echo 'Build ref must be a complete commit SHA.' >&2; exit 1; }
+          [[ "$(git rev-parse HEAD)" == "${ORVO_BUILD_REF,,}" ]] || { echo 'Checkout differs from the requested commit.' >&2; exit 1; }
+          if [[ "$ORVO_RELEASE" == true && "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
             echo 'Release candidates require an explicitly dispatched release workflow.' >&2
             exit 1
           fi
@@ -93,38 +93,38 @@ jobs:
           bash scripts/build-linux.sh
           bash scripts/package-linux.sh --skip-build
           version=$(cat VERSION)
-          node scripts/package-size-report.mjs _output/linux-amd64/app --title "Linux amd64 application" --package "_output/releases/$version/linux/Cage-$version-linux-amd64.deb"
+          node scripts/package-size-report.mjs _output/linux-amd64/app --title "Linux amd64 application" --package "_output/releases/$version/linux/Orvo-$version-linux-amd64.deb"
           npm test --prefix ui
           npm run --prefix ui lint
-          node --test internal/cage/browser-clipboard.test.mjs internal/cage/browser-visibility.test.mjs internal/cage/native-input.test.mjs internal/cage/display-density.test.mjs internal/cage/browser-wheel.test.mjs internal/cage/browser-extensions.test.mjs
+          node --test internal/orvo/browser-clipboard.test.mjs internal/orvo/browser-visibility.test.mjs internal/orvo/native-input.test.mjs internal/orvo/display-density.test.mjs internal/orvo/browser-wheel.test.mjs internal/orvo/browser-extensions.test.mjs
           cc -std=c11 -Wall -Wextra -Werror -o "$RUNNER_TEMP/media-plugins-test" desktop/linux/media-plugins-test.c
           (cd "$RUNNER_TEMP" && ./media-plugins-test)
       - name: Linux executable tests as an ordinary user
         env:
-          UV_CACHE_DIR: /home/cage/.cache/uv
-          UV_PYTHON_INSTALL_DIR: /home/cage/.local/share/uv/python
+          UV_CACHE_DIR: /home/orvo/.cache/uv
+          UV_PYTHON_INSTALL_DIR: /home/orvo/.local/share/uv/python
           UV_PYTHON: '3.11'
         run: |
-          chown -R cage:cage "$GITHUB_WORKSPACE"
+          chown -R orvo:orvo "$GITHUB_WORKSPACE"
           # uv's setup step runs as root; its cache and managed Python must not
           # leak into ordinary-user tests, including tests that isolate HOME.
-          runuser -u cage -- uv python install 3.11
-          runuser -u cage -- go test ./internal/... ./cmd/... ./packaging/windows
-          runuser -u cage -- node scripts/test-proxy-core.mjs _output/linux-deps/mihomo
-          runuser -u cage -- go vet ./internal/managedproxy ./internal/workbench ./cmd/cage
-          runuser -u cage -- uv run --no-project --python 3.11 internal/cage/desktop-downloads.test.py
-          runuser -u cage -- uv run --no-project --python 3.11 internal/cage/desktop-history.test.py
-          runuser -u cage -- uv run --no-project --python 3.11 internal/cage/display-governor.test.py
-          runuser -u cage -- uv run --no-project --python 3.11 internal/cage/shared-clipboard.test.py
-          runuser -u cage -- uv run --no-project --python 3.11 internal/workbench/cache_maintenance_test.py
-          runuser -u cage -- uv run --no-project --python 3.11 internal/workbench/host_tools_config_test.py
-          runuser -u cage -- uv run --no-project --python 3.11 scripts/bench-guest-probe.test.py
-          runuser -u cage -- unshare -Urn uv run --offline --no-project --python 3.11 internal/workbench/account_relay_test.py
+          runuser -u orvo -- uv python install 3.11
+          runuser -u orvo -- go test ./internal/... ./cmd/... ./packaging/windows
+          runuser -u orvo -- node scripts/test-proxy-core.mjs _output/linux-deps/mihomo
+          runuser -u orvo -- go vet ./internal/managedproxy ./internal/workbench ./cmd/orvo
+          runuser -u orvo -- uv run --no-project --python 3.11 internal/orvo/desktop-downloads.test.py
+          runuser -u orvo -- uv run --no-project --python 3.11 internal/orvo/desktop-history.test.py
+          runuser -u orvo -- uv run --no-project --python 3.11 internal/orvo/display-governor.test.py
+          runuser -u orvo -- uv run --no-project --python 3.11 internal/orvo/shared-clipboard.test.py
+          runuser -u orvo -- uv run --no-project --python 3.11 internal/workbench/cache_maintenance_test.py
+          runuser -u orvo -- uv run --no-project --python 3.11 internal/workbench/host_tools_config_test.py
+          runuser -u orvo -- uv run --no-project --python 3.11 scripts/bench-guest-probe.test.py
+          runuser -u orvo -- unshare -Urn uv run --offline --no-project --python 3.11 internal/workbench/account_relay_test.py
       - name: Install, render native workbench, reinstall and remove
         run: |
-          runuser -u cage -- bwrap --unshare-user --unshare-pid --ro-bind / / --proc /proc --dev /dev -- true
+          runuser -u orvo -- bwrap --unshare-user --unshare-pid --ro-bind / / --proc /proc --dev /dev -- true
           version=$(cat VERSION)
-          bash scripts/test-linux-install.sh "_output/releases/$version/linux/Cage-$version-linux-amd64.deb"
+          bash scripts/test-linux-install.sh "_output/releases/$version/linux/Orvo-$version-linux-amd64.deb"
       - name: Record release candidate identity
         if: ${{ inputs.release }}
         run: |
@@ -135,7 +135,7 @@ jobs:
         with:
           name: ${{ inputs.artifact_name }}
           path: |
-            _output/releases/*/linux/Cage-*-linux-amd64.deb
+            _output/releases/*/linux/Orvo-*-linux-amd64.deb
             _output/releases/*/linux/SHA256SUMS
             _output/releases/*/linux/mihomo-*-source.tar.gz
             _output/releases/*/linux/build-metadata.json
@@ -148,11 +148,11 @@ jobs:
         with:
           name: ${{ inputs.artifact_name }}-reports
           path: |
-            /home/cage-package-test/reports/install.json
-            /home/cage-package-test/reports/first-install.json
-            /home/cage-package-test/reports/first-install.json.png
-            /home/cage-package-test/reports/after-reinstall.json
-            /home/cage-package-test/reports/after-reinstall.json.png
+            /home/orvo-package-test/reports/install.json
+            /home/orvo-package-test/reports/first-install.json
+            /home/orvo-package-test/reports/first-install.json.png
+            /home/orvo-package-test/reports/after-reinstall.json
+            /home/orvo-package-test/reports/after-reinstall.json.png
           if-no-files-found: ignore
           overwrite: true
           retention-days: 14
@@ -173,7 +173,7 @@ jobs:
       - name: Install package test tools
         run: |
           printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::ForceIPv4 "true";\n' > /etc/apt/apt.conf.d/80-ci-retries
-          cat <<'EOF' > /etc/apt/cage-ubuntu-mirrors.txt
+          cat <<'EOF' > /etc/apt/orvo-ubuntu-mirrors.txt
           http://mirrors.edge.kernel.org/ubuntu/
           http://mirrors.mit.edu/ubuntu/
           http://mirror.math.princeton.edu/pub/ubuntu/
@@ -182,7 +182,7 @@ jobs:
           EOF
           for f in /etc/apt/sources.list /etc/apt/sources.list.d/ubuntu.sources; do
             if [ -f "$f" ]; then
-              sed -i -E 's#https?://(archive|security)\.ubuntu\.com/ubuntu/?#mirror+file:/etc/apt/cage-ubuntu-mirrors.txt#g' "$f"
+              sed -i -E 's#https?://(archive|security)\.ubuntu\.com/ubuntu/?#mirror+file:/etc/apt/orvo-ubuntu-mirrors.txt#g' "$f"
             fi
           done
           apt-get -o APT::Update::Error-Mode=any update
@@ -201,6 +201,6 @@ jobs:
       - name: Test the Ubuntu 22.04-built package unchanged
         shell: bash
         run: |
-          package=$(find _output/compatibility -name 'Cage-*-linux-amd64.deb' -print -quit)
+          package=$(find _output/compatibility -name 'Orvo-*-linux-amd64.deb' -print -quit)
           test -n "$package"
           bash scripts/test-linux-install.sh "$package"

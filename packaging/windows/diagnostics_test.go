@@ -14,19 +14,19 @@ import (
 // have to be marked before each instruction, and a silent run without
 // /DIAGNOSTICS= still has to leave the same JSON record.
 func TestSilentInstallerDistinguishesUnpackFromUninstaller(t *testing.T) {
-	source, err := os.ReadFile("Cage.nsi")
+	source, err := os.ReadFile("Orvo.nsi")
 	if err != nil {
 		t.Fatal(err)
 	}
 	text := string(source)
 	diagnostic := functionBody(t, text, "WriteInstallDiagnostic")
 	uninstall := functionBody(t, text, "un.WriteInstallDiagnostic")
-	if strings.Contains(uninstall, "Cage-setup-diagnostics.json") {
+	if strings.Contains(uninstall, "Orvo-setup-diagnostics.json") {
 		t.Fatal("uninstall diagnostics are outside this installer change")
 	}
 	chosen := strings.Index(diagnostic, "$DiagnosticFile")
 	silent := strings.Index(diagnostic, "${Silent}")
-	fallback := strings.Index(diagnostic, `$TEMP\Cage-setup-diagnostics.json`)
+	fallback := strings.Index(diagnostic, `$TEMP\Orvo-setup-diagnostics.json`)
 	if chosen < 0 || silent < 0 || fallback < 0 || chosen > silent || silent > fallback {
 		t.Fatal("silent setup without /DIAGNOSTICS= does not keep the same JSON record under TEMP")
 	}
@@ -34,7 +34,7 @@ func TestSilentInstallerDistinguishesUnpackFromUninstaller(t *testing.T) {
 		t.Fatal("diagnostic record no longer reports phase, status, and helperExit")
 	}
 
-	section := sectionBody(t, text, `Section "Cage" Main`)
+	section := sectionBody(t, text, `Section "Orvo" Main`)
 	unpack := strings.Index(section, `StrCpy $HelperExit "unpack_files"`)
 	fileWindows := strings.Index(section, `File /r "${APP_DIR}\*"`)
 	fileUnix := strings.Index(section, `File /r "${APP_DIR}/*"`)
@@ -46,15 +46,15 @@ func TestSilentInstallerDistinguishesUnpackFromUninstaller(t *testing.T) {
 	if !(unpack < fileWindows && fileWindows < fileUnix && fileUnix < uninstaller && uninstaller < write) {
 		t.Fatal("unpack_files must be recorded before File /r, and write_uninstaller only after that copy returns")
 	}
-	aborts := strings.Count(section, `Abort "$(CageSetupUnpack)"`)
+	aborts := strings.Count(section, `Abort "$(OrvoSetupUnpack)"`)
 	if aborts != 2 {
 		t.Fatalf("each step needs its own unpack failure abort, got %d", aborts)
 	}
-	firstAbort := strings.Index(section, `Abort "$(CageSetupUnpack)"`)
+	firstAbort := strings.Index(section, `Abort "$(OrvoSetupUnpack)"`)
 	if firstAbort < fileUnix || firstAbort > uninstaller {
 		t.Fatal("the extraction error check must sit between File /r and the uninstaller step")
 	}
-	secondAbort := strings.LastIndex(section, `Abort "$(CageSetupUnpack)"`)
+	secondAbort := strings.LastIndex(section, `Abort "$(OrvoSetupUnpack)"`)
 	if secondAbort < write {
 		t.Fatal("WriteUninstaller failure must abort on its own")
 	}

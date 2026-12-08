@@ -1,1 +1,1 @@
-export function pageProof(configURL: string, action: 'cage_ask' | 'cage_issue'): Promise<string>;
+export function pageProof(configURL: string, action: 'orvo_ask' | 'orvo_issue'): Promise<string>;

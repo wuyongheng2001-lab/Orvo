@@ -7,7 +7,7 @@ import { activeInterfaceLanguage, translate, useTranslation } from "./interface-
 import { reconcileSessionSnapshot, retainArchivedSelection, startSessionPolling } from "./cli-session-state.mjs";
 
 export const desktopSessionRequest = (path, options = {}) => api("/cli" + path, options.body, undefined, {}, options);
-export const sessionsChanged = () => window.dispatchEvent(new Event("cage-cli-sessions-changed"));
+export const sessionsChanged = () => window.dispatchEvent(new Event("orvo-cli-sessions-changed"));
 const archiveDateCache = new Map();
 function formatArchiveDate(date) {
   const lang = activeInterfaceLanguage();
@@ -39,8 +39,8 @@ export function useCLISessions(enabled, visible) {
   const [revision, setRevision] = useState(0);
   const refresh = () => { setLoading(true); setRevision(value => value + 1); };
   useEffect(() => {
-    window.addEventListener("cage-cli-sessions-changed", refresh);
-    return () => window.removeEventListener("cage-cli-sessions-changed", refresh);
+    window.addEventListener("orvo-cli-sessions-changed", refresh);
+    return () => window.removeEventListener("orvo-cli-sessions-changed", refresh);
   }, []);
   useEffect(() => {
     if (!enabled || !visible) { setLoading(false); return; }

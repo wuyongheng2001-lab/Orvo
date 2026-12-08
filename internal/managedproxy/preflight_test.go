@@ -100,9 +100,9 @@ func TestReserveMixedPortOutsideSingleProtocolRanges(t *testing.T) {
 }
 
 // TestHelperPreflightCore acts as a cross-platform stand-in for mihomo during
-// StartPreflight unit tests when CAGE_TEST_PREFLIGHT_CORE=1.
+// StartPreflight unit tests when ORVO_TEST_PREFLIGHT_CORE=1.
 func TestHelperPreflightCore(t *testing.T) {
-	if os.Getenv("CAGE_TEST_PREFLIGHT_CORE") != "1" {
+	if os.Getenv("ORVO_TEST_PREFLIGHT_CORE") != "1" {
 		return
 	}
 	args := os.Args[1:]
@@ -141,10 +141,10 @@ func TestHelperPreflightCore(t *testing.T) {
 	if err := yaml.Unmarshal(raw, &cfg); err != nil {
 		os.Exit(4)
 	}
-	if record := os.Getenv("CAGE_TEST_PREFLIGHT_RECORD"); record != "" {
+	if record := os.Getenv("ORVO_TEST_PREFLIGHT_RECORD"); record != "" {
 		_ = os.WriteFile(record, raw, 0600)
 	}
-	mode := os.Getenv("CAGE_TEST_PREFLIGHT_MODE")
+	mode := os.Getenv("ORVO_TEST_PREFLIGHT_MODE")
 	if validate {
 		if mode == "fail-validate" {
 			os.Exit(5)
@@ -219,7 +219,7 @@ func TestStartPreflightUsesCandidateDNSAndIsolatesFromActiveProxy(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	script := fmt.Sprintf("#!/bin/sh\nMODE=$(cat %q 2>/dev/null || true)\nexec env CAGE_TEST_PREFLIGHT_CORE=1 CAGE_TEST_PREFLIGHT_RECORD=%q CAGE_TEST_PREFLIGHT_MODE=\"$MODE\" %q -test.run=^TestHelperPreflightCore$ -- \"$@\"\n", modeFile, recordFile, exe)
+	script := fmt.Sprintf("#!/bin/sh\nMODE=$(cat %q 2>/dev/null || true)\nexec env ORVO_TEST_PREFLIGHT_CORE=1 ORVO_TEST_PREFLIGHT_RECORD=%q ORVO_TEST_PREFLIGHT_MODE=\"$MODE\" %q -test.run=^TestHelperPreflightCore$ -- \"$@\"\n", modeFile, recordFile, exe)
 	if err := os.WriteFile(wrapper, []byte(script), 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +252,7 @@ func TestStartPreflightUsesCandidateDNSAndIsolatesFromActiveProxy(t *testing.T) 
 		t.Fatalf("preflight port not ephemeral: %d (active %d)", port, s.Port)
 	}
 	pass, _ := u.User.Password()
-	if u.User.Username() != "cage" || pass == "" || pass == s.Auth {
+	if u.User.Username() != "orvo" || pass == "" || pass == s.Auth {
 		t.Fatalf("preflight did not use one-time credentials")
 	}
 
@@ -363,10 +363,10 @@ func TestStartPreflightUsesCandidateDNSAndIsolatesFromActiveProxy(t *testing.T) 
 }
 
 func TestStartPreflightWithRealBundledMihomo(t *testing.T) {
-	corePath := os.Getenv("CAGE_TEST_REAL_MIHOMO")
+	corePath := os.Getenv("ORVO_TEST_REAL_MIHOMO")
 	if corePath == "" {
 		if _, err := CorePath(); err != nil {
-			t.Skip("set CAGE_TEST_REAL_MIHOMO or run beside bundled mihomo to exercise real core startup")
+			t.Skip("set ORVO_TEST_REAL_MIHOMO or run beside bundled mihomo to exercise real core startup")
 		}
 	}
 	profile := t.TempDir()

@@ -14,9 +14,9 @@ import { dragThreshold, isMac, supportsWebCodecsH264Decode } from './util/browse
 import { clientToElement } from './util/element.js';
 import { setCapture } from './util/events.js';
 import EventTargetMixin from './util/eventtarget.js';
-import CageDisplay from "./cage-display.js";
-import CageBrowserDisplay from "./cage-browser-display.js";
-import CageWheel, { cageStepWheelCount, cageWheelCapability, cageWheelEncoding, cageWheelNotched, cageWheelPacket } from "./cage-wheel.js";
+import OrvoDisplay from "./orvo-display.js";
+import OrvoBrowserDisplay from "./orvo-browser-display.js";
+import OrvoWheel, { orvoStepWheelCount, orvoWheelCapability, orvoWheelEncoding, orvoWheelNotched, orvoWheelPacket } from "./orvo-wheel.js";
 import Inflator from "./inflator.js";
 import Deflator from "./deflator.js";
 import Keyboard from "./input/keyboard.js";
@@ -196,16 +196,16 @@ export default class RFB extends EventTargetMixin {
         this._viewportHasMoved = false;
         this._accumulatedWheelDeltaX = 0;
         this._accumulatedWheelDeltaY = 0;
-        // Offered to Cage's own display server, which confirms it in a fence.
-        this._cageBrowserDisplay = !!options.cageBrowserDisplay;
-        this._cagePixelWheel = false;
+        // Offered to Orvo's own display server, which confirms it in a fence.
+        this._orvoBrowserDisplay = !!options.orvoBrowserDisplay;
+        this._orvoPixelWheel = false;
         // A display server that knows no distance leaves it to this function,
         // which resolves to whether the guest scrolled by it.
-        this._cageWheelSink = options.cageWheelSink || null;
-        this._cageWheelAt = -Infinity;
-        this._cageWheelRetry = -Infinity;
-        this._cageWheelSteps = false;
-        this._cageWheel = new CageWheel((x, y, dx, dy) => this._cageSendWheel(x, y, dx, dy));
+        this._orvoWheelSink = options.orvoWheelSink || null;
+        this._orvoWheelAt = -Infinity;
+        this._orvoWheelRetry = -Infinity;
+        this._orvoWheelSteps = false;
+        this._orvoWheel = new OrvoWheel((x, y, dx, dy) => this._orvoSendWheel(x, y, dx, dy));
 
         // Gesture state
         this._gestureLastTapTime = null;
@@ -244,7 +244,7 @@ export default class RFB extends EventTargetMixin {
         this._screen.appendChild(this._canvas);
 
         // Cursor
-        this._cursor = new Cursor(options.cageBrowserDisplay || options.cageCursorFallback ? 'default' : 'none');
+        this._cursor = new Cursor(options.orvoBrowserDisplay || options.orvoCursorFallback ? 'default' : 'none');
 
         // XXX: TightVNC 2.8.11 sends no cursor at all until Windows changes
         // it. Result: no cursor at all until a window border or an edit field
@@ -272,7 +272,7 @@ export default class RFB extends EventTargetMixin {
         // NB: nothing that needs explicit teardown should be done
         // before this point, since this can throw an exception
         try {
-            const DisplayClass = options.cageBrowserDisplay ? CageBrowserDisplay : CageDisplay;
+            const DisplayClass = options.orvoBrowserDisplay ? OrvoBrowserDisplay : OrvoDisplay;
             this._display = new DisplayClass(this._canvas);
         } catch (exc) {
             Log.Error("Display exception: " + exc);
@@ -361,7 +361,7 @@ export default class RFB extends EventTargetMixin {
 
     // The guest's framebuffer size. Another viewer or a restarted display may
     // leave it different from the size this viewer requested.
-    get cageFramebufferSize() { return { width: this._fbWidth, height: this._fbHeight }; }
+    get orvoFramebufferSize() { return { width: this._fbWidth, height: this._fbHeight }; }
 
     get scaleViewport() { return this._scaleViewport; }
     set scaleViewport(scale) {
@@ -656,7 +656,7 @@ export default class RFB extends EventTargetMixin {
         }
         clearTimeout(this._resizeTimeout);
         clearTimeout(this._mouseMoveTimer);
-        this._cageWheel.stop();
+        this._orvoWheel.stop();
         Log.Debug("<< RFB.disconnect");
     }
 
@@ -1259,19 +1259,19 @@ export default class RFB extends EventTargetMixin {
         let dX = ev.deltaX;
         let dY = ev.deltaY;
 
-        // Cage: the guest scrolls by the distance itself. A wheel turned
+        // Orvo: the guest scrolls by the distance itself. A wheel turned
         // while a button is held keeps the steps below, which carry the mask.
-        if (this._cagePixelWheel && bmask === 0) {
+        if (this._orvoPixelWheel && bmask === 0) {
             const unit = ev.deltaMode === 1 ? WHEEL_LINE_HEIGHT :
                 ev.deltaMode === 2 ? this._canvas.clientHeight : 1;
-            this._cageWheel.add(pos.x, pos.y, dX * unit, dY * unit);
+            this._orvoWheel.add(pos.x, pos.y, dX * unit, dY * unit);
             return;
         }
 
-        // Cage: the same through the sink, in framebuffer pixels.
-        if (bmask === 0 && this._cageSinkTakes(ev)) {
-            const ratio = this._cageWheelRatio();
-            this._cageWheel.add(pos.x, pos.y, dX * ratio.x, dY * ratio.y);
+        // Orvo: the same through the sink, in framebuffer pixels.
+        if (bmask === 0 && this._orvoSinkTakes(ev)) {
+            const ratio = this._orvoWheelRatio();
+            this._orvoWheel.add(pos.x, pos.y, dX * ratio.x, dY * ratio.y);
             return;
         }
 
@@ -1284,62 +1284,62 @@ export default class RFB extends EventTargetMixin {
             dY *= this._canvas.clientHeight || 100;
         }
 
-        const notched = ev.deltaMode === 2 || (ev.deltaMode === 0 && cageWheelNotched(ev));
-        this._cageStepWheel(pos.x, pos.y, bmask, dX, dY, notched);
+        const notched = ev.deltaMode === 2 || (ev.deltaMode === 0 && orvoWheelNotched(ev));
+        this._orvoStepWheel(pos.x, pos.y, bmask, dX, dY, notched);
     }
 
-    // Cage: framebuffer pixels per pixel of the canvas as it is shown.
-    _cageWheelRatio() {
+    // Orvo: framebuffer pixels per pixel of the canvas as it is shown.
+    _orvoWheelRatio() {
         const shown = this._canvas.getBoundingClientRect();
         return { x: shown.width ? this._fbWidth / shown.width : 1,
                  y: shown.height ? this._fbHeight / shown.height : 1 };
     }
 
-    // Cage: whether this event goes to the sink as a distance. A gesture keeps
+    // Orvo: whether this event goes to the sink as a distance. A gesture keeps
     // the way it started with. A notched wheel names steps, which the guest
     // animates itself, and a held modifier means zoom or the other axis there.
     // macOS turns the notches of a wheel into a distance before they arrive.
-    _cageSinkTakes(ev) {
-        if (!this._cageWheelSink || ev.deltaMode !== 0) return false;
-        const now = performance.now(), continuing = now - this._cageWheelAt < 200;
-        this._cageWheelAt = now;
-        const notched = !isMac() && cageWheelNotched(ev);
+    _orvoSinkTakes(ev) {
+        if (!this._orvoWheelSink || ev.deltaMode !== 0) return false;
+        const now = performance.now(), continuing = now - this._orvoWheelAt < 200;
+        this._orvoWheelAt = now;
+        const notched = !isMac() && orvoWheelNotched(ev);
         if (!continuing) {
-            this._cageWheelNotchedLock = notched;
-            this._cageWheelSteps = notched || now < this._cageWheelRetry;
-        } else if (this._cageWheelNotchedLock && !notched) {
+            this._orvoWheelNotchedLock = notched;
+            this._orvoWheelSteps = notched || now < this._orvoWheelRetry;
+        } else if (this._orvoWheelNotchedLock && !notched) {
             // A Precision Touchpad gesture whose first event happened to equal
             // a multiple of 120 sends fractional deltas next: return to smooth scrolling.
-            this._cageWheelNotchedLock = false;
-            this._cageWheelSteps = now < this._cageWheelRetry;
+            this._orvoWheelNotchedLock = false;
+            this._orvoWheelSteps = now < this._orvoWheelRetry;
         }
-        if (this._cageModifiers && this._cageModifiers.size) this._cageWheelSteps = true;
-        return !this._cageWheelSteps;
+        if (this._orvoModifiers && this._orvoModifiers.size) this._orvoWheelSteps = true;
+        return !this._orvoWheelSteps;
     }
 
-    _cageSinkWheel(x, y, dx, dy) {
-        const sink = this._cageWheelSink;
+    _orvoSinkWheel(x, y, dx, dy) {
+        const sink = this._orvoWheelSink;
         // What the guest did not scroll by goes to the display as steps,
         // together with the distance that arrived in the meantime.
         const steps = () => {
-            const rest = this._cageWheel.take(), ratio = this._cageWheelRatio();
-            this._cageWheelSteps = true;
+            const rest = this._orvoWheel.take(), ratio = this._orvoWheelRatio();
+            this._orvoWheelSteps = true;
             if (this._rfbConnectionState !== 'connected' || this._viewOnly) return;
-            this._cageStepWheel(x, y, 0, (dx + rest.dx) / ratio.x, (dy + rest.dy) / ratio.y);
+            this._orvoStepWheel(x, y, 0, (dx + rest.dx) / ratio.x, (dy + rest.dy) / ratio.y);
         };
         return sink({ x: this._display.absX(x), y: this._display.absY(y), deltaX: dx, deltaY: dy }).then((handled) => {
             if (handled) return;
             // A menu, a second pane or developer tools: ask again in a moment.
-            this._cageWheelRetry = performance.now() + 1000;
+            this._orvoWheelRetry = performance.now() + 1000;
             steps();
         }, () => {
             // A guest without this ability keeps the steps for good.
-            if (this._cageWheelSink === sink) this._cageWheelSink = null;
+            if (this._orvoWheelSink === sink) this._orvoWheelSink = null;
             steps();
         });
     }
 
-    _cageStepWheel(x, y, bmask, dX, dY, notched = false) {
+    _orvoStepWheel(x, y, bmask, dX, dY, notched = false) {
         const pos = { x, y };
 
         // Mouse wheel events are sent in steps over VNC. Preserve remaining
@@ -1348,7 +1348,7 @@ export default class RFB extends EventTargetMixin {
         this._accumulatedWheelDeltaY += dY;
 
         const stepX = notched && Math.abs(this._accumulatedWheelDeltaX) >= 100 ? 100 : WHEEL_STEP;
-        const moveX = cageStepWheelCount(this._accumulatedWheelDeltaX, stepX);
+        const moveX = orvoStepWheelCount(this._accumulatedWheelDeltaX, stepX);
         for (let i = 0; i < moveX.steps; i++) {
             const bit = moveX.direction < 0 ? (1 << 5) : (1 << 6);
             this._handleMouseButton(pos.x, pos.y, bmask | bit);
@@ -1357,7 +1357,7 @@ export default class RFB extends EventTargetMixin {
         this._accumulatedWheelDeltaX = moveX.remainder;
 
         const stepY = notched && Math.abs(this._accumulatedWheelDeltaY) >= 100 ? 100 : WHEEL_STEP;
-        const moveY = cageStepWheelCount(this._accumulatedWheelDeltaY, stepY);
+        const moveY = orvoStepWheelCount(this._accumulatedWheelDeltaY, stepY);
         for (let i = 0; i < moveY.steps; i++) {
             const bit = moveY.direction < 0 ? (1 << 3) : (1 << 4);
             this._handleMouseButton(pos.x, pos.y, bmask | bit);
@@ -1366,18 +1366,18 @@ export default class RFB extends EventTargetMixin {
         this._accumulatedWheelDeltaY = moveY.remainder;
     }
 
-    _cageSendWheel(x, y, dx, dy) {
-        if (!this._cagePixelWheel) {
-            if (!this._cageWheelSink || this._rfbConnectionState !== 'connected' || this._viewOnly) return undefined;
-            return this._cageSinkWheel(x, y, dx, dy);
+    _orvoSendWheel(x, y, dx, dy) {
+        if (!this._orvoPixelWheel) {
+            if (!this._orvoWheelSink || this._rfbConnectionState !== 'connected' || this._viewOnly) return undefined;
+            return this._orvoSinkWheel(x, y, dx, dy);
         }
         const send = () => {
             if (this._rfbConnectionState !== 'connected' || this._viewOnly) return;
-            this._sock.sQpushBytes(cageWheelPacket(this._display.absX(x), this._display.absY(y), dx, dy));
+            this._sock.sQpushBytes(orvoWheelPacket(this._display.absX(x), this._display.absY(y), dx, dy));
             this._sock.flush();
         };
         // Stay behind input that is still waiting for its turn.
-        if (this._cageInputChain) this._cageQueueInput(send);
+        if (this._orvoInputChain) this._orvoQueueInput(send);
         else send();
     }
 
@@ -2368,7 +2368,7 @@ export default class RFB extends EventTargetMixin {
         }
 
         // Unknown to other servers, which skip it.
-        if (this._cageBrowserDisplay) encs.push(cageWheelEncoding);
+        if (this._orvoBrowserDisplay) encs.push(orvoWheelEncoding);
 
         RFB.messages.clientEncodings(this._sock, encs);
     }
@@ -2609,8 +2609,8 @@ export default class RFB extends EventTargetMixin {
         }
 
         const payload = this._sock.rQshiftStr(length);
-        if ((flags & (1 << 31)) && this._cageBrowserDisplay && payload === cageWheelCapability) {
-            this._cagePixelWheel = true;
+        if ((flags & (1 << 31)) && this._orvoBrowserDisplay && payload === orvoWheelCapability) {
+            this._orvoPixelWheel = true;
         }
 
         this._supportsFence = true;
@@ -3113,7 +3113,7 @@ export default class RFB extends EventTargetMixin {
         this._fbHeight = height;
 
         this._display.resize(this._fbWidth, this._fbHeight);
-        if (sizeChanged && this._display instanceof CageBrowserDisplay && this._rfbConnectionState === 'connected') {
+        if (sizeChanged && this._display instanceof OrvoBrowserDisplay && this._rfbConnectionState === 'connected') {
             // Refresh unchanged regions too, so the stretched preview is fully replaced.
             // The server answers a full request with its screen layout, which arrives
             // here again at the same size; asking once more would never stop.

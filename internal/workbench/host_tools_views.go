@@ -16,9 +16,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
-	"github.com/Lee-xeo/Claude-Cage/internal/version"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/version"
 )
 
 // Plugin pages are shown in a frame that may run scripts but is no origin of
@@ -269,7 +269,7 @@ func (s *Server) callHostTool(w http.ResponseWriter, r *http.Request) {
 	// plugin inside the environment acts where any signed-in workbench
 	// already does.
 	if plugin.Manifest.Kind != hostbridge.KindGuest && !s.hasPluginControlView(r) {
-		hostCallError(w, http.StatusForbidden, hostCallNotAllowed, "请在受信任的 Cage 窗口里使用这个页面")
+		hostCallError(w, http.StatusForbidden, hostCallNotAllowed, "请在受信任的 Orvo 窗口里使用这个页面")
 		return
 	}
 	switch body.Method {

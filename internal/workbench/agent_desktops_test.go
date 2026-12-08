@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
 )
 
 func TestBuiltinAgentDesktopSources(t *testing.T) {
@@ -15,14 +15,22 @@ func TestBuiltinAgentDesktopSources(t *testing.T) {
 	if err := json.Unmarshal(agentDesktopDefinitions, &apps); err != nil {
 		t.Fatal(err)
 	}
-	if len(apps) != 4 {
+	if len(apps) != 7 {
 		t.Fatal("missing desktop providers")
 	}
 	for _, app := range apps {
 		// Exercise the same manifest contract as plugins, including safe argv,
-		// source HTTPS origins, CPU formats and OAuth schemes.
+		// source HTTPS origins and CPU formats. Claude's reserved scheme can
+		// only belong to the compiled Agent, never an external plugin.
+		validatedApp := app
+		if app.ID == "claude" {
+			if strings.Join(app.Schemes, ",") != "claude" {
+				t.Fatal("missing built-in Claude callback")
+			}
+			validatedApp.Schemes = nil
+		}
 		dir := t.TempDir()
-		manifest := map[string]any{"name": "agent-desktops", "version": "0.1.0", "description": "fixture", "engines": map[string]string{"cage": ">=0.2.1"}, "kind": "guest", "permissions": []string{}, "contributes": map[string]any{"desktopApps": []hostbridge.DesktopApp{app}}}
+		manifest := map[string]any{"name": "agent-desktops", "version": "0.1.0", "description": "fixture", "engines": map[string]string{"orvo": ">=0.2.1"}, "kind": "guest", "permissions": []string{}, "contributes": map[string]any{"desktopApps": []hostbridge.DesktopApp{validatedApp}}}
 		data, _ := json.Marshal(manifest)
 		if err := os.WriteFile(filepath.Join(dir, "plugin.json"), data, 0600); err != nil {
 			t.Fatal(err)
@@ -81,16 +89,16 @@ func TestAgentDesktopCatalogIgnoresLegacyPreferences(t *testing.T) {
 		}
 		ids = append(ids, agent.ID)
 	}
-	if strings.Join(ids, ",") != "codex,opencode,cursor,antigravity" {
+	if strings.Join(ids, ",") != "codex,opencode,cursor,antigravity,claude,grok,copilot" {
 		t.Fatal(ids)
 	}
-	for _, field := range []string{`"enabled_agents"`, `"command"`, `"install"`, `"can_login"`} {
+	for _, field := range []string{`"command"`, `"install"`, `"can_login"`} {
 		if strings.Contains(w.Body.String(), field) {
 			t.Fatal("exposed retired catalog field", field)
 		}
 	}
-	if w := request(s, "POST", "/api/agents", s.origin, `{"enabled_agents":[]}`, true); w.Code != 405 {
-		t.Fatal("catalog must be read-only", w.Code)
+	if w := request(s, "POST", "/api/agents", s.origin, `{"enabled_agents":[]}`, true); w.Code != 200 {
+		t.Fatal("saving visibility", w.Code)
 	}
 	after, err := os.ReadFile(path)
 	if err != nil || string(after) != string(legacy) {

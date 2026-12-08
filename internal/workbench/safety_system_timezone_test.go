@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func TestLinuxTimezoneRejectsStaleSystemFile(t *testing.T) {
@@ -43,7 +43,7 @@ func TestLinuxTimezoneRejectsStaleSystemFile(t *testing.T) {
 	zonePath, _ := json.Marshal([]string{filepath.Dir(zoneDirectory)})
 	script = "import zoneinfo; zoneinfo.reset_tzpath(" + string(zonePath) + ")\n" + script
 	input, _ := json.Marshal(map[string]any{"stage": "environment", "timezone": "Asia/Shanghai"})
-	config := cage.DefaultConfig()
+	config := orvo.DefaultConfig()
 	config.Timezone = "Asia/Shanghai"
 	config.Locale = "C"
 	for _, tc := range []struct {

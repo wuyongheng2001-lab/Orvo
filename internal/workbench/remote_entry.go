@@ -10,8 +10,8 @@ import (
 	"regexp"
 	"runtime"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/version"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/version"
 )
 
 const remoteAPIProtocol = 1
@@ -83,7 +83,7 @@ func ServerEntry(configPath string) (RemoteEntry, error) {
 	var result RemoteEntry
 	c, err := connectController(filepath.Dir(configPath))
 	if err != nil {
-		return result, errors.New("云端 Cage 服务尚未运行或无法认证，请检查服务状态")
+		return result, errors.New("云端 Orvo 服务尚未运行或无法认证，请检查服务状态")
 	}
 	defer c.close()
 	entry, err := url.Parse(c.launch.URL)

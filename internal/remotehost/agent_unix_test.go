@@ -54,7 +54,7 @@ func serveAgent(t *testing.T, path string, serve func(net.Conn)) {
 }
 
 func agentProfile(socket string) HostProfile {
-	return HostProfile{Name: "agent", Host: "localhost", User: "cage", Auth: AuthConfig{Kind: "agent", AgentSocket: socket}}
+	return HostProfile{Name: "agent", Host: "localhost", User: "orvo", Auth: AuthConfig{Kind: "agent", AgentSocket: socket}}
 }
 
 func errorCode(err error) string {

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/hostimage"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostimage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 )
 
 // An environment an earlier version created from Ubuntu must not be booted:

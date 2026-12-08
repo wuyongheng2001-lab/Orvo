@@ -3,31 +3,31 @@ import CryptoKit
 import Security
 import Darwin
 
-let cageUpdateBundleID = "io.github.lee-xeo.cage-agents"
+let orvoUpdateBundleID = "io.github.wuyongheng2001-lab.orvo"
 // Pinned official Apple Developer ID Team for eligible unsigned source builds
 // upgrading in-place to the official signed release. Signed installs always
 // pin strictly to their own running Team ID.
-let cageOfficialAppleTeamID = "WBR2J2NFHN"
+let orvoOfficialAppleTeamID = "WBR2J2NFHN"
 
-enum CageProfile {
-    static var clientOnly: Bool { Bundle.main.object(forInfoDictionaryKey: "CageClientOnly") as? Bool == true }
-    static var intelMacTest: Bool { Bundle.main.bundleIdentifier == cageUpdateBundleID + ".intel-macos-test" }
+enum OrvoProfile {
+    static var clientOnly: Bool { Bundle.main.object(forInfoDictionaryKey: "OrvoClientOnly") as? Bool == true }
+    static var intelMacTest: Bool { Bundle.main.bundleIdentifier == orvoUpdateBundleID + ".intel-macos-test" }
     static func configURL() -> URL {
-        if let path = ProcessInfo.processInfo.environment["CAGE_AGENTS_CONFIG"], !path.isEmpty {
+        if let path = ProcessInfo.processInfo.environment["ORVO_CONFIG"], !path.isEmpty {
             return URL(fileURLWithPath: path).standardizedFileURL
         }
         if intelMacTest {
-            return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".cage-agents-intel-test/config.json")
+            return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".orvo-intel-test/config.json")
         }
-        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(clientOnly ? ".cage-agents/client/config.json" : ".cage-agents/config.json")
+        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(clientOnly ? ".orvo/client/config.json" : ".orvo/config.json")
     }
 
     // Every helper and relaunched app inherits the same absolute profile, even
     // when its working directory differs from the original launch directory.
-    static func pinEnvironment() { setenv("CAGE_AGENTS_CONFIG", configURL().path, 1) }
+    static func pinEnvironment() { setenv("ORVO_CONFIG", configURL().path, 1) }
 
     static func relaunchEnvironment() -> [String: String] {
-        var selected = ["CAGE_AGENTS_CONFIG": configURL().path]
+        var selected = ["ORVO_CONFIG": configURL().path]
         for key in ["HOME", "CFFIXED_USER_HOME"] {
             if let value = ProcessInfo.processInfo.environment[key], value.hasPrefix("/") { selected[key] = value }
         }
@@ -35,21 +35,21 @@ enum CageProfile {
     }
 }
 
-struct CageUpdateBusy: LocalizedError {
-    var errorDescription: String? { "此安装或配置正由其他 Cage 工作台或更新器使用。请在已打开的工作台更新，或退出后重试 cage update。" }
+struct OrvoUpdateBusy: LocalizedError {
+    var errorDescription: String? { "此安装或配置正由其他 Orvo 工作台或更新器使用。请在已打开的工作台更新，或退出后重试 orvo update。" }
 }
 
 /// All profiles using an installed bundle coordinate on the same kernel locks.
 /// Locks on the bundle/Contents directories never modify a signed app.
-final class CageUpdateLock {
+final class OrvoUpdateLock {
     private let descriptor: Int32
     private init(fd: Int32, shared: Bool = false) throws {
-        guard fd >= 0 else { throw CageUpdateError("无法访问当前 Cage 安装目录") }
+        guard fd >= 0 else { throw OrvoUpdateError("无法访问当前 Orvo 安装目录") }
         if flock(fd, (shared ? LOCK_SH : LOCK_EX) | LOCK_NB) != 0 {
             let busy = errno == EWOULDBLOCK
             close(fd)
-            if busy { throw CageUpdateBusy() }
-            throw CageUpdateError("无法锁定 Cage 更新任务，请检查安装位置后重试。")
+            if busy { throw OrvoUpdateBusy() }
+            throw OrvoUpdateError("无法锁定 Orvo 更新任务，请检查安装位置后重试。")
         }
         descriptor = fd
     }
@@ -60,17 +60,17 @@ final class CageUpdateLock {
 
     // A source build and a released app may point at the same profile. Each
     // must protect its shared download-resume and install results as well.
-    static func profile(_ root: URL, installing: Bool) throws -> CageUpdateLock {
+    static func profile(_ root: URL, installing: Bool) throws -> OrvoUpdateLock {
         let size = confstr(_CS_DARWIN_USER_TEMP_DIR, nil, 0)
-        guard size > 0 else { throw CageUpdateError("无法访问当前用户的临时目录") }
+        guard size > 0 else { throw OrvoUpdateError("无法访问当前用户的临时目录") }
         var path = [CChar](repeating: 0, count: size)
-        guard confstr(_CS_DARWIN_USER_TEMP_DIR, &path, size) > 0 else { throw CageUpdateError("无法访问当前用户的临时目录") }
+        guard confstr(_CS_DARWIN_USER_TEMP_DIR, &path, size) > 0 else { throw OrvoUpdateError("无法访问当前用户的临时目录") }
         let name = SHA256.hash(data: Data(root.resolvingSymlinksInPath().standardizedFileURL.path.utf8)).map { String(format: "%02x", $0) }.joined()
-        let file = URL(fileURLWithPath: String(cString: path)).appendingPathComponent("cage-update-" + name + (installing ? ".install" : ".download"))
-        return try CageUpdateLock(fd: open(file.path, O_RDONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0o600))
+        let file = URL(fileURLWithPath: String(cString: path)).appendingPathComponent("orvo-update-" + name + (installing ? ".install" : ".download"))
+        return try OrvoUpdateLock(fd: open(file.path, O_RDONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0o600))
     }
-    static func worker(for bundle: URL, downloadsAt root: URL? = nil) throws -> [CageUpdateLock] {
-        let worker = try CageUpdateLock(directory: bundle.appendingPathComponent("Contents"))
+    static func worker(for bundle: URL, downloadsAt root: URL? = nil) throws -> [OrvoUpdateLock] {
+        let worker = try OrvoUpdateLock(directory: bundle.appendingPathComponent("Contents"))
         try checkInstaller(for: bundle)
         guard let root else { return [worker] }
         let download = try profile(root, installing: false)
@@ -80,20 +80,20 @@ final class CageUpdateLock {
 
     // The installer claims this directory in BOTH the old and new bundle before
     // replying ready. New callers therefore see the guard across replacement.
-    static func installer(for bundle: URL) throws -> CageUpdateLock {
-        try CageUpdateLock(directory: bundle.appendingPathComponent("Contents/MacOS"))
+    static func installer(for bundle: URL) throws -> OrvoUpdateLock {
+        try OrvoUpdateLock(directory: bundle.appendingPathComponent("Contents/MacOS"))
     }
     static func checkInstaller(for bundle: URL) throws { _ = try installer(for: bundle) }
 }
 
-enum CageUpdateProcess {
+enum OrvoUpdateProcess {
     static func executable(_ pid: pid_t) -> URL? {
         var path = [CChar](repeating: 0, count: 4096)
         guard proc_pidpath(pid, &path, UInt32(path.count)) > 0 else { return nil }
         return URL(fileURLWithPath: String(cString: path)).resolvingSymlinksInPath()
     }
     static func isNativeParent(_ pid: pid_t, target: URL) -> Bool {
-        let expected = target.appendingPathComponent("Contents/MacOS/Cage")
+        let expected = target.appendingPathComponent("Contents/MacOS/Orvo")
         guard pid == getppid(), expected.path == expected.resolvingSymlinksInPath().path,
               executable(pid)?.path == expected.path else { return false }
         if let registered = NSRunningApplication(processIdentifier: pid)?.bundleURL {
@@ -102,7 +102,7 @@ enum CageUpdateProcess {
         return true
     }
     static func hasOtherWindow(_ bundle: URL) -> Bool {
-        let executablePath = bundle.resolvingSymlinksInPath().appendingPathComponent("Contents/MacOS/Cage").path
+        let executablePath = bundle.resolvingSymlinksInPath().appendingPathComponent("Contents/MacOS/Orvo").path
         return NSWorkspace.shared.runningApplications.contains {
             $0.processIdentifier != getpid() && $0.bundleURL?.resolvingSymlinksInPath().path == bundle.resolvingSymlinksInPath().path &&
                 executable($0.processIdentifier)?.path == executablePath
@@ -110,7 +110,7 @@ enum CageUpdateProcess {
     }
 }
 
-final class CageUpdateValidation {
+final class OrvoUpdateValidation {
     private let lock = NSLock()
     private let completion = DispatchGroup()
     private var cancelled = false
@@ -119,12 +119,12 @@ final class CageUpdateValidation {
     init() { completion.enter() }
     func checkCancellation() throws {
         lock.lock(); defer { lock.unlock() }
-        if cancelled { throw CageUpdateError("更新验证已取消") }
+        if cancelled { throw OrvoUpdateError("更新验证已取消") }
     }
     var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
     func start(_ value: Process) throws {
         lock.lock(); defer { lock.unlock() }
-        if cancelled { throw CageUpdateError("更新验证已取消") }
+        if cancelled { throw OrvoUpdateError("更新验证已取消") }
         try value.run()
         process = value
     }
@@ -134,19 +134,19 @@ final class CageUpdateValidation {
     }
     func cancel() {
         lock.lock(); cancelled = true; let active = process; lock.unlock()
-        if let active { CageUpdateFiles.stop(active) }
+        if let active { OrvoUpdateFiles.stop(active) }
     }
     func finish() { completion.leave() }
     func wait() { completion.wait() }
 }
 
-struct CageUpdateError: LocalizedError {
+struct OrvoUpdateError: LocalizedError {
     let message: String
     var errorDescription: String? { message }
     init(_ message: String) { self.message = message }
 }
 
-struct CageUpdatePlan: Codable {
+struct OrvoUpdatePlan: Codable {
     let version: String
     let team: String
     let target: String
@@ -183,7 +183,7 @@ struct CageUpdatePlan: Codable {
     }
 }
 
-enum CageUpdateVersion {
+enum OrvoUpdateVersion {
     static func isNewer(_ candidate: String, than current: String) -> Bool {
         func parts(_ text: String) -> ([Int], [String])? {
             guard text.range(of: "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$", options: .regularExpression) != nil else { return nil }
@@ -207,9 +207,9 @@ enum CageUpdateVersion {
     }
 }
 
-enum CageUpdateFiles {
+enum OrvoUpdateFiles {
     static func cachedArchive(in root: URL) -> URL {
-        root.resolvingSymlinksInPath().appendingPathComponent("download-resume/Cage.dmg")
+        root.resolvingSymlinksInPath().appendingPathComponent("download-resume/Orvo.dmg")
     }
     static func discardCachedArchive(in root: URL) {
         let archive = cachedArchive(in: root)
@@ -267,21 +267,21 @@ enum CageUpdateFiles {
                 if let restoreOriginal { try restoreOriginal() }
                 else { try restore(backup: backup, target: target, manager: manager) }
             }
-            catch { throw CageUpdateError("安装与自动恢复均未完成，原应用备份已保留：\(detail)") }
-            throw CageUpdateError("安装验证失败，已恢复原应用：\(detail)")
+            catch { throw OrvoUpdateError("安装与自动恢复均未完成，原应用备份已保留：\(detail)") }
+            throw OrvoUpdateError("安装验证失败，已恢复原应用：\(detail)")
         }
     }
     static func privateDirectory(_ url: URL) throws {
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let values = try url.resourceValues(forKeys: [.isSymbolicLinkKey, .isDirectoryKey])
-        guard values.isDirectory == true, values.isSymbolicLink != true else { throw CageUpdateError("更新目录无效") }
+        guard values.isDirectory == true, values.isSymbolicLink != true else { throw OrvoUpdateError("更新目录无效") }
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
     }
     static func write(_ data: Data, to url: URL) throws {
         try data.write(to: url, options: .atomic)
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }
-    static func digest(_ url: URL, validation: CageUpdateValidation? = nil) throws -> String {
+    static func digest(_ url: URL, validation: OrvoUpdateValidation? = nil) throws -> String {
         let file = try FileHandle(forReadingFrom: url)
         defer { try? file.close() }
         var hash = SHA256()
@@ -295,7 +295,7 @@ enum CageUpdateFiles {
             if process.isRunning { Darwin.kill(process.processIdentifier, SIGKILL) }
         }
     }
-    static func run(_ executable: String, _ arguments: [String], timeout: TimeInterval = 90, validation: CageUpdateValidation? = nil) throws -> Data {
+    static func run(_ executable: String, _ arguments: [String], timeout: TimeInterval = 90, validation: OrvoUpdateValidation? = nil) throws -> Data {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
@@ -307,32 +307,32 @@ enum CageUpdateFiles {
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit(); expiration.cancel()
         try validation?.checkCancellation()
-        guard process.terminationStatus == 0, data.count <= 1024 * 1024 else { throw CageUpdateError("本机更新验证未完成，请重试") }
+        guard process.terminationStatus == 0, data.count <= 1024 * 1024 else { throw OrvoUpdateError("本机更新验证未完成，请重试") }
         return data
     }
     static func signingInfo(_ url: URL, bundle: Bool, expectedTeam: String? = nil, currentApp: Bool = false) throws -> String {
         var code: SecStaticCode?
         guard SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess, let code else {
-            throw CageUpdateError(currentApp ? "无法读取当前应用的 Apple 签名" : "无法读取更新应用的 Apple 签名")
+            throw OrvoUpdateError(currentApp ? "无法读取当前应用的 Apple 签名" : "无法读取更新应用的 Apple 签名")
         }
         var requirement: SecRequirement?
-        let identity = bundle ? " and identifier \"\(cageUpdateBundleID)\"" : ""
+        let identity = bundle ? " and identifier \"\(orvoUpdateBundleID)\"" : ""
         let team = expectedTeam.map { " and certificate leaf[subject.OU] = \"\($0)\"" } ?? ""
         let expression = "anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists\(identity)\(team)"
-        guard SecRequirementCreateWithString(expression as CFString, [], &requirement) == errSecSuccess else { throw CageUpdateError("无法建立发布者签名要求") }
+        guard SecRequirementCreateWithString(expression as CFString, [], &requirement) == errSecSuccess else { throw OrvoUpdateError("无法建立发布者签名要求") }
         let flags = SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckAllArchitectures | kSecCSCheckNestedCode)
         let status = SecStaticCodeCheckValidity(code, flags, requirement)
         guard status == errSecSuccess else {
             if currentApp {
-                throw CageUpdateError("当前 macOS 应用没有可验证的 Apple 开发者签名（状态码 \(status)），无法自动安装更新")
+                throw OrvoUpdateError("当前 macOS 应用没有可验证的 Apple 开发者签名（状态码 \(status)），无法自动安装更新")
             }
-            throw CageUpdateError("更新应用的 Apple 签名无效或发布者不匹配（\(url.lastPathComponent)，状态码 \(status)）")
+            throw OrvoUpdateError("更新应用的 Apple 签名无效或发布者不匹配（\(url.lastPathComponent)，状态码 \(status)）")
         }
         var information: CFDictionary?
         guard SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &information) == errSecSuccess,
               let info = information as? [String: Any], let actual = info[kSecCodeInfoTeamIdentifier as String] as? String,
-              actual.range(of: "^[A-Z0-9]{10}$", options: .regularExpression) != nil else { throw CageUpdateError("当前开发构建没有可验证的发布者，无法自动安装更新") }
-        if let expectedTeam, actual != expectedTeam { throw CageUpdateError("更新应用的发布者不匹配") }
+              actual.range(of: "^[A-Z0-9]{10}$", options: .regularExpression) != nil else { throw OrvoUpdateError("当前开发构建没有可验证的发布者，无法自动安装更新") }
+        if let expectedTeam, actual != expectedTeam { throw OrvoUpdateError("更新应用的发布者不匹配") }
         return actual
     }
     static func isInstalledApplicationsPath(_ url: URL) -> Bool {
@@ -346,21 +346,21 @@ enum CageUpdateFiles {
     static func verifyUnsignedAppIdentity(_ url: URL, version: String? = nil) throws {
         let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
         guard values.isDirectory == true, values.isSymbolicLink != true, url.pathExtension == "app" else {
-            throw CageUpdateError("当前应用路径无效，无法自动更新")
+            throw OrvoUpdateError("当前应用路径无效，无法自动更新")
         }
         let plist = url.appendingPathComponent("Contents/Info.plist")
         guard let info = try PropertyListSerialization.propertyList(from: Data(contentsOf: plist), format: nil) as? [String: Any],
-              info["CFBundleIdentifier"] as? String == cageUpdateBundleID,
-              info["CageClientOnly"] as? Bool != true,
-              info["CFBundleExecutable"] as? String == "Cage" else {
-            throw CageUpdateError("当前应用身份不匹配，无法自动切换为官方签名版本")
+              info["CFBundleIdentifier"] as? String == orvoUpdateBundleID,
+              info["OrvoClientOnly"] as? Bool != true,
+              info["CFBundleExecutable"] as? String == "Orvo" else {
+            throw OrvoUpdateError("当前应用身份不匹配，无法自动切换为官方签名版本")
         }
-        if let version, info["CageVersion"] as? String != version {
-            throw CageUpdateError("原应用版本不匹配")
+        if let version, info["OrvoVersion"] as? String != version {
+            throw OrvoUpdateError("原应用版本不匹配")
         }
-        let control = url.appendingPathComponent("Contents/Resources/cage")
+        let control = url.appendingPathComponent("Contents/Resources/orvo")
         guard FileManager.default.isExecutableFile(atPath: control.path) else {
-            throw CageUpdateError("当前应用缺少必要组件，无法自动更新")
+            throw OrvoUpdateError("当前应用缺少必要组件，无法自动更新")
         }
     }
     static func verifyInstalledOriginal(_ url: URL, version: String, team: String, unsignedSource: Bool) throws {
@@ -370,7 +370,7 @@ enum CageUpdateFiles {
             try verifyApp(url, version: version, team: team, gatekeeper: false)
         }
     }
-    static func verifyArchitecture(_ executable: URL, validation: CageUpdateValidation? = nil) throws {
+    static func verifyArchitecture(_ executable: URL, validation: OrvoUpdateValidation? = nil) throws {
         #if arch(x86_64)
         let architecture = "x86_64"
         #else
@@ -378,45 +378,45 @@ enum CageUpdateFiles {
         #endif
         _ = try run("/usr/bin/lipo", [executable.path, "-verify_arch", architecture], validation: validation)
     }
-    static func verifyApp(_ url: URL, version: String, team: String, gatekeeper: Bool = true, validation: CageUpdateValidation? = nil) throws {
+    static func verifyApp(_ url: URL, version: String, team: String, gatekeeper: Bool = true, validation: OrvoUpdateValidation? = nil) throws {
         try validation?.checkCancellation()
         let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-        guard values.isDirectory == true, values.isSymbolicLink != true, url.pathExtension == "app" else { throw CageUpdateError("更新包中缺少有效的 Cage.app") }
+        guard values.isDirectory == true, values.isSymbolicLink != true, url.pathExtension == "app" else { throw OrvoUpdateError("更新包中缺少有效的 Orvo.app") }
         let plist = url.appendingPathComponent("Contents/Info.plist")
         guard let info = try PropertyListSerialization.propertyList(from: Data(contentsOf: plist), format: nil) as? [String: Any],
-              info["CFBundleIdentifier"] as? String == cageUpdateBundleID,
-              info["CageVersion"] as? String == version,
-              info["CFBundleExecutable"] as? String == "Cage" else { throw CageUpdateError("更新包的应用身份或版本不匹配") }
+              info["CFBundleIdentifier"] as? String == orvoUpdateBundleID,
+              info["OrvoVersion"] as? String == version,
+              info["CFBundleExecutable"] as? String == "Orvo" else { throw OrvoUpdateError("更新包的应用身份或版本不匹配") }
         if let minimum = info["LSMinimumSystemVersion"] as? String {
             let parts = minimum.split(separator: ".").compactMap { Int($0) }
             guard minimum.range(of: "^[0-9]+(\\.[0-9]+){0,2}$", options: .regularExpression) != nil,
-                  (1...3).contains(parts.count), ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: parts[0], minorVersion: parts.count > 1 ? parts[1] : 0, patchVersion: parts.count > 2 ? parts[2] : 0)) else { throw CageUpdateError("此更新需要更高版本的 macOS") }
+                  (1...3).contains(parts.count), ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: parts[0], minorVersion: parts.count > 1 ? parts[1] : 0, patchVersion: parts.count > 2 ? parts[2] : 0)) else { throw OrvoUpdateError("此更新需要更高版本的 macOS") }
         }
         _ = try signingInfo(url, bundle: true, expectedTeam: team)
-        try verifyArchitecture(url.appendingPathComponent("Contents/MacOS/Cage"), validation: validation)
-        for name in ["cage", "mihomo", "CageUpdateInstaller"] {
+        try verifyArchitecture(url.appendingPathComponent("Contents/MacOS/Orvo"), validation: validation)
+        for name in ["orvo", "mihomo", "OrvoUpdateInstaller"] {
             let nested = url.appendingPathComponent("Contents/Resources/\(name)")
-            guard FileManager.default.fileExists(atPath: nested.path) else { throw CageUpdateError("更新包缺少必要的应用组件") }
+            guard FileManager.default.fileExists(atPath: nested.path) else { throw OrvoUpdateError("更新包缺少必要的应用组件") }
             _ = try signingInfo(nested, bundle: false, expectedTeam: team)
         }
         if gatekeeper { _ = try run("/usr/sbin/spctl", ["--assess", "--type", "execute", "--verbose=2", url.path], validation: validation) }
         try validation?.checkCancellation()
     }
-    static func validateTree(_ app: URL, validation: CageUpdateValidation? = nil) throws {
+    static func validateTree(_ app: URL, validation: OrvoUpdateValidation? = nil) throws {
         let base = app.resolvingSymlinksInPath().path + "/"
-        guard let items = FileManager.default.enumerator(at: app, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey, .isSymbolicLinkKey], options: []) else { throw CageUpdateError("无法检查更新包内容") }
+        guard let items = FileManager.default.enumerator(at: app, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey, .isSymbolicLinkKey], options: []) else { throw OrvoUpdateError("无法检查更新包内容") }
         var total: Int64 = 0
         var count = 0
         for case let entry as URL in items {
             try validation?.checkCancellation()
             count += 1
-            guard count <= 50000, entry.resolvingSymlinksInPath().path.hasPrefix(base) else { throw CageUpdateError("更新包包含越界文件或过多文件") }
+            guard count <= 50000, entry.resolvingSymlinksInPath().path.hasPrefix(base) else { throw OrvoUpdateError("更新包包含越界文件或过多文件") }
             let values = try entry.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
             if values.isRegularFile == true { total += Int64(values.fileSize ?? 0) }
-            guard total <= 1024 * 1024 * 1024 else { throw CageUpdateError("解包后的应用超过 1 GiB") }
+            guard total <= 1024 * 1024 * 1024 else { throw OrvoUpdateError("解包后的应用超过 1 GiB") }
         }
     }
-    static func withMountedImage<T>(archive: URL, directory: URL, validation: CageUpdateValidation? = nil, body: (URL) throws -> T) throws -> T {
+    static func withMountedImage<T>(archive: URL, directory: URL, validation: OrvoUpdateValidation? = nil, body: (URL) throws -> T) throws -> T {
         let mount = directory.appendingPathComponent("mount", isDirectory: true)
         try privateDirectory(mount)
         defer {
@@ -428,13 +428,13 @@ enum CageUpdateFiles {
         try validation?.checkCancellation()
         return try body(mount)
     }
-    static func extract(archive: URL, hash: String, version: String, team: String, directory: URL, validation: CageUpdateValidation? = nil) throws -> URL {
-        guard try digest(archive, validation: validation) == hash else { throw CageUpdateError("安装包下载后发生变化，请重新下载") }
+    static func extract(archive: URL, hash: String, version: String, team: String, directory: URL, validation: OrvoUpdateValidation? = nil) throws -> URL {
+        guard try digest(archive, validation: validation) == hash else { throw OrvoUpdateError("安装包下载后发生变化，请重新下载") }
         return try withMountedImage(archive: archive, directory: directory, validation: validation) { mount in
-            let source = mount.appendingPathComponent("Cage.app", isDirectory: true)
+            let source = mount.appendingPathComponent("Orvo.app", isDirectory: true)
             try validateTree(source, validation: validation)
             try verifyApp(source, version: version, team: team, validation: validation)
-            let target = directory.appendingPathComponent("Cage.app", isDirectory: true)
+            let target = directory.appendingPathComponent("Orvo.app", isDirectory: true)
             _ = try run("/usr/bin/ditto", [source.path, target.path], validation: validation)
             try validateTree(target, validation: validation)
             try verifyApp(target, version: version, team: team, validation: validation)
@@ -445,33 +445,33 @@ enum CageUpdateFiles {
 
 /// The terminal can authorize an install only after it receives a verified
 /// "ready" event. The native installer remains the owner of replacement and rollback.
-final class CageCLIUpdate {
+final class OrvoCLIUpdate {
     private let bundle: URL
-    private var windowLock: CageUpdateLock?
+    private var windowLock: OrvoUpdateLock?
     private var finishing = false
     private var awaitingConsent = false
     private var signals: [DispatchSourceSignal] = []
-    private lazy var updater = CageAppUpdater(bundleURL: bundle, onChange: { [weak self] state in self?.receive(state) },
+    private lazy var updater = OrvoAppUpdater(bundleURL: bundle, onChange: { [weak self] state in self?.receive(state) },
                                               quit: {}, reconnect: {}, headless: true)
     private init(bundle: URL) { self.bundle = bundle.resolvingSymlinksInPath() }
 
     static func run() -> Never {
-        CageProfile.pinEnvironment()
+        OrvoProfile.pinEnvironment()
         signal(SIGPIPE, SIG_IGN)
-        let session = CageCLIUpdate(bundle: Bundle.main.bundleURL)
+        let session = OrvoCLIUpdate(bundle: Bundle.main.bundleURL)
         session.start()
         return withExtendedLifetime(session) { dispatchMain() }
     }
 
     private func start() {
         do {
-            windowLock = try CageUpdateLock(directory: bundle)
-            if CageUpdateProcess.hasOtherWindow(bundle) {
-                receive(["phase": "waiting", "message": "此安装的 Cage 工作台已打开。请在工作台更新，或退出后重试 cage update。"])
+            windowLock = try OrvoUpdateLock(directory: bundle)
+            if OrvoUpdateProcess.hasOtherWindow(bundle) {
+                receive(["phase": "waiting", "message": "此安装的 Orvo 工作台已打开。请在工作台更新，或退出后重试 orvo update。"])
                 return
             }
         } catch {
-            receive(["phase": error is CageUpdateBusy ? "waiting" : "failed", "message": error.localizedDescription])
+            receive(["phase": error is OrvoUpdateBusy ? "waiting" : "failed", "message": error.localizedDescription])
             return
         }
         for number in [SIGINT, SIGTERM] {
@@ -510,8 +510,8 @@ final class CageCLIUpdate {
                 let authorized = Self.readConsent(from: .standardInput)
                 DispatchQueue.main.async {
                     guard !self.finishing else { return }
-                    if authorized && !CageUpdateProcess.hasOtherWindow(self.bundle) { _ = self.updater.handle("complete") }
-                    else { self.receive(["phase": "waiting", "message": authorized ? "Cage 工作台已打开，请在工作台更新或退出后重试。" : "尚未确认安装，原应用已保留。"]) }
+                    if authorized && !OrvoUpdateProcess.hasOtherWindow(self.bundle) { _ = self.updater.handle("complete") }
+                    else { self.receive(["phase": "waiting", "message": authorized ? "Orvo 工作台已打开，请在工作台更新或退出后重试。" : "尚未确认安装，原应用已保留。"]) }
                 }
             }
         case "current", "manual", "waiting", "handed_off": finish(code: 0)
@@ -529,7 +529,7 @@ final class CageCLIUpdate {
 
 /// Watches one process ID via kqueue EVFILT_PROC/NOTE_EXIT so background
 /// helpers never rely on cached NSRunningApplication.isTerminated state.
-final class CageUpdateProcessMonitor {
+final class OrvoUpdateProcessMonitor {
     private let pid: pid_t
     private var kq: Int32
     private var exited: Bool
@@ -607,8 +607,8 @@ final class CageUpdateProcessMonitor {
 }
 
 /// All transitions for a desktop or terminal update run on the main queue.
-final class CageAppUpdater {
-    private static let unsignedManualMessage = "当前 macOS 应用未签名或签名无法验证，请从官方发布页下载安装包，退出 Cage 后替换原应用；配置、凭据、项目和虚拟机磁盘会保留。"
+final class OrvoAppUpdater {
+    private static let unsignedManualMessage = "当前 macOS 应用未签名或签名无法验证，请从官方发布页下载安装包，退出 Orvo 后替换原应用；配置、凭据、项目和虚拟机磁盘会保留。"
     private let bundleURL: URL
     private let root: URL
     private let onChange: ([String: Any]) -> Void
@@ -617,10 +617,10 @@ final class CageAppUpdater {
     private let readTeam: () throws -> String
     private let canUpgradeUnsigned: () -> Bool
     private let headless: Bool
-    private var ownership: [CageUpdateLock]?
+    private var ownership: [OrvoUpdateLock]?
     private var state: [String: Any]
     private var worker: Process?
-    private var validationTask: CageUpdateValidation?
+    private var validationTask: OrvoUpdateValidation?
     private var installer: Process?
     private var installerInput: Pipe?
     private var prepared: (directory: URL, app: URL, version: String, team: String, unsignedSource: Bool)?
@@ -635,14 +635,14 @@ final class CageAppUpdater {
         self.bundleURL = resolved
         self.headless = headless
         self.onChange = onChange; self.quit = quit; self.reconnect = reconnect
-        self.readTeam = readTeam ?? { try CageUpdateFiles.signingInfo(resolved, bundle: true, currentApp: true) }
+        self.readTeam = readTeam ?? { try OrvoUpdateFiles.signingInfo(resolved, bundle: true, currentApp: true) }
         self.canUpgradeUnsigned = canUpgradeUnsigned ?? {
-            guard ProcessInfo.processInfo.environment["CAGE_DISABLE_OFFICIAL_UPGRADE"] != "1" else { return false }
-            guard CageUpdateFiles.isInstalledApplicationsPath(resolved) else { return false }
-            return (try? CageUpdateFiles.verifyUnsignedAppIdentity(resolved)) != nil
+            guard ProcessInfo.processInfo.environment["ORVO_DISABLE_OFFICIAL_UPGRADE"] != "1" else { return false }
+            guard OrvoUpdateFiles.isInstalledApplicationsPath(resolved) else { return false }
+            return (try? OrvoUpdateFiles.verifyUnsignedAppIdentity(resolved)) != nil
         }
-        root = CageProfile.configURL().deletingLastPathComponent().appendingPathComponent("updates", isDirectory: true)
-        let version = Bundle(url: bundleURL)?.object(forInfoDictionaryKey: "CageVersion") as? String ?? "开发版本"
+        root = OrvoProfile.configURL().deletingLastPathComponent().appendingPathComponent("updates", isDirectory: true)
+        let version = Bundle(url: bundleURL)?.object(forInfoDictionaryKey: "OrvoVersion") as? String ?? "开发版本"
         state = ["phase": "idle", "currentVersion": version, "message": ""]
         let resultURL = root.appendingPathComponent("last-result.json")
         if !headless, let data = try? Data(contentsOf: resultURL), data.count < 16384,
@@ -653,13 +653,13 @@ final class CageAppUpdater {
         }
     }
     func handle(_ operation: String) -> [String: Any] {
-        if Bundle(url: bundleURL)?.bundleIdentifier == cageUpdateBundleID + ".intel-macos-test" {
+        if Bundle(url: bundleURL)?.bundleIdentifier == orvoUpdateBundleID + ".intel-macos-test" {
             if state["phase"] as? String != "manual" {
                 change(["phase": "manual", "message": "Intel 测试版通过独立测试包更新。"])
             }
             return state
         }
-        if Bundle(url: bundleURL)?.object(forInfoDictionaryKey: "CageClientOnly") as? Bool == true {
+        if Bundle(url: bundleURL)?.object(forInfoDictionaryKey: "OrvoClientOnly") as? Bool == true {
             if state["phase"] as? String != "manual" || operation != "status" {
                 change(["phase": "manual", "message": "轻量客户端使用独立安装包更新；连接配置会保留，云端任务不受影响。"])
             }
@@ -681,7 +681,7 @@ final class CageAppUpdater {
         case "cancel":
             if installer == nil && state["phase"] as? String != "installing" {
                 generation += 1
-                if let worker { CageUpdateFiles.stop(worker) }
+                if let worker { OrvoUpdateFiles.stop(worker) }
                 validationTask?.cancel()
                 if worker == nil && validationTask == nil && prepared == nil { ownership = nil }
                 change(["phase": prepared == nil ? "available" : "ready", "message": "更新已暂停，可稍后继续", "retryable": true])
@@ -692,10 +692,10 @@ final class CageAppUpdater {
     }
     func cancelForTermination() {
         generation += 1
-        if let worker { CageUpdateFiles.stop(worker) }
+        if let worker { OrvoUpdateFiles.stop(worker) }
         validationTask?.cancel()
         try? installerInput?.fileHandleForWriting.close()
-        if !installationCommitted, let installer { CageUpdateFiles.stop(installer) }
+        if !installationCommitted, let installer { OrvoUpdateFiles.stop(installer) }
     }
     func prepareForTermination(_ completion: @escaping () -> Void) -> Bool {
         if installationCommitted { return false }
@@ -716,18 +716,18 @@ final class CageAppUpdater {
         return true
     }
     var awaitingInitialWorkbench: Bool {
-        guard let token = ProcessInfo.processInfo.environment["CAGE_UPDATE_CONFIRMATION"], UUID(uuidString: token) != nil else { return false }
+        guard let token = ProcessInfo.processInfo.environment["ORVO_UPDATE_CONFIRMATION"], UUID(uuidString: token) != nil else { return false }
         return !workbenchInitialized
     }
     func markLaunchReady() {
         workbenchInitialized = true
-        guard !launchAcknowledged, let token = ProcessInfo.processInfo.environment["CAGE_UPDATE_CONFIRMATION"], UUID(uuidString: token) != nil,
+        guard !launchAcknowledged, let token = ProcessInfo.processInfo.environment["ORVO_UPDATE_CONFIRMATION"], UUID(uuidString: token) != nil,
               let data = try? JSONSerialization.data(withJSONObject: ["version": state["currentVersion"] as? String ?? ""]) else { return }
         do {
-            try CageUpdateFiles.privateDirectory(root)
-            try CageUpdateFiles.write(data, to: root.appendingPathComponent("launch-\(token).json"))
+            try OrvoUpdateFiles.privateDirectory(root)
+            try OrvoUpdateFiles.write(data, to: root.appendingPathComponent("launch-\(token).json"))
             launchAcknowledged = true
-            change(["phase": "current", "message": "Cage 已更新至 \(state["currentVersion"] as? String ?? "")"])
+            change(["phase": "current", "message": "Orvo 已更新至 \(state["currentVersion"] as? String ?? "")"])
         } catch { failure("更新已安装，但启动确认未能保存") }
     }
     private func change(_ values: [String: Any]) {
@@ -744,17 +744,17 @@ final class CageAppUpdater {
         if worker == nil && validationTask == nil && prepared == nil { ownership = nil }
         change(["phase": "failed", "message": message, "retryable": true, "retryAt": retryAt])
     }
-    private var cage: URL { bundleURL.appendingPathComponent("Contents/Resources/cage") }
+    private var orvo: URL { bundleURL.appendingPathComponent("Contents/Resources/orvo") }
     private func resolveUpdatePublisher() -> (team: String, unsignedSource: Bool)? {
         if let ownTeam = try? readTeam() { return (ownTeam, false) }
-        if canUpgradeUnsigned() { return (cageOfficialAppleTeamID, true) }
+        if canUpgradeUnsigned() { return (orvoOfficialAppleTeamID, true) }
         return nil
     }
     private func startDownload(checkOnly: Bool) {
         do {
-            if ownership == nil { ownership = try CageUpdateLock.worker(for: bundleURL, downloadsAt: checkOnly ? nil : root) }
+            if ownership == nil { ownership = try OrvoUpdateLock.worker(for: bundleURL, downloadsAt: checkOnly ? nil : root) }
         } catch {
-            change(["phase": error is CageUpdateBusy ? "waiting" : "failed", "message": error.localizedDescription, "retryable": true])
+            change(["phase": error is OrvoUpdateBusy ? "waiting" : "failed", "message": error.localizedDescription, "retryable": true])
             return
         }
         generation += 1; let operation = generation
@@ -769,7 +769,7 @@ final class CageAppUpdater {
             let unsignedSource = resolved?.unsignedSource ?? false
             DispatchQueue.main.async {
                 guard self.generation == operation, !self.waitingForTermination else { return }
-                let process = Process(); process.executableURL = self.cage; process.arguments = ["app-update", checkOnly || team == nil ? "check" : "download"]
+                let process = Process(); process.executableURL = self.orvo; process.arguments = ["app-update", checkOnly || team == nil ? "check" : "download"]
                 let pipe = Pipe(); process.standardOutput = pipe; process.standardError = FileHandle.nullDevice
                 self.worker = process
                 do { try process.run() } catch { self.worker = nil; self.ownership = nil; self.failure("无法启动更新检查，请确认应用组件完整"); return }
@@ -834,14 +834,14 @@ final class CageAppUpdater {
         let archive = URL(fileURLWithPath: path).resolvingSymlinksInPath()
         let downloadDirectory = archive.deletingLastPathComponent()
         guard downloadDirectory.deletingLastPathComponent().path == root.resolvingSymlinksInPath().path,
-              downloadDirectory.lastPathComponent.hasPrefix("download-"), archive.lastPathComponent == "Cage.dmg" else { failure("安装包路径不属于本次私有下载"); return }
-        let keepForRetry = headless && archive.path == CageUpdateFiles.cachedArchive(in: root).path
+              downloadDirectory.lastPathComponent.hasPrefix("download-"), archive.lastPathComponent == "Orvo.dmg" else { failure("安装包路径不属于本次私有下载"); return }
+        let keepForRetry = headless && archive.path == OrvoUpdateFiles.cachedArchive(in: root).path
         let discardDownload = {
-            if keepForRetry { CageUpdateFiles.discardCachedArchive(in: self.root) }
+            if keepForRetry { OrvoUpdateFiles.discardCachedArchive(in: self.root) }
             else { try? FileManager.default.removeItem(at: downloadDirectory) }
         }
         change(["phase": "verifying", "message": "正在验证 Apple 签名和应用内容", "retryable": false])
-        let task = CageUpdateValidation()
+        let task = OrvoUpdateValidation()
         validationTask = task
         DispatchQueue.global(qos: .userInitiated).async {
             defer {
@@ -865,8 +865,8 @@ final class CageAppUpdater {
                 }
                 let team = resolved.team
                 let unsignedSource = resolved.unsignedSource
-                try CageUpdateFiles.privateDirectory(directory)
-                let app = try CageUpdateFiles.extract(archive: archive, hash: hash, version: version, team: team, directory: directory, validation: task)
+                try OrvoUpdateFiles.privateDirectory(directory)
+                let app = try OrvoUpdateFiles.extract(archive: archive, hash: hash, version: version, team: team, directory: directory, validation: task)
                 try task.checkCancellation()
                 if !keepForRetry { discardDownload() }
                 DispatchQueue.main.async {
@@ -884,13 +884,13 @@ final class CageAppUpdater {
     }
     private func beginInstallation() {
         guard let prepared, installer == nil else { return }
-        if CageUpdateProcess.hasOtherWindow(bundleURL) {
-            change(["phase": "waiting", "message": "此安装还有其他 Cage 工作台。请保存工作并退出其他窗口后重试更新。", "retryable": true])
+        if OrvoUpdateProcess.hasOtherWindow(bundleURL) {
+            change(["phase": "waiting", "message": "此安装还有其他 Orvo 工作台。请保存工作并退出其他窗口后重试更新。", "retryable": true])
             return
         }
         change(["phase": "installing", "message": "正在准备安装更新", "retryable": false, "officialUpgrade": prepared.unsignedSource])
         let operation = generation
-        let task = CageUpdateValidation()
+        let task = OrvoUpdateValidation()
         validationTask = task
         DispatchQueue.global(qos: .userInitiated).async {
             defer {
@@ -899,33 +899,33 @@ final class CageAppUpdater {
             }
             do {
                 if prepared.unsignedSource {
-                    guard prepared.team == cageOfficialAppleTeamID,
-                          CageUpdateFiles.isInstalledApplicationsPath(self.bundleURL) else {
-                        throw CageUpdateError("请先将 Cage 安装到应用程序目录，再自动切换为官方签名版本")
+                    guard prepared.team == orvoOfficialAppleTeamID,
+                          OrvoUpdateFiles.isInstalledApplicationsPath(self.bundleURL) else {
+                        throw OrvoUpdateError("请先将 Orvo 安装到应用程序目录，再自动切换为官方签名版本")
                     }
-                    try CageUpdateFiles.verifyUnsignedAppIdentity(self.bundleURL)
+                    try OrvoUpdateFiles.verifyUnsignedAppIdentity(self.bundleURL)
                 } else {
                     guard !self.bundleURL.path.hasPrefix("/Volumes/"), self.bundleURL.pathExtension == "app" else {
-                        throw CageUpdateError("请先将 Cage 安装到应用程序目录，再自动更新")
+                        throw OrvoUpdateError("请先将 Orvo 安装到应用程序目录，再自动更新")
                     }
                 }
-                do { try CageUpdateFiles.verifyApp(prepared.app, version: prepared.version, team: prepared.team, validation: task) }
+                do { try OrvoUpdateFiles.verifyApp(prepared.app, version: prepared.version, team: prepared.team, validation: task) }
                 catch {
-                    if self.headless && !task.isCancelled { CageUpdateFiles.discardCachedArchive(in: self.root) }
+                    if self.headless && !task.isCancelled { OrvoUpdateFiles.discardCachedArchive(in: self.root) }
                     throw error
                 }
-                let helper = prepared.directory.appendingPathComponent("CageUpdateInstaller")
-                let originalHelper = self.bundleURL.appendingPathComponent("Contents/Resources/CageUpdateInstaller")
+                let helper = prepared.directory.appendingPathComponent("OrvoUpdateInstaller")
+                let originalHelper = self.bundleURL.appendingPathComponent("Contents/Resources/OrvoUpdateInstaller")
                 try? FileManager.default.removeItem(at: helper)
                 try FileManager.default.copyItem(at: originalHelper, to: helper)
                 if !prepared.unsignedSource {
-                    _ = try CageUpdateFiles.signingInfo(helper, bundle: false, expectedTeam: prepared.team)
+                    _ = try OrvoUpdateFiles.signingInfo(helper, bundle: false, expectedTeam: prepared.team)
                 }
-                let plan = CageUpdatePlan(version: prepared.version, team: prepared.team, target: self.bundleURL.path, candidate: prepared.app.path,
+                let plan = OrvoUpdatePlan(version: prepared.version, team: prepared.team, target: self.bundleURL.path, candidate: prepared.app.path,
                     backup: prepared.directory.appendingPathComponent("previous.app").path, parentPID: ProcessInfo.processInfo.processIdentifier,
                     resultPath: self.root.appendingPathComponent("last-result.json").path, unsignedSource: prepared.unsignedSource, requiresCommitReceipt: self.headless)
                 let planURL = prepared.directory.appendingPathComponent("install.json")
-                try CageUpdateFiles.write(JSONEncoder().encode(plan), to: planURL)
+                try OrvoUpdateFiles.write(JSONEncoder().encode(plan), to: planURL)
                 try task.checkCancellation()
                 DispatchQueue.main.async { if self.generation == operation { self.launchInstaller(helper: helper, plan: planURL) } }
             } catch { DispatchQueue.main.async { if self.generation == operation { self.failure(error.localizedDescription) } } }
@@ -937,7 +937,7 @@ final class CageAppUpdater {
         installer = process; installerInput = input
         do { try process.run() } catch { installer = nil; installerInput = nil; failure("无法启动安全安装程序"); return }
         DispatchQueue.global(qos: .userInitiated).async {
-            let response = CageUpdateFiles.installerReply(from: output.fileHandleForReading)
+            let response = OrvoUpdateFiles.installerReply(from: output.fileHandleForReading)
             DispatchQueue.main.async {
                 guard self.installer === process, !self.waitingForTermination else { return }
                 if response?["status"] as? String == "ready" && (!self.headless || response?["canConfirmCommit"] as? Bool == true) { self.prepareEnvironment() }
@@ -948,10 +948,10 @@ final class CageAppUpdater {
     private func awaitCommitReceipt(from process: Process) {
         DispatchQueue.global(qos: .userInitiated).async {
             let output = (process.standardOutput as? Pipe)?.fileHandleForReading
-            let reply = output.flatMap { CageUpdateFiles.installerReply(from: $0, within: 15) }
+            let reply = output.flatMap { OrvoUpdateFiles.installerReply(from: $0, within: 15) }
             DispatchQueue.main.async {
                 if reply?["status"] as? String == "committed" {
-                    self.change(["phase": "handed_off", "message": "安全安装程序已接手，将启动新版 Cage 核验后完成安装"])
+                    self.change(["phase": "handed_off", "message": "安全安装程序已接手，将启动新版 Orvo 核验后完成安装"])
                     self.quit()
                 } else {
                     self.failure("安装请求已发送，但未收到安全安装程序接手的确认。请核对安装状态和当前版本。")
@@ -963,7 +963,7 @@ final class CageAppUpdater {
         try? installerInput?.fileHandleForWriting.close()
         installerInput = nil
         if let helper = installer {
-            CageUpdateFiles.stop(helper)
+            OrvoUpdateFiles.stop(helper)
             DispatchQueue.global(qos: .utility).async {
                 helper.waitUntilExit()
                 DispatchQueue.main.async { if self.installer === helper { self.installer = nil } }
@@ -975,13 +975,13 @@ final class CageAppUpdater {
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 let arguments = ["prepare-update", "--json"]
-                let process = Process(); process.executableURL = self.cage; process.arguments = arguments
+                let process = Process(); process.executableURL = self.orvo; process.arguments = arguments
                 let output = Pipe(); process.standardOutput = output; process.standardError = FileHandle.nullDevice
                 try process.run()
                 let expiration = DispatchWorkItem { if process.isRunning { process.terminate() } }
                 DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 180, execute: expiration)
                 let data = output.fileHandleForReading.readDataToEndOfFile(); process.waitUntilExit(); expiration.cancel()
-                guard data.count <= 16384, let result = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw CageUpdateError("无法确认环境已停止") }
+                guard data.count <= 16384, let result = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw OrvoUpdateError("无法确认环境已停止") }
                 DispatchQueue.main.async {
                     guard !self.waitingForTermination else { return }
                     switch result["status"] as? String {
@@ -993,14 +993,14 @@ final class CageAppUpdater {
                             self.installationCommitted = true
                             if self.headless { self.awaitCommitReceipt(from: installer) }
                             else {
-                                self.change(["phase": "installing", "message": "正在安装并重启 Cage"])
+                                self.change(["phase": "installing", "message": "正在安装并重启 Orvo"])
                                 self.quit()
                             }
                         } catch { self.abortInstaller(); self.failure("无法开始安装，原应用已保留"); self.reconnect() }
                     case "stop_required":
                         self.abortInstaller()
                         let reason = result["message"] as? String ?? "环境仍在运行"
-                        if self.headless { self.change(["phase": "waiting", "message": reason + "。保存工作后运行 cage stop，再重试 cage update。"]) }
+                        if self.headless { self.change(["phase": "waiting", "message": reason + "。保存工作后运行 orvo stop，再重试 orvo update。"]) }
                         else { self.failure(reason + "。请在工作台停止环境后重试安装") }
                     default:
                         self.abortInstaller(); self.failure(result["message"] as? String ?? "环境未能安全停止，更新未安装")

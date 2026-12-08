@@ -1,5 +1,5 @@
 import agentCatalog from "./agent-catalog-fixture.json" with { type: "json" };
-// Isolated browser fixture. No request from this page reaches the running Cage service.
+// Isolated browser fixture. No request from this page reaches the running Orvo service.
 import { createRequire } from "node:module";
 import { defaultAppearance, presets } from "../src/appearance-state.mjs";
 const require = createRequire(import.meta.url);
@@ -22,9 +22,9 @@ export async function createWorkbench({
   clientContext = { mode: "local", connection_id: "local", client_platform: "darwin", server_platform: "darwin", connection: { state: "disconnected" } },
 } = {}) {
   const engines = require(
-    process.env.CAGE_PLAYWRIGHT_MODULE || "playwright",
+    process.env.ORVO_PLAYWRIGHT_MODULE || "playwright",
   );
-  const browser = await engines[process.env.CAGE_TEST_BROWSER || "chromium"].launch({ headless: true, executablePath: process.env.CAGE_TEST_BROWSER_PATH, ...launchOptions });
+  const browser = await engines[process.env.ORVO_TEST_BROWSER || "chromium"].launch({ headless: true, executablePath: process.env.ORVO_TEST_BROWSER_PATH, ...launchOptions });
   const context = await browser.newContext({ viewport, recordVideo, deviceScaleFactor });
   const errors = [];
   context.on("page", (created) => created.on("pageerror", (error) => errors.push(error.message)));
@@ -58,7 +58,7 @@ export async function createWorkbench({
     accountPassword: "fixture-password",
     failAccountSave: false,
     settings: {
-      workspace: "/Users/shihao/.cage-agents-workspace",
+      workspace: "/Users/shihao/.orvo-workspace",
       browser_home_url: "https://www.bing.com/",
       dns_url: "https://cloudflare-dns.com/dns-query",
       timezone: "Asia/Shanghai",
@@ -70,9 +70,9 @@ export async function createWorkbench({
       exit_policy: { mode: "dynamic", scope: "country", country_code: "US" },
     },
     status: {
-      environment_directory: "/Users/shihao/.cage-agents-workspace",
+      environment_directory: "/Users/shihao/.orvo-workspace",
       environment_workspace: true,
-      projects: ["/Users/shihao/.cage-agents-workspace"],
+      projects: ["/Users/shihao/.orvo-workspace"],
       ready: false,
       vm_running: false,
       keyboard: "mac",
@@ -89,7 +89,7 @@ export async function createWorkbench({
   await context.addInitScript(() => {
     window.webkit = {
       messageHandlers: {
-        cage: {
+        orvo: {
           postMessage: async (body) => {
             const { action } = body;
             if (action === "chooseFolder") return window.chooseTestFolder();
@@ -105,21 +105,30 @@ export async function createWorkbench({
       state.terminalConnections++;
       socket.send(
         Buffer.from(
-          "\r\n\u001b[1mCage\u001b[0m  ·  Linux terminal\r\n\r\n~/Projects/design-lab  $ ",
+          "\r\n\u001b[1mOrvo\u001b[0m  ·  Linux terminal\r\n\r\n~/Projects/design-lab  $ ",
         ),
       );
     } else socket.close();
   });
+  const agentCLIStates = Object.fromEntries([['codex','Codex','codex'],['opencode','OpenCode','opencode'],['cursor','Cursor','cursor-agent'],['antigravity','Antigravity','agy'],['claude','Claude','claude'],['grok','Grok','grok'],['copilot','GitHub Copilot','copilot']].map(([id,name,command]) => [id,{id,name,command,installed:false,version:''}]));
+  state.agentCLIs = agentCLIStates;
+  state.enabledAgents = [...agentCatalog.enabled_agents];
   await context.route("**/api/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace("/api", "");
     const body = request.headers()["content-type"]?.includes("application/json") ? request.postDataJSON() : undefined;
     state.requests.push({ path, method: request.method(), body: path.startsWith("/account") ? undefined : body });
     if (clientRequest && path.startsWith("/client/")) return clientRequest(route, path, body);
+    const cliRoute = path.match(/^\/agents\/(codex|opencode|cursor|antigravity|claude|grok|copilot)\/cli\/status$/);
+    if (cliRoute && request.method() === "GET") return route.fulfill({json:state.agentCLIs[cliRoute[1]]});
     if (path === "/agents") {
-      return route.fulfill(request.method() === "GET" ? {json:agentCatalog} : {status:405,body:"Method not allowed"});
+      if (request.method() === "POST") {
+        if (!Array.isArray(body?.enabled_agents) || Object.keys(body).some(key => key !== "enabled_agents") || body.enabled_agents.some(id => !agentCatalog.agents.some(a => a.id === id))) return route.fulfill({status:400,body:"Invalid display preferences"});
+        state.enabledAgents = [...body.enabled_agents];
+      }
+      return route.fulfill({json:{...agentCatalog,enabled_agents:state.enabledAgents}});
     }
-    if (path.startsWith("/desktop-apps/cage-agents/") || path.startsWith("/desktop-apps/orvo-system/")) {
+    if (path.startsWith("/desktop-apps/orvo/")) {
       if (request.method() === "GET" && path.endsWith("/status")) return route.fulfill({json:{id:"a".repeat(24),installed:false,running:false}});
       return route.fulfill({json:{id:"desktop-fixture-job",kind:"desktop-app-install",target:path.split("/").slice(2,4).join("/"),running:false}});
     }
@@ -133,7 +142,7 @@ export async function createWorkbench({
     if (path === "/account") return route.fulfill({ json: accountView() });
     if (path.startsWith("/account/")) {
       const action = path.split("/").at(-1);
-      if (!["create", "unlock"].includes(action) && !state.account.unlocked) return route.fulfill({ status: 423, body: "请先解锁 Cage" });
+      if (!["create", "unlock"].includes(action) && !state.account.unlocked) return route.fulfill({ status: 423, body: "请先解锁 Orvo" });
       if (action === "create") {
         if (state.account.exists || !body.username?.trim() || body.password?.length < 8 || body.password !== body.confirm_password) return route.fulfill({ status: 400, body: "账户信息无效" });
         Object.assign(state.account, { exists: true, unlocked: true, username: body.username.trim(), avatar: body.avatar || "" });
@@ -162,7 +171,7 @@ export async function createWorkbench({
       }
       return route.fulfill({ json: accountView() });
     }
-    if (!state.account.unlocked && !["/session", "/launch", "/appearance"].includes(path)) return route.fulfill({ status: 423, body: "Cage 已锁定，请先登录" });
+    if (!state.account.unlocked && !["/session", "/launch", "/appearance"].includes(path)) return route.fulfill({ status: 423, body: "Orvo 已锁定，请先登录" });
     if (browserRequest && path.startsWith("/browser/") && path !== "/browser/events") return browserRequest(route, path, body);
     if (path.startsWith("/cli/")) {
       if (cliRequest) return cliRequest(route, path, body);
@@ -270,7 +279,7 @@ export async function createWorkbench({
           if (!state.status.projects.includes(body.workspace))
             state.status.projects.push(body.workspace);
           state.status.environment_workspace = body.workspace.endsWith(
-            "/.cage-agents-workspace",
+            "/.orvo-workspace",
           );
         }
       }
@@ -283,7 +292,7 @@ export async function createWorkbench({
       result = { id };
     } else if (path === "/start") {
       state.status.job = { id: "start", kind: "start", running: false };
-      state.settings.workspace = "/Users/shihao/.cage-agents-workspace";
+      state.settings.workspace = "/Users/shihao/.orvo-workspace";
       state.status.environment_workspace = true;
       state.status.ready = true;
       state.status.vm_running = true;
@@ -317,8 +326,8 @@ export async function createWorkbench({
     }
     else if (path === "/browser/settings") {
       let tab = state.tabs.find(tab => tab.kind === "browser-settings");
-      if (!tab) { tab = { id: "browser-settings", kind: "browser-settings", title: "设置", url: "cage://settings#general" }; state.tabs.push(tab); }
-      tab.url = "cage://settings#" + (body?.mode || "general"); state.active = tab.id; result = tab;
+      if (!tab) { tab = { id: "browser-settings", kind: "browser-settings", title: "设置", url: "orvo://settings#general" }; state.tabs.push(tab); }
+      tab.url = "orvo://settings#" + (body?.mode || "general"); state.active = tab.id; result = tab;
     }
     else if (path === "/browser/extensions") result = { items: [] };
     else if (path === "/browser/history") {
@@ -409,8 +418,8 @@ export async function createWorkbench({
     return route.fulfill({ json: result });
   });
   if (beforeNavigate) await beforeNavigate(page, state);
-  await page.goto(url || process.env.CAGE_UI_URL || "http://127.0.0.1:5198");
-  if (waitForReady && !startupFailure && !state.status.vm_running && clientContext.mode !== "none") await page.getByRole("heading", { name: state.initialization.required ? state.initialization.started ? "安装并检查客机环境" : "为 Cage 准备独立环境" : /^(先启动 Cage 环境|Cage Agents)$/ }).waitFor();
+  await page.goto(url || process.env.ORVO_UI_URL || "http://127.0.0.1:5198");
+  if (waitForReady && !startupFailure && !state.status.vm_running && clientContext.mode !== "none") await page.getByRole("heading", { name: state.initialization.required ? state.initialization.started ? "安装并检查客机环境" : "为 Orvo 准备独立环境" : /^(先启动 Orvo 环境|Orvo)$/ }).waitFor();
   return { browser, context, page, state, errors };
 }
 

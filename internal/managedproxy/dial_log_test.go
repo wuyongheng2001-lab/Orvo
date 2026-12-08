@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 )
 
 func TestInterfaceDialRefusedMatchesWindowsCoreLines(t *testing.T) {
 	for _, line := range []string{
-		`time="2026-11-28T10:00:00Z" level=warning msg="[TCP] dial CAGE (match InUser/cage) 127.0.0.1:50000 --> deb.debian.org:443 error: 203.0.113.5:443 connect error: dial tcp 203.0.113.5:443: connectex: The requested address is not valid in its context."`,
+		`time="2026-11-28T10:00:00Z" level=warning msg="[TCP] dial ORVO (match InUser/orvo) 127.0.0.1:50000 --> deb.debian.org:443 error: 203.0.113.5:443 connect error: dial tcp 203.0.113.5:443: connectex: The requested address is not valid in its context."`,
 		"[ip] connect error: dial tcp [ip]: connectex: The requested address is not valid in its context.",
 		"dial tcp [ip]: connectex: 在其上下文中，该请求的地址无效。",
 	} {
@@ -34,7 +34,7 @@ func TestCoreLogStreamKeepsInterfaceDialRefusalRecognizable(t *testing.T) {
 	profile := t.TempDir()
 	store := diagnostics.New(profile)
 	stream := CoreLogStream(store, profile, "warn")
-	_, _ = stream.Write([]byte(`time="2026-11-28T10:00:00Z" level=warning msg="[TCP] dial CAGE (match InUser/cage) 127.0.0.1:50000 --> deb.debian.org:443 error: 203.0.113.5:443 connect error: dial tcp 203.0.113.5:443: connectex: The requested address is not valid in its context."` + "\n"))
+	_, _ = stream.Write([]byte(`time="2026-11-28T10:00:00Z" level=warning msg="[TCP] dial ORVO (match InUser/orvo) 127.0.0.1:50000 --> deb.debian.org:443 error: 203.0.113.5:443 connect error: dial tcp 203.0.113.5:443: connectex: The requested address is not valid in its context."` + "\n"))
 	_ = stream.Close()
 	events, err := store.EventsSince(time.Now().Add(-time.Minute), "proxy")
 	if err != nil {

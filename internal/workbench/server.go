@@ -9,16 +9,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/containerenv"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/exitpolicy"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestos"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostimage"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
-	"github.com/Lee-xeo/Claude-Cage/internal/usererror"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/exitpolicy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestos"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostimage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"io"
 	"io/fs"
@@ -41,7 +41,7 @@ import (
 //go:embed web/*
 var assets embed.FS
 
-const cookieName = "cage_session"
+const cookieName = "orvo_session"
 
 type controlFile struct {
 	Port       int                `json:"port"`
@@ -76,7 +76,7 @@ type Server struct {
 	remote                                           *remoteGateway
 	account                                          *localAccount
 	identity                                         ControllerIdentity
-	guestManifest                                    *cage.GuestManifest
+	guestManifest                                    *orvo.GuestManifest
 	guestUpdateRequired                              bool
 	guestUpdateError                                 string
 	storageRecoveryError                             string
@@ -135,6 +135,7 @@ type Server struct {
 	remoteApprovals                                  remoteApprovalHub
 	clientBridge                                     serverClientPluginBridge
 	// pluginSettingsMu serializes reading and writing plugin-settings.json.
+	agentDisplayMu   sync.Mutex
 	pluginSettingsMu sync.Mutex
 	defaultPlugins   defaultPlugins
 	// draftStoreOverride stands in for the guest extension-submissions folder in tests.
@@ -270,7 +271,7 @@ func serve(configPath string, clientOnly bool, fullConfigPath string) (returned 
 	defer s.uiApprovals.close()
 	defer s.remote.close()
 	if workload {
-		if err = cage.RecoverStorage(context.Background(), profile, nil); err != nil {
+		if err = orvo.RecoverStorage(context.Background(), profile, nil); err != nil {
 			s.failStorageRecovery(err)
 		}
 		s.instanceID, err = ensureRemoteInstance(profile)
@@ -392,6 +393,9 @@ func (s *Server) handler() http.Handler {
 	s.agentRoutes(mux)
 	s.agentNativeRoutes(mux)
 	mux.HandleFunc("GET /api/agents", s.listAgents)
+	mux.HandleFunc("POST /api/agents", s.listAgents)
+	mux.HandleFunc("GET /api/agents/{agent}/cli/status", s.agentCLI)
+	mux.HandleFunc("POST /api/agents/{agent}/cli/install", s.agentCLI)
 	s.mobileSurfaceRoutes(mux)
 	mux.HandleFunc("GET /api/agent-awake", s.agentAwakeSettings)
 	mux.HandleFunc("POST /api/agent-awake", s.agentAwakeSettings)
@@ -448,7 +452,7 @@ func (s *Server) handler() http.Handler {
 		}
 		scope, ok := s.consumeScopedTicket(v.Token)
 		if !ok {
-			http.Error(w, "访问凭证无效，请从 Cage 应用重新打开。", http.StatusUnauthorized)
+			http.Error(w, "访问凭证无效，请从 Orvo 应用重新打开。", http.StatusUnauthorized)
 			return
 		}
 		http.SetCookie(w, &http.Cookie{Name: s.cookieName(), Value: s.session, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 86400 * 30})
@@ -637,7 +641,7 @@ func (s *Server) handler() http.Handler {
 		if strings.HasPrefix(r.URL.Path, "/api/") && r.URL.Path != "/api/session" && r.URL.Path != "/api/launch" && r.URL.Path != "/api/handoff" {
 			c, e := r.Cookie(s.cookieName())
 			if e != nil || !equalSecret(c.Value, s.session) {
-				http.Error(w, "请从 Cage 应用重新打开工作台", 401)
+				http.Error(w, "请从 Orvo 应用重新打开工作台", 401)
 				return
 			}
 		}
@@ -678,7 +682,7 @@ func (s *Server) handler() http.Handler {
 				}
 			}
 			if s.clientOnly || s.desktopEntry {
-				http.Error(w, "请连接运行 Cage 环境的主机", http.StatusConflict)
+				http.Error(w, "请连接运行 Orvo 环境的主机", http.StatusConflict)
 				return
 			}
 		} else if s.routeRemote(w, r) {
@@ -686,7 +690,7 @@ func (s *Server) handler() http.Handler {
 		}
 		ctx, finish, err := s.beginActivity(r.Context())
 		if err != nil {
-			http.Error(w, "后台正在更新，请重新打开 Cage。", http.StatusServiceUnavailable)
+			http.Error(w, "后台正在更新，请重新打开 Orvo。", http.StatusServiceUnavailable)
 			return
 		}
 		defer finish()
@@ -699,7 +703,7 @@ func (s *Server) handler() http.Handler {
 			epoch, access := s.account.accessStateFor(trustedDesktop, phoneRoom != nil)
 			if access != accountAccessGranted {
 				if access == accountAccessDesktopOnly {
-					w.Header().Set("X-Cage-Recovery", "desktop-account-mobile-access")
+					w.Header().Set("X-Orvo-Recovery", "desktop-account-mobile-access")
 					http.Error(w, s.account.desktopOnlyMobileMessage(), http.StatusLocked)
 					return
 				}
@@ -707,7 +711,7 @@ func (s *Server) handler() http.Handler {
 					return
 				}
 				s.account.markMissingAccount(w)
-				http.Error(w, "Cage 已锁定，请先登录", http.StatusLocked)
+				http.Error(w, "Orvo 已锁定，请先登录", http.StatusLocked)
 				return
 			}
 			ctx, cancel := context.WithCancel(r.Context())
@@ -885,7 +889,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		"desktop_catalog_revision":   s.desktopCatalogRevision.Load(),
 		"projects":                   projects, "project_groups": groups, "ready": s.ready, "vm_running": running,
 		"workspace": s.workspaceLocked(), "environment_directory": s.environmentDir(),
-		"environment_identity_directory": cage.EnvironmentIdentityDir(s.profile),
+		"environment_identity_directory": orvo.EnvironmentIdentityDir(s.profile),
 		"local_vm_storage":               s.localVMStorage(), "project_error": projectError, "project_errors": s.projectErrors,
 		"storage_recovery": s.storageRecoveryStatusLocked(),
 		"storage_missing":  s.deletedStorageMissing,
@@ -968,7 +972,7 @@ func (s *Server) proposedWithOptions(w http.ResponseWriter, r *http.Request) (sa
 	return savedProfile{c, p}, input.SaveStaticDraft, true
 }
 
-var checkDNSFunc = cage.CheckDNS
+var checkDNSFunc = orvo.CheckDNS
 
 func (s *Server) checkDNS(w http.ResponseWriter, r *http.Request) {
 	v, ok := s.proposed(w, r)
@@ -1025,14 +1029,14 @@ func (s *Server) probe(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err != nil {
-		if observed != nil && observed.Mode == cage.GateOpen && loc.IP == "" && cage.ExitProbeTransient(err) {
+		if observed != nil && observed.Mode == orvo.GateOpen && loc.IP == "" && orvo.ExitProbeTransient(err) {
 			s.mu.Lock()
 			g := s.safety.Gate
 			active := s.networkOpenLocked(time.Now()) && g.RunID == observed.RunID && g.Epoch == observed.Epoch
 			s.mu.Unlock()
 			if active {
 				reason := "本次采样未取得出口地址"
-				if errors.Is(err, cage.ErrExitProbeBlocked) {
+				if errors.Is(err, orvo.ErrExitProbeBlocked) {
 					reason = "经所选代理可以访问连通性检查地址，但出口地址查询未得到应答"
 				}
 				err = usererror.New("验证代理出口", reason, transientExitProbeMessage, err)
@@ -1071,7 +1075,7 @@ func (s *Server) restore(w http.ResponseWriter, r *http.Request) {
 		requestError(w, errors.New("没有可恢复的配置"))
 		return
 	}
-	if v.Config.DNS, e = cage.LoadDNSOptionsFile(filepath.Join(s.profile, previousDNSFile)); e != nil {
+	if v.Config.DNS, e = orvo.LoadDNSOptionsFile(filepath.Join(s.profile, previousDNSFile)); e != nil {
 		requestError(w, errors.New("没有可恢复的配置"))
 		return
 	}
@@ -1088,8 +1092,8 @@ func (s *Server) restore(w http.ResponseWriter, r *http.Request) {
 }
 func (s *Server) start(w http.ResponseWriter, r *http.Request) {
 	if requestInitiator(r) == jobInitiatorAgent && s.desktopOnboardingActive() {
-		w.Header().Set("X-Cage-Recovery", agentInitializationRecovery)
-		http.Error(w, "桌面端正在进行首次引导，请先在 Cage 窗口完成引导；如需由 Agent 继续，请先调用 initialization.set 并传入 {\"action\":\"release\"}", http.StatusConflict)
+		w.Header().Set("X-Orvo-Recovery", agentInitializationRecovery)
+		http.Error(w, "桌面端正在进行首次引导，请先在 Orvo 窗口完成引导；如需由 Agent 继续，请先调用 initialization.set 并传入 {\"action\":\"release\"}", http.StatusConflict)
 		return
 	}
 	var request struct {
@@ -1106,7 +1110,7 @@ func (s *Server) start(w http.ResponseWriter, r *http.Request) {
 	rebuild := request.ResetDiskToken != ""
 	if rebuild {
 		if !s.hasTrustedView(r) || requestConnection(r) != "local" || !equalSecret(request.ResetDiskToken, hostCLIProof(s.token)) {
-			http.Error(w, "请从本机 Cage 终端命令确认重建虚拟磁盘", http.StatusForbidden)
+			http.Error(w, "请从本机 Orvo 终端命令确认重建虚拟磁盘", http.StatusForbidden)
 			return
 		}
 		if containerenv.Configured(s.profile) || request.SetAsideAbandoned || input.System != "" || input.GuestProfile != nil {
@@ -1178,7 +1182,7 @@ func (s *Server) start(w http.ResponseWriter, r *http.Request) {
 			stateDir := filepath.Join(s.profile, "state")
 			marker, err := os.Stat(filepath.Join(stateDir, ".agent-vm-base-version"))
 			if err != nil || !marker.Mode().IsRegular() || !limaInstanceReady(filepath.Join(stateDir, "lima", vmname.Template)) {
-				return errors.New("基础虚拟机尚未准备好，请先运行 cage setup")
+				return errors.New("基础虚拟机尚未准备好，请先运行 orvo setup")
 			}
 			if err := s.stopEnvironment(); err != nil {
 				return err
@@ -1196,11 +1200,11 @@ func (s *Server) start(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// startAfterSettingAside is only offered in the Cage window, where the user
+// startAfterSettingAside is only offered in the Orvo window, where the user
 // confirmed that the old environment is moved aside.
 func (s *Server) startAfterSettingAside(w http.ResponseWriter, r *http.Request, input guestInstallRequest) {
 	if !s.hasTrustedView(r) || requestInitiator(r) == jobInitiatorAgent || !s.localVMStorage() {
-		http.Error(w, "请在本机 Cage 窗口确认保留旧 Ubuntu 环境并新建 Debian", http.StatusForbidden)
+		http.Error(w, "请在本机 Orvo 窗口确认保留旧 Ubuntu 环境并新建 Debian", http.StatusForbidden)
 		return
 	}
 	if input.System != "" && input.System != guestos.Debian13 {
@@ -1235,14 +1239,14 @@ func (s *Server) requestStop(w http.ResponseWriter, r *http.Request, logout bool
 		return
 	}
 	initiator := requestInitiator(r)
-	for _, name := range []string{cage.InstanceName(s.profile, s.environmentDir()), "base-building"} {
-		if owner := cage.InstanceJobID(filepath.Join(s.profile, "state"), name); owner != "" {
-			_ = cage.RequestJobStop(s.profile, owner)
+	for _, name := range []string{orvo.InstanceName(s.profile, s.environmentDir()), "base-building"} {
+		if owner := orvo.InstanceJobID(filepath.Join(s.profile, "state"), name); owner != "" {
+			_ = orvo.RequestJobStop(s.profile, owner)
 		}
 	}
 	jobID := s.jobs.cancelRunningBy(initiator)
 	if jobID != "" {
-		_ = cage.RequestJobStop(s.profile, jobID)
+		_ = orvo.RequestJobStop(s.profile, jobID)
 	}
 	_ = s.pauseNetworkNow("正在停止环境")
 	kind := "stop"

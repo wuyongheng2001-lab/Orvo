@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { smokeCaptureDirectory } from "./smoke-captures.mjs";
 import { createWorkbench } from "./workbench-fixture.mjs";
 
-const base = process.env.CAGE_UI_URL || "http://127.0.0.1:5178";
-const engine = process.env.CAGE_TEST_BROWSER || "chromium";
+const base = process.env.ORVO_UI_URL || "http://127.0.0.1:5178";
+const engine = process.env.ORVO_TEST_BROWSER || "chromium";
 const output = await smokeCaptureDirectory("session-actions-" + engine);
 const desktop = await createWorkbench({url:base});
 const {page, state, browser, errors} = desktop;
@@ -29,7 +29,7 @@ const remove = target => {
 };
 try {
   state.status.ready = state.status.vm_running = true;
-  await page.evaluate(({workspace,title}) => localStorage.setItem("cage-tab-layout",JSON.stringify({[workspace]:{"terminal:fixture-shared":{title,pinned:false}}})),{workspace,title:sessions[0].title});
+  await page.evaluate(({workspace,title}) => localStorage.setItem("orvo-tab-layout",JSON.stringify({[workspace]:{"terminal:fixture-shared":{title,pinned:false}}})),{workspace,title:sessions[0].title});
   state.terminals = [{id:"fixture-shared", kind:"claude", workspace, title:sessions[0].title, cli_session_id:id, metadata_set:false, pinned:false}];
   await page.route("**/api/terminals/*/metadata", async route => route.fulfill({json:update(sessions[0],route.request().postDataJSON())}));
   await page.route("**/api/terminals/*", async route => {
@@ -43,7 +43,7 @@ try {
   await page.getByRole("tab",{name:/待处理的会话/}).first().hover();
   await page.getByRole("group",{name:"待处理的会话 的操作"}).waitFor();
   assert.equal(sessions[0].metadata_set,true,"desktop local label was not imported into host metadata");
-  const phoneContext = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:"CageMobile/1"});
+  const phoneContext = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:"OrvoMobile/1"});
   const phone = await phoneContext.newPage();
   const phoneErrors = [];
   phone.on("pageerror",error => phoneErrors.push(error.message));

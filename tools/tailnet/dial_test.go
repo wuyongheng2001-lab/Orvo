@@ -56,7 +56,7 @@ func TestDialLooksInTheAccountHomeWhenHOMEMoves(t *testing.T) {
 	t.Setenv("HOME", profile)
 	accountDir := filepath.Join(account.HomeDir, ".config", "tailnet")
 	if _, err := os.Stat(accountDir); os.IsNotExist(err) {
-		if former := filepath.Join(account.HomeDir, ".config", "cage-tailnet"); err == nil {
+		if former := filepath.Join(account.HomeDir, ".config", "orvo-tailnet"); err == nil {
 			if _, err := os.Stat(former); err == nil {
 				accountDir = former
 			}

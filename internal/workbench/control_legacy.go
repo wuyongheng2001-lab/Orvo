@@ -42,7 +42,7 @@ func identifyLegacyController(profile string, record controlFile) (legacyProcess
 		return legacyProcessIdentity{}, refused
 	}
 	executable, err := read("/bin/ps", "-p", pid, "-o", "comm=")
-	if err != nil || !filepath.IsAbs(executable) || filepath.Base(executable) != "cage" {
+	if err != nil || !filepath.IsAbs(executable) || filepath.Base(executable) != "orvo" {
 		return legacyProcessIdentity{}, refused
 	}
 	command, err := read("/bin/ps", "-ww", "-p", pid, "-o", "command=")

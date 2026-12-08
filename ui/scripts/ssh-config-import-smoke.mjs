@@ -8,12 +8,12 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const windows = process.platform === "win32";
-const executable = process.env.CAGE_CLIENT_BINARY;
-if (!executable) throw new Error("Set CAGE_CLIENT_BINARY to the newly built cage-client");
+const executable = process.env.ORVO_CLIENT_BINARY;
+if (!executable) throw new Error("Set ORVO_CLIENT_BINARY to the newly built orvo-client");
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.CAGE_PLAYWRIGHT_MODULE || "playwright");
-const profile = await mkdtemp(join(process.env.RUNNER_TEMP || tmpdir(), "cage-ssh-config-"));
-const artifacts = resolve(process.env.CAGE_REMOTE_QA_DIR || join(profile, "artifacts"));
+const { chromium } = require(process.env.ORVO_PLAYWRIGHT_MODULE || "playwright");
+const profile = await mkdtemp(join(process.env.RUNNER_TEMP || tmpdir(), "orvo-ssh-config-"));
+const artifacts = resolve(process.env.ORVO_REMOTE_QA_DIR || join(profile, "artifacts"));
 const userProfile = join(profile, "fixture-user");
 const config = join(userProfile, ".ssh", "config");
 await mkdir(join(userProfile, ".ssh"), { recursive: true });
@@ -24,7 +24,7 @@ const service = spawn(executable, ["serve"], {
   env: {
     ...process.env,
     ...(windows ? { USERPROFILE: userProfile, USERNAME: "fixture-user" } : { HOME: userProfile }),
-    CAGE_AGENTS_CONFIG: join(profile, "config.json"),
+    ORVO_CONFIG: join(profile, "config.json"),
   },
   stdio: "ignore",
   windowsHide: true,
@@ -44,7 +44,7 @@ try {
   });
   assert.equal(launched.status, 200);
   const entry = await launched.json();
-  browser = await chromium.launch({ headless: true, executablePath: process.env.CAGE_TEST_BROWSER_PATH });
+  browser = await chromium.launch({ headless: true, executablePath: process.env.ORVO_TEST_BROWSER_PATH });
   page = await browser.newPage({ viewport: { width: 1280, height: 850 } });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));

@@ -32,7 +32,7 @@ fi
 if [[ "$phase" == preflight ]]; then
     # Keep native Windows quoting and backslashes in compiler overrides, and
     # pass Windows paths to both the compiler and the loader.
-    "$MINGW_PREFIX/bin/python.exe" - "$(cygpath -m "$TMPDIR")" <<'CAGE_COMPILER_CHECK'
+    "$MINGW_PREFIX/bin/python.exe" - "$(cygpath -m "$TMPDIR")" <<'ORVO_COMPILER_CHECK'
 import os
 from pathlib import Path
 import subprocess
@@ -40,8 +40,8 @@ import sys
 
 directory = Path(sys.argv[1])
 for variable, suffix in (("CC", "c"), ("CXX", "cpp")):
-    source = directory / f"cage-compiler-check.{suffix}"
-    executable = directory / f"cage-compiler-check-{suffix}.exe"
+    source = directory / f"orvo-compiler-check.{suffix}"
+    executable = directory / f"orvo-compiler-check-{suffix}.exe"
     source.write_text("int main(void) { return 0; }\n", encoding="ascii")
     command = os.environ[variable]
     arguments = subprocess.list2cmdline([str(source), "-o", str(executable)])
@@ -54,7 +54,7 @@ for variable, suffix in (("CC", "c"), ("CXX", "cpp")):
         if result.returncode:
             status = result.returncode & 0xFFFFFFFF
             sys.exit(f"Preflight: {variable} {phase} exited with {result.returncode} (0x{status:08X}).")
-CAGE_COMPILER_CHECK
+ORVO_COMPILER_CHECK
     exit
 fi
 
@@ -82,11 +82,11 @@ if [[ "$phase" == configure ]]; then
     # Let configure resolve its source path relative to the build directory.
     # This avoids passing an already converted drive path to a second shell.
     ../source/configure --target-list=x86_64-softmmu --without-default-features \
-        --prefix=C:/CageQemu --bindir=. --datadir=share --with-suffix= \
+        --prefix=C:/OrvoQemu --bindir=. --datadir=share --with-suffix= \
         --extra-cflags=-D_WIN32_WINNT=0x0A00 \
         --enable-whpx --enable-tcg --enable-pixman --enable-slirp --enable-tools \
         --disable-docs --disable-guest-agent --disable-werror \
-        --disable-debug-info -Dcage_install_bundle=false || {
+        --disable-debug-info -Dorvo_install_bundle=false || {
         status=$?
         printf 'QEMU configuration failed. Check config.log and meson-logs/meson-log.txt under %s.\n' "$(cygpath -w "$build_dir")" >&2
         exit "$status"

@@ -212,7 +212,7 @@ export function TailscalePanel({ status, onOpenLogin, onOpenBrowser, onInstall, 
         <button className="tailscale-disclosure" aria-expanded={sshOpen} aria-controls="tailnet-inbound-ssh" onClick={() => setSSHOpen(!sshOpen)}><span><KeyRound size={16} />{tr(tailnetText.inboundSsh)}</span><ChevronDown size={16} /></button>
         {sshOpen && <div id="tailnet-inbound-ssh" className="tailscale-detail">
           <p className="field-help">{tr(tailnetText.inboundSshDetails)}</p>
-          {address && <div className="tailscale-command"><code>{`ssh ${state.user}@${address}`}</code><button className="icon-button" aria-label={tr(tailnetText.copyCageCommand)} onClick={() => copy(`ssh ${state.user}@${address}`)}><Copy size={15} /></button></div>}
+          {address && <div className="tailscale-command"><code>{`ssh ${state.user}@${address}`}</code><button className="icon-button" aria-label={tr(tailnetText.copyOrvoCommand)} onClick={() => copy(`ssh ${state.user}@${address}`)}><Copy size={15} /></button></div>}
           <label className="field-label" htmlFor="tailscale-key">{tr(tailnetText.publicKey)}</label>
           <textarea id="tailscale-key" rows={3} placeholder="ssh-ed25519 AAAA…" value={key} onChange={e => setKey(e.target.value)} maxLength={8192} spellCheck={false} />
           <button className="quiet-button" disabled={busy || !key.trim()} onClick={() => act("add-key", { key: key.trim() })}>{tr(tailnetText.addPublicKey)}</button>

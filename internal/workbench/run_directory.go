@@ -8,15 +8,15 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
 )
 
 // RunDirectoryConfirm asks the person at the terminal whether to share
 // folder. A nil RunDirectoryConfirm means nobody can be asked.
 type RunDirectoryConfirm func(folder string) (bool, error)
 
-// runShareClient is the workbench API that `cage run` uses: the same
+// runShareClient is the workbench API that `orvo run` uses: the same
 // handlers, validation and saved grants as the project dialog.
 type runShareClient interface {
 	projects(ctx context.Context) (runProjects, error)
@@ -31,7 +31,7 @@ type runProjects struct {
 }
 
 // RunDirectoryError says why the caller's directory cannot be used. Error is
-// the full explanation for a run that must stay there (cage run --here);
+// the full explanation for a run that must stay there (orvo run --here);
 // Reason is a one-line summary for a run that falls back to the environment
 // directory instead.
 type RunDirectoryError struct {
@@ -53,7 +53,7 @@ func firstLine(err error) string {
 }
 
 // RunDirectory maps the caller's host directory to the directory in the
-// environment where `cage run` runs, connecting the share it lies in. A
+// environment where `orvo run` runs, connecting the share it lies in. A
 // directory outside every shared project is shared only after confirm says
 // yes, through the same request as the project dialog. Every other outcome
 // is a *RunDirectoryError. The environment's own directory needs no share.
@@ -69,23 +69,23 @@ func runDirectory(ctx context.Context, profile, hostDir string, client runShareC
 	if err != nil {
 		return "", runDirectoryError("无法读取当前目录", false, "无法读取当前目录：%v", err)
 	}
-	if env, err := paths.Resolve(cage.EnvironmentDir(profile)); err == nil && cage.StorageContains(env, dir) {
+	if env, err := paths.Resolve(orvo.EnvironmentDir(profile)); err == nil && orvo.StorageContains(env, dir) {
 		return guestPath(dir), nil
 	}
 	state, err := client.projects(ctx)
 	if err != nil {
-		return "", runDirectoryError("无法确认当前目录是否已共享（Cage 未打开或控制服务不可用："+firstLine(err)+"）", false,
-			"无法确认当前目录是否已共享：%v\n请先打开 Cage 并等待环境就绪，或用 --workdir 指定环境中的目录。", err)
+		return "", runDirectoryError("无法确认当前目录是否已共享（Orvo 未打开或控制服务不可用："+firstLine(err)+"）", false,
+			"无法确认当前目录是否已共享：%v\n请先打开 Orvo 并等待环境就绪，或用 --workdir 指定环境中的目录。", err)
 	}
 	if !state.Ready {
-		return "", runDirectoryError("Cage 环境尚未就绪，无法确认当前目录是否已共享", false, "Cage 环境尚未就绪，命令没有运行。请在 Cage 中完成启动后重试。")
+		return "", runDirectoryError("Orvo 环境尚未就绪，无法确认当前目录是否已共享", false, "Orvo 环境尚未就绪，命令没有运行。请在 Orvo 中完成启动后重试。")
 	}
 	root, workspace := sharedRoot(state, dir)
 	if root == "" {
 		// Not shared: ask, or say how to share.
-		instructions := "在 Cage 的“项目”中添加该文件夹，或在终端中运行 cage run --here 并确认共享；也可以用 --workdir 指定环境中的目录。"
+		instructions := "在 Orvo 的“项目”中添加该文件夹，或在终端中运行 orvo run --here 并确认共享；也可以用 --workdir 指定环境中的目录。"
 		if confirm == nil {
-			return "", runDirectoryError("当前目录未共享给 Cage", true, "当前目录尚未共享给 Cage，命令没有运行：%s\n%s", dir, instructions)
+			return "", runDirectoryError("当前目录未共享给 Orvo", true, "当前目录尚未共享给 Orvo，命令没有运行：%s\n%s", dir, instructions)
 		}
 		yes, err := confirm(dir)
 		if err != nil {
@@ -110,7 +110,7 @@ func runDirectory(ctx context.Context, profile, hostDir string, client runShareC
 // environment only and never contain a host directory.
 func sharedRoot(state runProjects, dir string) (root, workspace string) {
 	consider := func(folder, owner string) {
-		if folder == "" || isClientMountPath(folder) || !filepath.IsAbs(folder) || !cage.StorageContains(folder, dir) {
+		if folder == "" || isClientMountPath(folder) || !filepath.IsAbs(folder) || !orvo.StorageContains(folder, dir) {
 			return
 		}
 		if root == "" || len(folder) > len(root) {

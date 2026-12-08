@@ -71,7 +71,7 @@ int main(void) {
     assert(media_plugins_excluded_name("libgstlibav.so"));
     assert(!media_plugins_excluded_name("libgstcoreelements.so"));
 
-    char root_tpl[] = "/tmp/cage-media-plugins-test-XXXXXX";
+    char root_tpl[] = "/tmp/orvo-media-plugins-test-XXXXXX";
     char *root = mkdtemp(root_tpl);
     assert(root != NULL);
 

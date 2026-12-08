@@ -54,7 +54,7 @@ func (r *progressReader) Read(p []byte) (int, error) {
 		if r.activity == "校验系统材料" {
 			operation = "verify"
 		}
-		fmt.Fprintf(r.out, "CAGE_GUEST_BYTES %s %s %d %d\n", r.system, operation, r.received, r.total)
+		fmt.Fprintf(r.out, "ORVO_GUEST_BYTES %s %s %d %d\n", r.system, operation, r.received, r.total)
 		if r.total > 0 {
 			fmt.Fprintf(r.out, "%s %.1f / %.1f MiB（%.0f%%）\n", r.activity, float64(r.received)/(1<<20), float64(r.total)/(1<<20), 100*float64(r.received)/float64(r.total))
 		} else {
@@ -109,7 +109,7 @@ func Prepare(ctx context.Context, cache string, plan Plan, output io.Writer, tra
 		return Plan{}, err
 	}
 	if abandonedSystem(plan.Host.System) {
-		return Plan{}, errors.New("Cage 已不再支持安装此系统的客机，原有安装材料未被改动")
+		return Plan{}, errors.New("Orvo 已不再支持安装此系统的客机，原有安装材料未被改动")
 	}
 	if output == nil {
 		output = io.Discard

@@ -7,12 +7,12 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
-	"github.com/Lee-xeo/Claude-Cage/internal/state"
-	"github.com/Lee-xeo/Claude-Cage/internal/ui"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/state"
+	"github.com/wuyongheng2001-lab/Orvo/internal/ui"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 )
 
 // app is what the commands work with.
@@ -23,7 +23,7 @@ type app struct {
 	state          state.Dir
 	privateStorage []string
 	names          vmname.Limit
-	cageProfile    string
+	orvoProfile    string
 
 	migrateOnce sync.Once
 	migrate     func() // moves 0.2's VMs, when set
@@ -181,11 +181,11 @@ func newApp(io IO) (*app, error) {
 	// name): cut in their folder part, not refused.
 	e.names = vmname.Limit(vm.MaxName(LimaHome(st)))
 	e.migrate = func() { e.migrateOld(context.Background(), oldLimaHome(), LimaHome(st)) }
-	// Cage owns a separate profile; it never imports another tool's VMs.
-	if config := os.Getenv(cage.ConfigEnv); config != "" {
+	// Orvo owns a separate profile; it never imports another tool's VMs.
+	if config := os.Getenv(orvo.ConfigEnv); config != "" {
 		e.migrate = nil
-		e.cageProfile = filepath.Dir(config)
-		e.privateStorage, err = cage.StoragePrivatePaths(filepath.Dir(config))
+		e.orvoProfile = filepath.Dir(config)
+		e.privateStorage, err = orvo.StoragePrivatePaths(filepath.Dir(config))
 		if err != nil {
 			return nil, err
 		}
@@ -203,8 +203,8 @@ func newApp(io IO) (*app, error) {
 }
 
 func (e *app) instanceName(dir string) string {
-	if e.cageProfile != "" {
-		return cage.InstanceName(e.cageProfile, dir)
+	if e.orvoProfile != "" {
+		return orvo.InstanceName(e.orvoProfile, dir)
 	}
 	return e.names.Name(dir)
 }

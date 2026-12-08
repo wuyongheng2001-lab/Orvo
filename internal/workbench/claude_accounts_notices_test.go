@@ -58,7 +58,7 @@ func TestClaudeAccountNoticesInPanelView(t *testing.T) {
 	// no notices, never a failed account list.
 	s.claudeAccounts.noticesAt = s.claudeAccounts.noticesAt.Add(-claudeNoticesFresh)
 	s.claudeAccounts.noticeProbe = func(context.Context, []string) (map[string][]claudeAccountNotice, error) {
-		return nil, errors.New("usage: cage-claude-account")
+		return nil, errors.New("usage: orvo-claude-account")
 	}
 	v, _, err = s.claudePanelView(context.Background())
 	if err != nil || len(v.Accounts) != 2 || v.Accounts[0].Notices != nil {

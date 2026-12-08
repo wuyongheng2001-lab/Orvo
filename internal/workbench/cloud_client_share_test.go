@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/remotehost"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotehost"
 	"github.com/pkg/sftp"
 )
 
@@ -42,7 +42,7 @@ func TestNativeCloudShareGrantAndRevocation(t *testing.T) {
 		}
 		switch r.Method {
 		case http.MethodPost:
-			if r.Header.Get("Upgrade") != "cage-sftp-v1" || r.ContentLength != 0 {
+			if r.Header.Get("Upgrade") != "orvo-sftp-v1" || r.ContentLength != 0 {
 				t.Error("unexpected SFTP handshake")
 				return
 			}
@@ -51,7 +51,7 @@ func TestNativeCloudShareGrantAndRevocation(t *testing.T) {
 				t.Error(err)
 				return
 			}
-			fmt.Fprint(rw, "HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: cage-sftp-v1\r\n\r\n")
+			fmt.Fprint(rw, "HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: orvo-sftp-v1\r\n\r\n")
 			rw.Flush()
 			peers <- conn
 		case http.MethodGet:

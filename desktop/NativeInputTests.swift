@@ -27,7 +27,7 @@ enum NativeInputTests {
                               styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         let web = RecordingWebView(frame: window.contentView!.bounds)
         window.contentView!.addSubview(web)
-        let input = CageNativeInput(frame: .zero)
+        let input = OrvoNativeInput(frame: .zero)
         input.configure(web: web)
         window.contentView!.addSubview(input)
         let owner = UUID().uuidString

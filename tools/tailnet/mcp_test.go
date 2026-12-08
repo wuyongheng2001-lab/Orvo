@@ -63,7 +63,7 @@ func TestNodeServesItsActionsAsToolsForItsPage(t *testing.T) {
 			t.Fatalf("tool %v must be for the page alone and described", tool)
 		}
 		// What a tool says of itself may be shown to a model one day.
-		for _, word := range []string{"cage", "guest", "virtual", " vm"} {
+		for _, word := range []string{"orvo", "guest", "virtual", " vm"} {
 			if strings.Contains(strings.ToLower(tool["name"].(string)+" "+tool["description"].(string)), word) {
 				t.Fatalf("tool %v says where it runs", tool["name"])
 			}

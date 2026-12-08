@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Orvo
+Comment=Isolated coding workspace
+Comment[zh_CN]=隔离编码工作区
+Exec=/usr/bin/orvo-desktop
+Icon=io.github.wuyongheng2001-lab.Orvo
+Terminal=false
+Categories=Development;
+StartupNotify=true
+StartupWMClass=orvo-desktop

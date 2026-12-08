@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 )
 
 var (
@@ -47,7 +47,7 @@ func preflightSocketPath(profile string) (sockPath, cleanupDir string, err error
 		}
 		return filepath.Join(dir, "p"+Token()[:4]+".sock"), "", nil
 	}
-	dir, err := os.MkdirTemp("/tmp", fmt.Sprintf("cage-pf-%d-", os.Getuid()))
+	dir, err := os.MkdirTemp("/tmp", fmt.Sprintf("orvo-pf-%d-", os.Getuid()))
 	if err != nil {
 		return "", "", err
 	}

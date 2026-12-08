@@ -9,3 +9,12 @@
   font-weight: 500;
 }
 .agent-navigation > .sidebar-link { width: 100%; margin: 0; }
+.agent-navigation-heading > .icon-button { margin-left: auto; }
+.agent-navigation-empty, .agent-navigation-error { margin: 4px 16px; color: var(--muted); font-size: 12px; }
+.agent-navigation-error .text-button { display: block; margin-top: 4px; }
+.agent-display-settings { padding: 0 24px 24px; }
+.agent-display-settings > p { color: var(--muted); line-height: 1.6; }
+.agent-display-actions { display: flex; gap: 20px; margin: 12px 0; }
+.agent-display-list { display: grid; gap: 4px; }
+.agent-display-list > label { display: flex; align-items: center; gap: 12px; padding: 10px 0; cursor: pointer; }
+.agent-display-list input { width: 17px; height: 17px; accent-color: var(--accent); }

@@ -1,5 +1,5 @@
 // Run only with disposable builds. Every service uses a newly created profile.
-// Usage: node scripts/control-upgrade-smoke.mjs <legacy-cage> <current-cage> <different-build-cage>
+// Usage: node scripts/control-upgrade-smoke.mjs <legacy-orvo> <current-orvo> <different-build-orvo>
 import assert from "node:assert/strict";
 import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -9,9 +9,9 @@ import path from "node:path";
 
 const runFile = promisify(execFile);
 const [legacy, current, next] = process.argv.slice(2).map((file) => path.resolve(file));
-assert(legacy && current && next, "Pass three cage executables");
-const profile = await mkdtemp(path.join(tmpdir(), "cage-control-upgrade-"));
-const env = { ...process.env, CAGE_AGENTS_CONFIG: path.join(profile, "config.json") };
+assert(legacy && current && next, "Pass three orvo executables");
+const profile = await mkdtemp(path.join(tmpdir(), "orvo-control-upgrade-"));
+const env = { ...process.env, ORVO_CONFIG: path.join(profile, "config.json") };
 const call = async (binary, ...args) => {
   const { stdout } = await runFile(binary, [...args, "--json"], { env, timeout: 150_000, maxBuffer: 512 * 1024 });
   return JSON.parse(stdout);

@@ -9,12 +9,12 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestos"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestprofile"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostimage"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestos"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestprofile"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostimage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostproxy"
 	"github.com/google/uuid"
 )
 
@@ -54,8 +54,8 @@ func (s *Server) guestInstallView() (guestInstallView, error) {
 	if err != nil {
 		return v, err
 	}
-	loc, err := cage.GetStorageLocation(s.profile)
-	if errors.Is(err, cage.ErrStorageMissing) {
+	loc, err := orvo.GetStorageLocation(s.profile)
+	if errors.Is(err, orvo.ErrStorageMissing) {
 		// The saved environment folder is gone. Report a new environment so
 		// the folder picker stays available instead of failing the whole read.
 		v.Fresh = true
@@ -92,7 +92,7 @@ func (s *Server) guestInstallView() (guestInstallView, error) {
 
 func (s *Server) guestInstallation(w http.ResponseWriter, r *http.Request) {
 	if !s.hasTrustedView(r) || !s.localVMStorage() {
-		http.Error(w, "请在本机 Cage 窗口选择客户机系统", http.StatusForbidden)
+		http.Error(w, "请在本机 Orvo 窗口选择客户机系统", http.StatusForbidden)
 		return
 	}
 	v, err := s.guestInstallView()
@@ -164,7 +164,7 @@ func (s *Server) beginGuestInstall(w http.ResponseWriter, r *http.Request, in gu
 		if err := cfg.RequireManagedProxy(s.profile); err != nil {
 			return err
 		}
-		lease, loc, err := cage.AcquireStorageUse(s.profile)
+		lease, loc, err := orvo.AcquireStorageUse(s.profile)
 		if err != nil {
 			return err
 		}

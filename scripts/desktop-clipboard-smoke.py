@@ -39,7 +39,7 @@ def expect(predicate):
 
 try:
     subprocess.run(['systemd-run', '--quiet', '--collect', '--unit=' + unit,
-                    '--property=User=cage', '--property=PrivateTmp=yes',
+                    '--property=User=orvo', '--property=PrivateTmp=yes',
                     '--property=RuntimeDirectory=' + unit,
                     'Xvfb', ':197', '-screen', '0', '640x480x24', '-nolisten', 'tcp', '-ac'], check=True)
     for _ in range(30):
@@ -49,7 +49,7 @@ try:
     (root / 'display').write_text('197\n')
     (root / 'Xauthority').touch()
     pid = subprocess.check_output(['systemctl', 'show', unit, '--property=MainPID', '--value'], text=True).strip()
-    prefix = ['nsenter', '--target', pid, '--mount', '--net', 'runuser', '-u', 'cage', '--',
+    prefix = ['nsenter', '--target', pid, '--mount', '--net', 'runuser', '-u', 'orvo', '--',
               'env', 'DISPLAY=:197', 'XAUTHORITY=' + str(root / 'Xauthority'), 'python3', '-c']
     time.sleep(.3)
     helper = sys.argv[1]

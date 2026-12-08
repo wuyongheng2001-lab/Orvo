@@ -16,7 +16,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 )
 
 var uuidPattern = regexp.MustCompile(`^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`)
@@ -91,7 +91,7 @@ func normalizeProfile(p HostProfile) (HostProfile, error) {
 		p.Port = 22
 	}
 	if p.Executable == "" {
-		p.Executable = "cage"
+		p.Executable = "orvo"
 	}
 	if p.ID != "" && !uuidPattern.MatchString(p.ID) {
 		return p, failure("invalid_profile", "主机标识无效")
@@ -132,8 +132,8 @@ func normalizeProfile(p HostProfile) (HostProfile, error) {
 				value[1] == ':' && (value[2] == '\\' || value[2] == '/') && !strings.Contains(value[2:], ":")
 		}
 	}
-	if (p.Executable != "cage" && !absolute(p.Executable)) || hasControl(p.Executable) || len(p.Executable) > 4096 {
-		return p, failure("invalid_profile", "云端 Cage 程序需要使用绝对路径或 cage")
+	if (p.Executable != "orvo" && !absolute(p.Executable)) || hasControl(p.Executable) || len(p.Executable) > 4096 {
+		return p, failure("invalid_profile", "云端 Orvo 程序需要使用绝对路径或 orvo")
 	}
 	if (p.ConfigPath != "" && !absolute(p.ConfigPath)) || hasControl(p.ConfigPath) || len(p.ConfigPath) > 4096 {
 		return p, failure("invalid_profile", "云端配置文件需要使用绝对路径")

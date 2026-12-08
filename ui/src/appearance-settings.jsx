@@ -341,7 +341,7 @@ function ThemeCard({ variant, value, active, onChange, codeFonts }) {
             }}
             aria-label={tr("{0}终端预览", label)}
           >
-            <span style={{ color: terminal.green }}>~/cage</span> ${" "}
+            <span style={{ color: terminal.green }}>~/orvo</span> ${" "}
             <span style={{ color: terminal.blue }}>echo</span> hello
             <i style={{ background: terminal.cursor }} />
           </div>
@@ -514,7 +514,7 @@ function ThemeLibrary({ appearance, update, saving, onError }) {
         title
           .replace(/[<>:"/\\|?*\x00-\x1f]/g, "_")
           .replace(/[. ]+$/, "")
-          .slice(0, 80) + ".cage-theme.json";
+          .slice(0, 80) + ".orvo-theme.json";
       if (nativeAvailable()) {
         if (await native("exportTheme", { text, filename }))
           setNotice("主题已导出");

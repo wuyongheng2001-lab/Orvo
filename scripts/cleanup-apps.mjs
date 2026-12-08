@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Remove Cage bundles only after the caller has verified the replacement.
+// Remove Orvo bundles only after the caller has verified the replacement.
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { lstat, readdir, realpath, rm } from "node:fs/promises";
 import path from "node:path";
 import { isMainModule } from "./is-main-module.mjs";
 
-const bundleID = "io.github.lee-xeo.cage-agents";
-function isCage(bundle) {
+const bundleID = "io.github.wuyongheng2001-lab.orvo";
+function isOrvo(bundle) {
   try {
     return (
       execFileSync(
@@ -25,7 +25,7 @@ function isCage(bundle) {
   }
 }
 function inUse(bundle) {
-  const files = ["Contents/MacOS/Cage", "Contents/Resources/cage"]
+  const files = ["Contents/MacOS/Orvo", "Contents/Resources/orvo"]
     .map((file) => path.join(bundle, file))
     .filter((file) => existsSync(file));
   if (!files.length) return false;
@@ -48,17 +48,17 @@ function intact(bundle) {
 
 export async function cleanupApps({ keep, roots, onInUse = () => {}, onModified = () => {}, onUnreadable = () => {} }) {
   if (!keep.length)
-    throw new Error("At least one verified Cage.app must be kept.");
+    throw new Error("At least one verified Orvo.app must be kept.");
   const retained = new Set();
   for (const bundle of keep) {
-    if (!isCage(bundle) || !intact(bundle)) throw new Error(`Invalid replacement App: ${bundle}`);
+    if (!isOrvo(bundle) || !intact(bundle)) throw new Error(`Invalid replacement App: ${bundle}`);
     retained.add(await realpath(bundle));
   }
   const removed = [];
   const visited = new Set();
   async function visit(directory) {
     // This directory can hold another build's candidate or a recoverable backup.
-    if (path.basename(directory).startsWith(".Cage-publish.")) return;
+    if (path.basename(directory).startsWith(".Orvo-publish.")) return;
     let stat;
     try {
       stat = await lstat(directory);
@@ -71,7 +71,7 @@ export async function cleanupApps({ keep, roots, onInUse = () => {}, onModified 
     if (retained.has(canonical) || visited.has(canonical)) return;
     visited.add(canonical);
     if (directory.endsWith(".app")) {
-      if (isCage(directory)) {
+      if (isOrvo(directory)) {
         if (!intact(directory)) {
           onModified(directory);
           return;
@@ -116,7 +116,7 @@ if (isMainModule(import.meta.url)) {
   if (!roots.length) throw new Error("At least one cleanup root is required.");
   for (const bundle of await cleanupApps({
     keep, roots,
-    onInUse: (bundle) => console.error(`Old Cage App is still running; quit it and rerun cleanup: ${bundle}`),
+    onInUse: (bundle) => console.error(`Old Orvo App is still running; quit it and rerun cleanup: ${bundle}`),
     onModified: (bundle) => console.error(`旧应用包含修改内容或无法验证完整性，文件已保留：${bundle}`),
     onUnreadable: (directory) => console.error(`Skipped unreadable directory: ${directory}`),
   }))

@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
-namespace Cage.Windows;
+namespace Orvo.Windows;
 
 internal enum TrayIconKind
 {

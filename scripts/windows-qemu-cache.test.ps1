@@ -10,10 +10,10 @@ function New-QemuCacheFixture {
         @{ name = $name; sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash }
     }
     @{ fingerprint = $Fingerprint; files = @($files) } | ConvertTo-Json -Depth 4 |
-        Set-Content -LiteralPath (Join-Path $Directory 'cage-build.json')
+        Set-Content -LiteralPath (Join-Path $Directory 'orvo-build.json')
 }
 
-$root = Join-Path (Get-WindowsWorkbenchTestBase) ('cage-qemu-cache-test-' + [guid]::NewGuid().ToString('N'))
+$root = Join-Path (Get-WindowsWorkbenchTestBase) ('orvo-qemu-cache-test-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($root)
 try {
     $first = 'a' * 64
@@ -37,7 +37,7 @@ try {
         }
 
         # Simulate interruption after copying the new manifest over the old files.
-        Copy-Item -LiteralPath (Join-Path $candidate 'cage-build.json') -Destination $cached -Force
+        Copy-Item -LiteralPath (Join-Path $candidate 'orvo-build.json') -Destination $cached -Force
         if (Test-WindowsQemuBuildManifest $cached $second) { throw 'A mixed cache passed manifest validation.' }
         Publish-WindowsQemuRuntime -StagedDirectory $candidate -Directory $cached -ManagedCache
         if (-not (Test-WindowsQemuBuildManifest $cached $second) -or (Test-Path -LiteralPath $candidate)) {
@@ -88,10 +88,10 @@ try {
         throw 'An unrelated compiler error should not be attributed to a system DLL.'
     }
     $environmentChecked = ''
-    if ($IsWindows -and $env:CAGE_MSYS2_ROOT) {
+    if ($IsWindows -and $env:ORVO_MSYS2_ROOT) {
         # Issue #1370: the native compiler check must receive caller CC and CXX
         # exactly as set, whether or not MSYS2's path heuristic would rewrite them.
-        $msys = [IO.Path]::GetFullPath($env:CAGE_MSYS2_ROOT)
+        $msys = [IO.Path]::GetFullPath($env:ORVO_MSYS2_ROOT)
         $uclib = Join-Path $msys 'ucrt64/bin'
         $bin = ($uclib -replace '\\', '/') + '/'
         $stage = Join-Path $root 'preflight'
@@ -101,7 +101,7 @@ try {
 import json, os, subprocess, sys
 from pathlib import Path
 variable, *arguments = sys.argv[1:]
-seen = {name: os.environ.get(name) for name in (variable, "CAGE_TEST_KEEP", "CCACHE_DIR")}
+seen = {name: os.environ.get(name) for name in (variable, "ORVO_TEST_KEEP", "CCACHE_DIR")}
 Path(sys.argv[0]).with_name(f"{variable}.json").write_text(json.dumps(seen), encoding="utf-8")
 compiler = Path(sys.executable).with_name("g++.exe" if variable == "CXX" else "gcc.exe")
 sys.exit(subprocess.call([str(compiler), *arguments]))
@@ -114,15 +114,15 @@ sys.exit(subprocess.call([str(compiler), *arguments]))
             CXX = "$($bin.Substring(2))python.exe `"$($recorder -replace '\\', '/')`" CXX -B$bin"
         }
         $saved = @{}
-        foreach ($name in @('CC', 'CXX', 'CCACHE_DIR', 'CAGE_TEST_KEEP', 'MSYS2_ENV_CONV_EXCL', 'MSYSTEM', 'PATH')) {
+        foreach ($name in @('CC', 'CXX', 'CCACHE_DIR', 'ORVO_TEST_KEEP', 'MSYS2_ENV_CONV_EXCL', 'MSYSTEM', 'PATH')) {
             $saved[$name] = [Environment]::GetEnvironmentVariable($name)
         }
         Push-Location -LiteralPath $msys
         try {
             $env:CC = $expected.CC
             $env:CXX = $expected.CXX
-            $env:CCACHE_DIR = $env:CAGE_TEST_KEEP = '/usr'
-            $env:MSYS2_ENV_CONV_EXCL = 'CAGE_TEST_KEEP='
+            $env:CCACHE_DIR = $env:ORVO_TEST_KEEP = '/usr'
+            $env:MSYS2_ENV_CONV_EXCL = 'ORVO_TEST_KEEP='
             $env:MSYSTEM = 'UCRT64'
             $env:PATH = "$uclib;$(Join-Path $msys 'usr/bin');$($saved.PATH)"
             $preflight = & {
@@ -153,11 +153,11 @@ sys.exit(subprocess.call([str(compiler), *arguments]))
             $seen = Get-Content -LiteralPath (Join-Path $stage "$variable.json") -Raw | ConvertFrom-Json
             if ($seen.$variable -cne $expected[$variable]) { throw "The native compiler check received a rewritten $variable`: $($seen.$variable)" }
         }
-        if ($seen.CAGE_TEST_KEEP -cne '/usr') { throw "The caller's MSYS2_ENV_CONV_EXCL entries were dropped." }
+        if ($seen.ORVO_TEST_KEEP -cne '/usr') { throw "The caller's MSYS2_ENV_CONV_EXCL entries were dropped." }
         if ($seen.CCACHE_DIR -ceq '/usr') { throw 'Only CC and CXX may skip MSYS2 path conversion, but CCACHE_DIR did too.' }
         $environmentChecked = ' and environment'
     } else {
-        Write-Warning 'Skipping the MSYS2 compiler environment check: run on Windows with CAGE_MSYS2_ROOT set.'
+        Write-Warning 'Skipping the MSYS2 compiler environment check: run on Windows with ORVO_MSYS2_ROOT set.'
     }
     # Issue #1525: the selected Node must copy licenses under a non-ASCII path before QEMU.
     $crash = Get-NodeCopyPreflightError 'C:\node\node.exe' 'v24.14.0' (-1073740791) 'D:\源码\licenses'
@@ -206,17 +206,17 @@ sys.exit(subprocess.call([str(compiler), *arguments]))
     if ((Resolve-GitHubMirrorUrl $gitHubUrl 'https://mirror.example.com/') -cne $mirrored -or
         (Resolve-GitHubMirrorUrl $gitHubUrl ' ') -cne $gitHubUrl -or
         (Resolve-GitHubMirrorUrl $dependency.url 'https://mirror.example.com') -cne $dependency.url) {
-        throw 'CAGE_GITHUB_MIRROR must prefix only GitHub HTTPS URLs.'
+        throw 'ORVO_GITHUB_MIRROR must prefix only GitHub HTTPS URLs.'
     }
     foreach ($mirror in @('http://insecure.example.com', 'https://user:pass@mirror.example.com', 'https://mirror.example.com/?q=1', 'https://mirror.example.com/#frag', 'mirror.example.com')) {
         $rejected = $false
         try { $null = Resolve-GitHubMirrorUrl $gitHubUrl $mirror }
-        catch { $rejected = $_.Exception.Message -like 'CAGE_GITHUB_MIRROR must be an HTTPS URL*' }
-        if (-not $rejected) { throw "An unsafe CAGE_GITHUB_MIRROR was accepted: $mirror" }
+        catch { $rejected = $_.Exception.Message -like 'ORVO_GITHUB_MIRROR must be an HTTPS URL*' }
+        if (-not $rejected) { throw "An unsafe ORVO_GITHUB_MIRROR was accepted: $mirror" }
     }
 
-    $previousMirror = $env:CAGE_GITHUB_MIRROR
-    $env:CAGE_GITHUB_MIRROR = 'https://mirror.example.com/'
+    $previousMirror = $env:ORVO_GITHUB_MIRROR
+    $env:ORVO_GITHUB_MIRROR = 'https://mirror.example.com/'
     try {
         $script:requestedUris = @()
         $sourceTar = [Text.Encoding]::UTF8.GetBytes('pinned qemu source tar')
@@ -238,16 +238,16 @@ sys.exit(subprocess.call([str(compiler), *arguments]))
         }
         $sourceArchive = Get-VerifiedGitArchive $source (Join-Path $root 'source-mirror')
         if (($script:requestedUris -join ' ') -cne $mirrored -or -not [Linq.Enumerable]::SequenceEqual([byte[]][IO.File]::ReadAllBytes($sourceArchive), [byte[]]$sourceTar)) {
-            throw 'The QEMU release source archive did not download through CAGE_GITHUB_MIRROR.'
+            throw 'The QEMU release source archive did not download through ORVO_GITHUB_MIRROR.'
         }
         $script:requestedUris = @()
         $gitHubDependency = $dependency.Clone()
         $gitHubDependency.url = 'https://github.com/example/keymaps/releases/download/v1/keymaps.tar.gz'
         $null = Get-VerifiedDependency $gitHubDependency (Join-Path $root 'downloads-mirror')
         if (($script:requestedUris -join ' ') -cne ('https://mirror.example.com/' + $gitHubDependency.url)) {
-            throw 'The Invoke-WebRequest dependency download did not use CAGE_GITHUB_MIRROR.'
+            throw 'The Invoke-WebRequest dependency download did not use ORVO_GITHUB_MIRROR.'
         }
-    } finally { $env:CAGE_GITHUB_MIRROR = $previousMirror }
+    } finally { $env:ORVO_GITHUB_MIRROR = $previousMirror }
     if ($IsWindows) {
         # Verify Windows fallback to Invoke-WebRequest when the shared curl fetcher fails (e.g. Schannel revocation offline).
         $fallbackDir = Join-Path $root 'downloads-fallback'

@@ -11,8 +11,8 @@ import (
 
 	"al.essio.dev/pkg/shellescape"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 )
 
 type guestThemeState struct {
@@ -106,8 +106,8 @@ func (s *Server) applyGuestTheme(ctx context.Context, variant string) error {
 	}
 	if s.shouldSyncGuestFiles() {
 		script := "if command -v python3 >/dev/null 2>&1; then /usr/bin/python3 -I - " +
-			shellescape.Quote(variant) + " <<'CAGE_THEME_PY'\n" +
-			cage.GuestThemeScript + "\nCAGE_THEME_PY\nfi"
+			shellescape.Quote(variant) + " <<'ORVO_THEME_PY'\n" +
+			orvo.GuestThemeScript + "\nORVO_THEME_PY\nfi"
 		if _, err := s.guest(ctx, script); err != nil {
 			errs = append(errs, err)
 		}

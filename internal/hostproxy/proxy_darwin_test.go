@@ -48,7 +48,7 @@ int main(int argc, char **argv) {
     const void *items[] = {proxy};
     CFArrayRef proxies = CFArrayCreate(NULL, items, 1, &kCFTypeArrayCallBacks);
     CFURLRef target = CFURLCreateWithString(NULL, CFSTR("https://cloud.debian.org/image"), NULL);
-    CageProxy result = cageResolveArray(proxies, target, 1);
+    OrvoProxy result = orvoResolveArray(proxies, target, 1);
     if (result.failed) return 2;
     puts(result.url ? result.url : "DIRECT");
     free(result.url);

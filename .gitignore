@@ -31,7 +31,7 @@ dist
 /ui/_output/
 
 # Promotional exports are local-only.
-/claude-cage-promo.mp4
+/orvo-promo.mp4
 /.vite/
 
 /internal/tailnetassets/assets/*.gz
@@ -40,7 +40,7 @@ dist
 __pycache__/
 /scripts/guest-os/**/bin/
 /scripts/guest-os/**/obj/
-/.cage-mount-probe-*
+/.orvo-mount-probe-*
 /config.log
 /logs/*.log
 
@@ -82,7 +82,7 @@ __pycache__/
 /flake.nix
 /flake.lock
 /packaging/nfpm.yaml
-/ui/vendor/novnc/README.cage.md
+/ui/vendor/novnc/README.orvo.md
 /ui/vendor/novnc/vendor/pako/README.md
 
 # Unfinished local native file-open prototype, excluded from compilation.

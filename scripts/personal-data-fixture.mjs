@@ -6,18 +6,18 @@ import { dirname, join, resolve } from 'node:path';
 import { isMainModule } from './is-main-module.mjs';
 
 const entries = [
-  '.cage-agents/config.json',
-  '.cage-agents/environment.json',
-  '.cage-agents/account.json',
-  '.cage-agents/password-vault.json',
-  '.cage-agents/favorites.json',
-  '.cage-agents/projects.json',
-  '.cage-agents/workbench.json',
-  '.cage-agents/appearance.json',
-  '.cage-agents/webview2/Default/Local Storage/leveldb/000001.log',
-  '.cage-agents/webkit/data/WebsiteData/LocalStorage/storage.sqlite3',
-  '.cage-agents/state/lima/persistent/disk',
-  '.cage-agents-workspace/project.txt',
+  '.orvo/config.json',
+  '.orvo/environment.json',
+  '.orvo/account.json',
+  '.orvo/password-vault.json',
+  '.orvo/favorites.json',
+  '.orvo/projects.json',
+  '.orvo/workbench.json',
+  '.orvo/appearance.json',
+  '.orvo/webview2/Default/Local Storage/leveldb/000001.log',
+  '.orvo/webkit/data/WebsiteData/LocalStorage/storage.sqlite3',
+  '.orvo/state/lima/persistent/disk',
+  '.orvo-workspace/project.txt',
 ];
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 
@@ -26,7 +26,7 @@ export async function seed(home, manifest) {
   for (const name of entries) {
     const path = join(home, name);
     await mkdir(dirname(path), { recursive: true, mode: 0o700 });
-    const bytes = Buffer.from(`Cage package test: preserve ${name}\n历史、收藏与登录数据\n\0\xff`, 'utf8');
+    const bytes = Buffer.from(`Orvo package test: preserve ${name}\n历史、收藏与登录数据\n\0\xff`, 'utf8');
     await writeFile(path, bytes, { flag: 'wx', mode: 0o600 });
     records[name] = digest(bytes);
   }

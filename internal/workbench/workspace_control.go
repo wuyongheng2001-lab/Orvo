@@ -15,11 +15,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
 )
 
 const (
-	workspaceControlPlugin          = "use-cage"
+	workspaceControlPlugin          = "use-orvo"
 	workspaceControlManageTool      = "workspace_manage_extension"
 	workspaceControlPreferencesTool = "workspace_update_preferences"
 	workspaceControlReloadDelay     = 150 * time.Millisecond
@@ -147,8 +147,8 @@ type workspaceExtensionSummary struct {
 
 func neutralExtensionAlias(name string) string {
 	switch name {
-	case cagePluginName:
-		return cagePluginGuestFolderName
+	case orvoPluginName:
+		return orvoPluginGuestFolderName
 	case workspaceControlPlugin:
 		return "workspace-control"
 	default:
@@ -158,8 +158,8 @@ func neutralExtensionAlias(name string) string {
 
 func resolveExtensionAlias(name string) string {
 	switch name {
-	case cagePluginGuestFolderName:
-		return cagePluginName
+	case orvoPluginGuestFolderName:
+		return orvoPluginName
 	case "workspace-control":
 		return workspaceControlPlugin
 	default:

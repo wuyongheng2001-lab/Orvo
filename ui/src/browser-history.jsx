@@ -80,11 +80,11 @@ export function BrowserHistory({ ready, onOpen, shortcuts = true, menu = false, 
     const onClose = () => {
       if (!stateRef.current.saving) setOpen(false);
     };
-    document.addEventListener("cage-show-history", onShow);
-    document.addEventListener("cage-close-modal", onClose);
+    document.addEventListener("orvo-show-history", onShow);
+    document.addEventListener("orvo-close-modal", onClose);
     return () => {
-      document.removeEventListener("cage-show-history", onShow);
-      document.removeEventListener("cage-close-modal", onClose);
+      document.removeEventListener("orvo-show-history", onShow);
+      document.removeEventListener("orvo-close-modal", onClose);
     };
   }, []);
 

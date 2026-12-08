@@ -26,12 +26,12 @@ import (
 	"github.com/lima-vm/lima/v2/pkg/osutil"
 	"github.com/lima-vm/sshocker/pkg/reversesshfs"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/guard"
-	"github.com/Lee-xeo/Claude-Cage/internal/netguard"
-	"github.com/Lee-xeo/Claude-Cage/internal/state"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guard"
+	"github.com/wuyongheng2001-lab/Orvo/internal/netguard"
+	"github.com/wuyongheng2001-lab/Orvo/internal/state"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 )
 
 // Run runs args (os.Args[1:]) when they are a command Lima's libraries start
@@ -48,13 +48,13 @@ func Run(args []string) bool {
 		return false
 	}
 	var diagnosticStream *diagnostics.Stream
-	if path := os.Getenv(cage.ConfigEnv); path != "" {
+	if path := os.Getenv(orvo.ConfigEnv); path != "" {
 		hostagent.ManageResources = func(ctx context.Context, dir string, cfg *limatype.LimaYAML, balloon driver.MemoryBalloon, read func(context.Context, string) ([]byte, error)) func() {
 			maximum, err := units.RAMInBytes(*cfg.Memory)
 			if err != nil || *cfg.OS != limatype.LINUX {
 				return func() {}
 			}
-			return cage.StartResourceManager(ctx, dir, uint64(maximum), *cfg.CPUs, read, balloon.SetMemoryTarget)
+			return orvo.StartResourceManager(ctx, dir, uint64(maximum), *cfg.CPUs, read, balloon.SetMemoryTarget)
 		}
 		store := diagnostics.New(filepath.Dir(path))
 		diagnosticStream = hostagentDiagnostics(store, os.Stderr)
@@ -86,12 +86,12 @@ func Run(args []string) bool {
 		usernet.Names, usernet.Answered = policy.Name, policy.Answered
 		dns.Names, dns.Answered = policy.Name, policy.Answered
 	}
-	if path := os.Getenv(cage.ConfigEnv); path != "" {
-		stopJobWatch, err = cage.WatchJobStop(filepath.Dir(path), os.Getenv(cage.JobEnv), notifyHostagentStop)
+	if path := os.Getenv(orvo.ConfigEnv); path != "" {
+		stopJobWatch, err = orvo.WatchJobStop(filepath.Dir(path), os.Getenv(orvo.JobEnv), notifyHostagentStop)
 		if err != nil {
 			logrus.Fatal(err)
 		}
-		cfg, err := cage.Load(path)
+		cfg, err := orvo.Load(path)
 		if err != nil {
 			logrus.Fatal(err)
 		}
@@ -104,18 +104,18 @@ func Run(args []string) bool {
 		if name == vmname.Template+"-building" {
 			// The base builder installs trusted tooling before any project is
 			// mounted. Project VMs always start with the external gate closed.
-			egress, err := cage.NewEgress(cfg)
+			egress, err := orvo.NewEgress(cfg)
 			if err != nil {
 				logrus.Fatal(err)
 			}
 			usernet.Outbound, usernet.GuestDial = egress.Allows, egress.DialContext
 			usernet.DNSExchange, dns.Exchange = egress.ExchangeDNS, egress.ExchangeDNS
 		} else {
-			gate, err := cage.NewEgressGate(cfg)
+			gate, err := orvo.NewEgressGate(cfg)
 			if err != nil {
 				logrus.Fatal(err)
 			}
-			if stopGateControl, err = cage.StartGateControl(path, filepath.Join(string(st), "lima", name), gate); err != nil {
+			if stopGateControl, err = orvo.StartGateControl(path, filepath.Join(string(st), "lima", name), gate); err != nil {
 				logrus.Fatal(err)
 			}
 			usernet.Outbound, usernet.GuestDial = gate.Allows, gate.DialContext
@@ -127,14 +127,14 @@ func Run(args []string) bool {
 	}
 	// The user is asked before the VM changes a file their machine runs on
 	// its own (guard): the shares' SFTP server runs here.
-	if os.Getenv(cage.ConfigEnv) == "" {
+	if os.Getenv(orvo.ConfigEnv) == "" {
 		g, err := guard.Load(string(st), args[len(args)-1])
 		if err != nil {
 			logrus.Fatal(err)
 		}
 		reversesshfs.Guard = g.Allow
 	} else {
-		// Cage grants normal file access inside explicitly shared directories.
+		// Orvo grants normal file access inside explicitly shared directories.
 		reversesshfs.Guard = nil
 	}
 	root := &cobra.Command{
@@ -176,8 +176,8 @@ func Run(args []string) bool {
 // to this instance's ha.stderr.log as well, where its startup caller reads it.
 func hostagentDiagnostics(store *diagnostics.Store, stderr io.Writer) *diagnostics.Stream {
 	return diagnostics.NewStream(store, "vm-hostagent", "warn", func(line string) {
-		if strings.Contains(line, cage.QEMUGuestMemoryFailure) && strings.Contains(line, "qemu[stderr]") {
-			_, _ = io.WriteString(stderr, `{"level":"error","msg":"qemu[stderr]: `+cage.QEMUGuestMemoryFailure+`"}`+"\n")
+		if strings.Contains(line, orvo.QEMUGuestMemoryFailure) && strings.Contains(line, "qemu[stderr]") {
+			_, _ = io.WriteString(stderr, `{"level":"error","msg":"qemu[stderr]: `+orvo.QEMUGuestMemoryFailure+`"}`+"\n")
 		}
 	})
 }

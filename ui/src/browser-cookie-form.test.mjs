@@ -5,7 +5,7 @@ import { cookieEditable, cookieForm, cookieFromForm, localDateTime, newCookieFor
 test("only cookies of the tab's own website are editable", () => {
   const host = siteHostname("https://sub.example.test/page");
   assert.equal(host, "sub.example.test");
-  assert.equal(siteHostname("cage://settings#privacy"), "");
+  assert.equal(siteHostname("orvo://settings#privacy"), "");
   assert.equal(siteHostname("not a url"), "");
   const cookie = (domain, extra = {}) => ({ name: "a", domain, path: "/", ...extra });
   assert.equal(cookieEditable(cookie("sub.example.test"), host), true);

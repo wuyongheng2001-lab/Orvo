@@ -23,7 +23,7 @@ func HideCommandWindow(cmd *exec.Cmd) {
 	cmd.SysProcAttr.CreationFlags |= windows.CREATE_NO_WINDOW
 }
 
-// ConfigureWindowsRuntime uses only the runtime shipped next to cage.exe.
+// ConfigureWindowsRuntime uses only the runtime shipped next to orvo.exe.
 // The install does not modify the user's system PATH or SSH configuration.
 func ConfigureWindowsRuntime() error {
 	// These describe an OpenSSH ancestor's private descriptors. Forwarding
@@ -40,14 +40,14 @@ func ConfigureWindowsRuntime() error {
 	case "arm64":
 		minimumBuild, expectedMachine = 26100, 0xAA64
 	default:
-		return fmt.Errorf("Cage 需要原生 x64 或 ARM64 Windows")
+		return fmt.Errorf("Orvo 需要原生 x64 或 ARM64 Windows")
 	}
 	if version.MajorVersion < 10 || version.BuildNumber < minimumBuild {
-		return fmt.Errorf("Cage Windows %s 版本需要 Windows 内部版本 %d 或更高版本", runtime.GOARCH, minimumBuild)
+		return fmt.Errorf("Orvo Windows %s 版本需要 Windows 内部版本 %d 或更高版本", runtime.GOARCH, minimumBuild)
 	}
 	var processMachine, nativeMachine uint16
 	if err := windows.IsWow64Process2(windows.CurrentProcess(), &processMachine, &nativeMachine); err != nil || nativeMachine != expectedMachine {
-		return fmt.Errorf("Cage Windows %s 版本需要相同架构的原生 Windows", runtime.GOARCH)
+		return fmt.Errorf("Orvo Windows %s 版本需要相同架构的原生 Windows", runtime.GOARCH)
 	}
 	if err := os.Setenv("PATHEXT", normalizePathExt(os.Getenv("PATHEXT"))); err != nil {
 		return err

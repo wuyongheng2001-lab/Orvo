@@ -5,7 +5,7 @@ function indexedDBLock(indexedDB, operation) {
   return new Promise((resolve,reject)=>{
     if (!indexedDB) {reject(new Error("storage"));return;}
     let request,finished=false;
-    try { request=indexedDB.open("cage-preference-locks",1); }
+    try { request=indexedDB.open("orvo-preference-locks",1); }
     catch {reject(new Error("storage"));return;}
     const fail=()=>{if(!finished){finished=true;reject(new Error("storage"));}};
     request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains("mutex"))request.result.createObjectStore("mutex");};
@@ -29,7 +29,7 @@ function indexedDBLock(indexedDB, operation) {
 }
 
 export function withPreferenceLock(key, operation, {locks=globalThis.navigator?.locks,indexedDB=globalThis.indexedDB}={}) {
-  if (typeof locks?.request === "function") return locks.request(`cage-preference:${key}`,{mode:"exclusive"},operation);
+  if (typeof locks?.request === "function") return locks.request(`orvo-preference:${key}`,{mode:"exclusive"},operation);
   return indexedDBLock(indexedDB,operation);
 }
 

@@ -6,7 +6,7 @@ import { clientKeyboard, clientStorageKey, runtimeURL, setClientContext } from "
 function environment(t) {
   const saved = { fetch: globalThis.fetch, window: globalThis.window, location: globalThis.location };
   globalThis.location = new URL("http://localhost:17777/");
-  globalThis.window = { webkit: { messageHandlers: { cage: { postMessage: async () => true } } } };
+  globalThis.window = { webkit: { messageHandlers: { orvo: { postMessage: async () => true } } } };
   setClientContext({ mode: "remote", connection_id: "first", instance_id: "instance-one" });
   t.after(() => {
     setClientContext({ mode: "local", connection_id: "local" });
@@ -21,7 +21,7 @@ test("an old API result cannot continue an action in a new remote environment", 
   let release;
   globalThis.fetch = (path, options) => {
     assert.equal(path, "/api/input/files/create");
-    assert.equal(options.headers["X-Cage-Connection"], "first");
+    assert.equal(options.headers["X-Orvo-Connection"], "first");
     return new Promise((resolve) => { release = resolve; });
   };
   const pending = api("/input/files/create", { target: "browser" });
@@ -33,7 +33,7 @@ test("an old API result cannot continue an action in a new remote environment", 
 test("a native picker finishing after a host switch cannot yield an upload handle", async (t) => {
   environment(t);
   let release;
-  window.webkit.messageHandlers.cage.postMessage = (request) => {
+  window.webkit.messageHandlers.orvo.postMessage = (request) => {
     assert.equal(request.connection_id, "first");
     return new Promise((resolve) => { release = resolve; });
   };
@@ -43,11 +43,11 @@ test("a native picker finishing after a host switch cannot yield an upload handl
   await assert.rejects(pending, (error) => error.code === "connection_changed");
 });
 
-test("quitting a remote client never calls a Cage account endpoint", async (t) => {
+test("quitting a remote client never calls a Orvo account endpoint", async (t) => {
   environment(t);
   globalThis.fetch = () => { throw new Error("quit must not call a runtime API"); };
   let request;
-  window.webkit.messageHandlers.cage.postMessage = async (value) => { request = value; return true; };
+  window.webkit.messageHandlers.orvo.postMessage = async (value) => { request = value; return true; };
   await native("quitNow");
   assert.deepEqual(request, { action: "quitNow", connection_id: "first" });
 });
@@ -61,7 +61,7 @@ test("quit reaches the desktop whether the selected CLI controller is connected 
   environment(t);
   const calls = [];
   globalThis.fetch = () => assert.fail("quit must not depend on a controller HTTP request");
-  window.webkit.messageHandlers.cage.postMessage = ({ action }) => calls.push(action);
+  window.webkit.messageHandlers.orvo.postMessage = ({ action }) => calls.push(action);
   for (const state of ["connected", "failed"]) {
     setClientContext(localGateway(state));
     calls.length = 0;
@@ -74,7 +74,7 @@ test("a native quit result from another connection generation is rejected", asyn
   environment(t);
   setClientContext(localGateway("connected"));
   let release;
-  window.webkit.messageHandlers.cage.postMessage = () => new Promise((resolve) => { release = resolve; });
+  window.webkit.messageHandlers.orvo.postMessage = () => new Promise((resolve) => { release = resolve; });
   globalThis.fetch = async () => Response.json({});
   const quitting = native("quitNow");
   setClientContext({ ...localGateway("failed"), connection_id: "replacement" });
@@ -88,7 +88,7 @@ test("quit still reaches the desktop when the CLI HTTP listener is gone", async 
   let requests = 0;
   globalThis.fetch = async () => { requests++; throw new TypeError("Failed to fetch"); };
   const actions = [];
-  window.webkit.messageHandlers.cage.postMessage = ({ action }) => actions.push(action);
+  window.webkit.messageHandlers.orvo.postMessage = ({ action }) => actions.push(action);
   await native("quitNow");
   assert.deepEqual(actions, ["quitNow"]);
   assert.equal(requests, 0);
@@ -101,15 +101,15 @@ test("a native quit failure remains visible without calling a removed account en
     assert.equal(path, "/api/diagnostics/events");
     return Response.json({});
   };
-  window.webkit.messageHandlers.cage.postMessage = async () => { throw new Error("native quit rejected"); };
+  window.webkit.messageHandlers.orvo.postMessage = async () => { throw new Error("native quit rejected"); };
   await assert.rejects(native("quitNow"), (error) => (error.cause || error).message === "native quit rejected");
 });
 
 test("quit uses the current connection after switching between local and remote views", async (t) => {
   environment(t);
   const calls = [];
-  globalThis.fetch = () => assert.fail("quit must not call a Cage account endpoint");
-  window.webkit.messageHandlers.cage.postMessage = (request) => calls.push(request);
+  globalThis.fetch = () => assert.fail("quit must not call a Orvo account endpoint");
+  window.webkit.messageHandlers.orvo.postMessage = (request) => calls.push(request);
   for (const context of [localGateway("connected"), { mode: "remote", connection_id: "remote-view" }]) {
     setClientContext(context);
     await native("quitNow");
@@ -123,7 +123,7 @@ test("quit uses the current connection after switching between local and remote 
 test("an account device operation retains its host generation and rejects a late result", async (t) => {
   environment(t);
   let release;
-  window.webkit.messageHandlers.cage.postMessage = (request) => {
+  window.webkit.messageHandlers.orvo.postMessage = (request) => {
     assert.deepEqual(request, { action: "accountDevice", operation: "unlock", kind: "automatic", connection_id: "first" });
     return new Promise((resolve) => { release = resolve; });
   };
@@ -136,11 +136,11 @@ test("an account device operation retains its host generation and rejects a late
 test("stream URLs carry the generation while layout follows the persistent instance", (t) => {
   environment(t);
   assert.equal(runtimeURL("/browser/events?after=1"), "/api/browser/events?after=1&connection=first");
-  const key = clientStorageKey("cage-tab-layout");
+  const key = clientStorageKey("orvo-tab-layout");
   setClientContext({ mode: "remote", connection_id: "reconnected", instance_id: "instance-one" });
-  assert.equal(clientStorageKey("cage-tab-layout"), key);
+  assert.equal(clientStorageKey("orvo-tab-layout"), key);
   setClientContext({ mode: "remote", connection_id: "other", instance_id: "instance-two" });
-  assert.notEqual(clientStorageKey("cage-tab-layout"), key);
+  assert.notEqual(clientStorageKey("orvo-tab-layout"), key);
 });
 
 test("remote keyboard defaults follow the client and a saved choice does not alter server settings", (t) => {
@@ -153,7 +153,7 @@ test("remote keyboard defaults follow the client and a saved choice does not alt
   const windows = { mode: "remote", client_platform: "windows", instance_id: "linux-server" };
   assert.equal(clientKeyboard("native", mac), "mac");
   assert.equal(clientKeyboard("mac", windows), "native");
-  values.set(clientStorageKey("cage-keyboard", mac), "native");
+  values.set(clientStorageKey("orvo-keyboard", mac), "native");
   assert.equal(clientKeyboard("mac", mac), "native");
   assert.equal(clientKeyboard("native", { ...mac, instance_id: "other-server" }), "mac");
   assert.equal(clientKeyboard("native", { mode: "local", client_platform: "darwin" }), "native");
@@ -163,7 +163,7 @@ test("remote plugin sync and bridge endpoints bind to the active connection head
   environment(t);
   const headers = [];
   globalThis.fetch = async (path, options) => {
-    headers.push([path, options.headers["X-Cage-Connection"]]);
+    headers.push([path, options.headers["X-Orvo-Connection"]]);
     return Response.json({ state: "done" });
   };
   await api("/client/plugins/sync");

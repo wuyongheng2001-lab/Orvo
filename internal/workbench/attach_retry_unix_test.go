@@ -10,12 +10,12 @@ import (
 	"testing"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func TestAttachRetriesTransientSSHWithCurrentManifest(t *testing.T) {
 	s := transferMountServer(t, true, "current")
-	manifest, err := json.Marshal(cage.RequiredGuestManifest())
+	manifest, err := json.Marshal(orvo.RequiredGuestManifest())
 	if err != nil {
 		t.Fatal(err)
 	}

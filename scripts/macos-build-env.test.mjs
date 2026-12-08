@@ -12,7 +12,7 @@ const envScript = path.join(repoRoot, "scripts", "macos-build-env.sh");
 const bashPath = process.platform === "darwin" ? "/bin/bash" : "bash";
 
 async function createFixture(t, { sdks = [], xcrunScript }) {
-  const root = await mkdtemp(path.join(await realpath(os.tmpdir()), "cage-macos-build-env-"));
+  const root = await mkdtemp(path.join(await realpath(os.tmpdir()), "orvo-macos-build-env-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const binDir = path.join(root, "bin");
   const sdkDir = path.join(root, "SDKs");
@@ -486,7 +486,7 @@ test(
   "macos_check_node accepts Vite 8 Node.js versions and rejects older ones (#1103)",
   { skip: process.platform === "win32" },
   async (t) => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "cage-macos-node-"));
+    const root = await mkdtemp(path.join(os.tmpdir(), "orvo-macos-node-"));
     t.after(() => rm(root, { recursive: true, force: true }));
     const binDir = path.join(root, "bin");
     await mkdir(binDir, { recursive: true });
@@ -531,7 +531,7 @@ test(
   "macos_check_node rejects a missing or old npm and reports versions and paths (#1443)",
   { skip: process.platform === "win32" },
   async (t) => {
-    const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "cage-macos-npm-")));
+    const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "orvo-macos-npm-")));
     t.after(() => rm(root, { recursive: true, force: true }));
     const binDir = path.join(root, "bin");
     const oldDir = path.join(root, "old-npm", "bin");
@@ -603,7 +603,7 @@ test(
 // Runs a copy of build-app.sh with stubbed host tools; make and the mihomo
 // download only record their calls.
 async function runBuildApp(t, { nodeVersion, npmVersion = "10.9.2", failTarget = "" }) {
-  const root = await mkdtemp(path.join(os.tmpdir(), "cage-build-app-"));
+  const root = await mkdtemp(path.join(os.tmpdir(), "orvo-build-app-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const binDir = path.join(root, "bin");
   const scriptsDir = path.join(root, "scripts");
@@ -624,8 +624,8 @@ async function runBuildApp(t, { nodeVersion, npmVersion = "10.9.2", failTarget =
     "make",
     [
       `echo "make $*" >> ${JSON.stringify(log)}`,
-      `[ "${failTarget}" = cage-ui ] && [ "$1" = cage-ui ] && exit 1`,
-      `[ "${failTarget}" = cage ] && [ "$1" = -o ] && exit 1`,
+      `[ "${failTarget}" = orvo-ui ] && [ "$1" = orvo-ui ] && exit 1`,
+      `[ "${failTarget}" = orvo ] && [ "$1" = -o ] && exit 1`,
       "exit 0",
     ].join("\n"),
   );
@@ -674,12 +674,12 @@ test(
   "build-app.sh reports a UI build failure without the GOPROXY hint (#1103)",
   { skip: process.platform === "win32" },
   async (t) => {
-    const { res, calls } = await runBuildApp(t, { nodeVersion: "v22.12.0", failTarget: "cage-ui" });
+    const { res, calls } = await runBuildApp(t, { nodeVersion: "v22.12.0", failTarget: "orvo-ui" });
     assert.equal(res.status, 1, res.stderr);
     assert.match(res.stderr, /Building the workbench UI failed/);
     assert.match(res.stderr, /Node\.js on PATH: v22\.12\.0/);
     assert.doesNotMatch(res.stderr, /GOPROXY/);
-    assert.equal(calls, "fetch-proxy-core\nmake cage-ui\n");
+    assert.equal(calls, "fetch-proxy-core\nmake orvo-ui\n");
   },
 );
 
@@ -687,10 +687,10 @@ test(
   "build-app.sh keeps the GOPROXY hint for failures after the UI step (#1103)",
   { skip: process.platform === "win32" },
   async (t) => {
-    const { res, calls } = await runBuildApp(t, { nodeVersion: "v22.12.0", failTarget: "cage" });
+    const { res, calls } = await runBuildApp(t, { nodeVersion: "v22.12.0", failTarget: "orvo" });
     assert.equal(res.status, 1, res.stderr);
     assert.match(res.stderr, /GOPROXY=https:\/\/goproxy\.cn/);
     assert.doesNotMatch(res.stderr, /workbench UI failed/);
-    assert.equal(calls, "fetch-proxy-core\nmake cage-ui\nmake -o cage-ui cage VERSION=0.2.2\n");
+    assert.equal(calls, "fetch-proxy-core\nmake orvo-ui\nmake -o orvo-ui orvo VERSION=0.2.2\n");
   },
 );

@@ -31,13 +31,13 @@ import { LanguageSettings } from "./language-settings";
 const Navigation = createContext(null);
 export const useSSHNavigation = () => useContext(Navigation);
 const windowHidden = () =>
-  document.visibilityState === "hidden" || window.cageWindowVisible === false;
+  document.visibilityState === "hidden" || window.orvoWindowVisible === false;
 const identity = (context) =>
   `${context.mode}:${context.connection_id || "disconnected"}`;
 const occupied = (status) =>
   Boolean(status?.running || status?.busy || status?.live_terminals);
 const unknown = () => ({ known: false, message: "本机状态待确认" });
-const recentKey = "cage-recent-environment";
+const recentKey = "orvo-recent-environment";
 function recent() {
   try {
     return localStorage.getItem(recentKey) || "";
@@ -75,7 +75,7 @@ export function ClientRoot({ children }) {
     const value = await api("/client/context");
     if (!mounted.current || query !== serial.current) return value;
     if (!["none", "local", "remote"].includes(value.mode))
-      throw new Error("客户端未返回有效的工作环境，请更新 Cage。");
+      throw new Error("客户端未返回有效的工作环境，请更新 Orvo。");
     const next = identity(value);
     if (currentIdentity.current && currentIdentity.current !== next) {
       // Destroy callbacks, local files in flight and input handlers from the previous generation.
@@ -115,7 +115,7 @@ export function ClientRoot({ children }) {
       if (started && mounted.current && !windowHidden()) void poll();
     };
     document.addEventListener("visibilitychange", shown);
-    window.addEventListener("cage-window-visibility", shown);
+    window.addEventListener("orvo-window-visibility", shown);
     (async () => {
       if (location.hash) {
         await api("/session", { token: location.hash.slice(1) });
@@ -128,7 +128,7 @@ export function ClientRoot({ children }) {
       }
       if (!mounted.current) return;
       setLanguageReady(true);
-      window.dispatchEvent(new Event("cage-session-ready"));
+      window.dispatchEvent(new Event("orvo-session-ready"));
       started = true;
       await poll();
     })().catch((e) => { setError(e.message); setLanguageReady(true); });
@@ -136,7 +136,7 @@ export function ClientRoot({ children }) {
       mounted.current = false;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", shown);
-      window.removeEventListener("cage-window-visibility", shown);
+      window.removeEventListener("orvo-window-visibility", shown);
     };
   }, [refresh]);
   if (!languageReady) return null;
@@ -156,7 +156,7 @@ export function ClientRoot({ children }) {
         !error && (
           <div className="client-loading">
             <LoaderCircle className="spin" size={18} />
-            {tr("正在连接 Cage…")}
+            {tr("正在连接 Orvo…")}
           </div>
         )
       )}
@@ -195,7 +195,7 @@ function Environment({ context, refresh, children }) {
   const awaitingTarget =
     !ready && gateway && !context.client_only && context.mode === "none";
   const [stayInSSH, setStayInSSH] = useState(() =>
-    sessionStorage.getItem("cage-disconnected-generation") === context.connection_id
+    sessionStorage.getItem("orvo-disconnected-generation") === context.connection_id
   );
   const mayEnterLocal = awaitingTarget && !stayInSSH && context.candidate?.mode !== "remote";
   const windowOnlyChooser = mayEnterLocal && context.window_only && !expanded;
@@ -480,7 +480,7 @@ function Environment({ context, refresh, children }) {
     setPassword("");
     setExpanded(true);
     if (gateway) {
-      sessionStorage.setItem("cage-disconnected-generation", next.connection_id);
+      sessionStorage.setItem("orvo-disconnected-generation", next.connection_id);
       setStayInSSH(true);
     }
     await refresh();
@@ -493,7 +493,7 @@ function Environment({ context, refresh, children }) {
     openSidebar();
   };
   // A normal app launch may start the local workbench. A window opened by
-  // cage up can only attach to the controller the chooser has observed.
+  // orvo up can only attach to the controller the chooser has observed.
   const attemptedDefault = useRef(false);
   useEffect(() => {
     if (!defaultLocal || attemptedDefault.current) return;
@@ -829,7 +829,7 @@ function Environment({ context, refresh, children }) {
         {ready ? (
           <div className="client-workbench">{children}</div>
         ) : defaultLocal && !error && candidate?.connection?.state !== "failed" && !expanded ? (
-          <div className="client-loading" role="status">{tr("正在打开 Cage 工作台…")}</div>
+          <div className="client-loading" role="status">{tr("正在打开 Orvo 工作台…")}</div>
         ) : (
           <main className="environment-picker">
             <div className="environment-picker-header">
@@ -846,7 +846,7 @@ function Environment({ context, refresh, children }) {
               </h1>
               <p>
                 {context.client_only
-                  ? tr("通过 SSH 连接服务器，首次连接可自动部署 Cage。项目、应用和网络由服务器管理。")
+                  ? tr("通过 SSH 连接服务器，首次连接可自动部署 Orvo。项目、应用和网络由服务器管理。")
                   : tr("本机和 SSH 主机使用同一个工作台。项目、应用和网络由选中的环境管理。")}
               </p>
               {!context.client_only &&
@@ -999,7 +999,7 @@ function Environment({ context, refresh, children }) {
                   (decision.pending.connection?.host_id ||
                     decision.pending.host_id),
               )?.name || tr("目标主机")}{" "}
-              {tr("的 SSH 与 Cage 服务。")}
+              {tr("的 SSH 与 Orvo 服务。")}
             </p>
             <p>
               <strong>{localSummary(decision.status)}。</strong>{" "}

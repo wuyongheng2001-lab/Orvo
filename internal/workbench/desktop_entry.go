@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
 )
 
 // The entry and the local workload must never share a controller lock,
@@ -60,7 +60,7 @@ func DesktopEntry(fullConfig string, opts DesktopOptions) (DesktopResult, error)
 	}
 	profile := filepath.Dir(desktopConfigPath(fullConfig))
 	owner := 0
-	if value := os.Getenv("CAGE_DESKTOP_OWNER_PID"); value != "" {
+	if value := os.Getenv("ORVO_DESKTOP_OWNER_PID"); value != "" {
 		var err error
 		if owner, err = strconv.Atoi(value); err != nil || owner < 2 {
 			return DesktopResult{}, errors.New("桌面窗口进程标识无效")
@@ -77,7 +77,7 @@ func DesktopEntry(fullConfig string, opts DesktopOptions) (DesktopResult, error)
 		return startDetached(windowHidden, func() *exec.Cmd {
 			cmd := exec.Command(exe, "serve-desktop")
 			cmd.Dir = profile
-			cmd.Env = append(vm.ChildEnv(), cage.ConfigEnv+"="+fullConfig)
+			cmd.Env = append(vm.ChildEnv(), orvo.ConfigEnv+"="+fullConfig)
 			return cmd
 		})
 	})
@@ -101,7 +101,7 @@ func DesktopEntry(fullConfig string, opts DesktopOptions) (DesktopResult, error)
 		return result, nil
 	}
 	// Only the native window that owns this entry receives the trusted-view
-	// proof. `cage desktop` without a window opens a browser and stays untrusted.
+	// proof. `orvo desktop` without a window opens a browser and stays untrusted.
 	var launch launchResponse
 	code, err = c.call("POST", "/api/launch", map[string]any{"token": c.record.Token, "trusted_view": true}, &launch)
 	if err != nil || code != http.StatusOK || launch.Controller.PID != result.Controller.PID {
@@ -142,7 +142,7 @@ func (s *Server) registerDesktopOwner(w http.ResponseWriter, r *http.Request) {
 func (s *Server) watchDesktopOwners(done <-chan struct{}) {
 	// The native process also supplies its PID to a newly launched gateway.
 	// This covers a window killed before it can finish registering via HTTP.
-	initial, _ := strconv.Atoi(os.Getenv("CAGE_DESKTOP_OWNER_PID"))
+	initial, _ := strconv.Atoi(os.Getenv("ORVO_DESKTOP_OWNER_PID"))
 	if initial > 1 {
 		s.mu.Lock()
 		if s.windowOwners == nil {

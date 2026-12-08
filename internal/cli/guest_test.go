@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
 )
 
 // localGuest runs what the VM would, on this machine: the project is at its
@@ -107,7 +107,7 @@ func TestGuestRun(t *testing.T) {
 	}
 	// Without a terminal, standard output is the command's alone: the
 	// resource lines are on standard error.
-	if code := se.run("run", "printf", "%s\n", "cage-check"); code != 0 || se.stdout.String() != "cage-check\n" ||
+	if code := se.run("run", "printf", "%s\n", "orvo-check"); code != 0 || se.stdout.String() != "orvo-check\n" ||
 		!strings.Contains(se.stderr.String(), "  Resources: ") || !strings.Contains(se.stderr.String(), "  Base VM: built ") {
 		t.Errorf("stdout: %d %q, stderr: %q", code, se.stdout.String(), se.stderr.String())
 	}

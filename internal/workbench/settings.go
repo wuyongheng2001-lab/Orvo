@@ -13,12 +13,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/exitpolicy"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/mobilelink"
-	"github.com/Lee-xeo/Claude-Cage/internal/mounts"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/exitpolicy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mobilelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mounts"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
 )
 
 type Preferences struct {
@@ -82,12 +82,12 @@ func browserHomeURL(p Preferences) string {
 
 // The environment directory identifies the VM and stores download transfers.
 // It is independent of project selection and never grants a project by itself.
-func environmentWorkspace(profile string) string { return cage.EnvironmentDir(profile) }
+func environmentWorkspace(profile string) string { return orvo.EnvironmentDir(profile) }
 
 func guestPath(path string) string { return paths.Guest(paths.Host(path)) }
 
 func (s *Server) prepareEnvironment() error {
-	record, err := cage.LoadEnvironmentRecord(s.profile)
+	record, err := orvo.LoadEnvironmentRecord(s.profile)
 	if err != nil {
 		return err
 	}
@@ -99,14 +99,14 @@ func (s *Server) prepareEnvironment() error {
 	if _, err := os.Stat(filepath.Join(s.profile, "environment.json")); os.IsNotExist(err) {
 		previous := s.workspace()
 		if previous != "" {
-			if _, err := os.Stat(filepath.Join(s.profile, "state", "lima", cage.InstanceName(s.profile, previous), "lima.yaml")); err == nil {
+			if _, err := os.Stat(filepath.Join(s.profile, "state", "lima", orvo.InstanceName(s.profile, previous), "lima.yaml")); err == nil {
 				path = previous
 			}
 		}
 	}
 	// Keep the original naming input so an existing virtual disk is reused.
 	// Project files remain at their original path; only transfers use this root.
-	if path != cage.DefaultEnvironmentDir(s.profile) {
+	if path != orvo.DefaultEnvironmentDir(s.profile) {
 		if info, e := os.Stat(path); e == nil && !info.IsDir() {
 			return errors.New("环境目录被文件占用，请保留原数据并恢复目录后重试")
 		} else if e != nil && !os.IsNotExist(e) {
@@ -115,7 +115,7 @@ func (s *Server) prepareEnvironment() error {
 		if record.IdentityDirectory == "" {
 			record.IdentityDirectory = path
 		}
-		path = cage.DefaultEnvironmentDir(s.profile)
+		path = orvo.DefaultEnvironmentDir(s.profile)
 	}
 	if err := os.MkdirAll(path, 0700); err != nil {
 		return err
@@ -165,7 +165,7 @@ type Settings struct {
 	Timezone          string          `json:"timezone"`
 	Locale            string          `json:"locale"`
 	BrowserLanguage   string          `json:"browser_language"`
-	ExitPolicy        cage.ExitPolicy `json:"exit_policy"`
+	ExitPolicy        orvo.ExitPolicy `json:"exit_policy"`
 }
 type Location struct {
 	IP                       string                       `json:"ip"`
@@ -182,7 +182,7 @@ type Location struct {
 	IPClassification         *exitpolicy.IPClassification `json:"ip_classification,omitempty"`
 }
 type savedProfile struct {
-	Config      cage.Config `json:"config"`
+	Config      orvo.Config `json:"config"`
 	Preferences Preferences `json:"preferences"`
 }
 
@@ -194,7 +194,7 @@ func writePrivate(path string, v any) error {
 	if err = host.EnsurePrivateDir(filepath.Dir(path)); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(filepath.Dir(path), ".cage-write-*")
+	f, err := os.CreateTemp(filepath.Dir(path), ".orvo-write-*")
 	if err != nil {
 		return err
 	}
@@ -221,7 +221,7 @@ func nonNil(list []string) []string {
 	return list
 }
 
-func settingsView(c cage.Config, p Preferences) Settings {
+func settingsView(c orvo.Config, p Preferences) Settings {
 	if p.MobileRelay == mobilelink.OfficialRelay {
 		p.MobileRelay = ""
 	}
@@ -229,18 +229,18 @@ func settingsView(c cage.Config, p Preferences) Settings {
 	p.ClaudeTerminalCommand = claudeTerminalCommand(p)
 	return Settings{Preferences: p, DNSURL: c.DNSURL, DNSFallbackURLs: nonNil(c.DNS.FallbackURLs()), DNSPublicFallback: c.DNS.PublicFallback, DNSBootstrapURLs: nonNil(c.DNS.BootstrapURLs()), Timezone: c.Timezone, Locale: c.Locale, BrowserLanguage: c.BrowserLanguage, ExitPolicy: c.ExitPolicy.Normalized()}
 }
-func proposedSettings(input Settings, old cage.Config, profile string) (cage.Config, Preferences, error) {
-	if input.ExitPolicy == (cage.ExitPolicy{}) {
+func proposedSettings(input Settings, old orvo.Config, profile string) (orvo.Config, Preferences, error) {
+	if input.ExitPolicy == (orvo.ExitPolicy{}) {
 		input.ExitPolicy = old.ExitPolicy
 	}
-	c := cage.Config{ProxyURL: old.ProxyURL, ProxyRevision: old.ProxyRevision, DNSURL: input.DNSURL, DNS: cage.NewDNSOptions(input.DNSFallbackURLs, input.DNSBootstrapURLs, input.DNSPublicFallback), TLSClientHelloSplit: input.TLSClientHelloSplit, Timezone: input.Timezone, Locale: input.Locale, BrowserLanguage: input.BrowserLanguage, ExitPolicy: input.ExitPolicy.Normalized()}
+	c := orvo.Config{ProxyURL: old.ProxyURL, ProxyRevision: old.ProxyRevision, DNSURL: input.DNSURL, DNS: orvo.NewDNSOptions(input.DNSFallbackURLs, input.DNSBootstrapURLs, input.DNSPublicFallback), TLSClientHelloSplit: input.TLSClientHelloSplit, Timezone: input.Timezone, Locale: input.Locale, BrowserLanguage: input.BrowserLanguage, ExitPolicy: input.ExitPolicy.Normalized()}
 	if err := c.Validate(); err != nil {
 		return c, input.Preferences, err
 	}
 	if input.Keyboard != "mac" && input.Keyboard != "native" {
 		return c, input.Preferences, errors.New("请选择 Mac 或原生 Linux 按键习惯")
 	}
-	if input.DebianMirror != "" && !cage.ValidDebianMirror(input.DebianMirror) {
+	if input.DebianMirror != "" && !orvo.ValidDebianMirror(input.DebianMirror) {
 		return c, input.Preferences, errors.New("Debian 软件源只能选择官方源优先、指定国内镜像优先或固定官方源")
 	}
 	p := input.Preferences
@@ -280,7 +280,7 @@ func mountableEnvironmentDir(dir string) error {
 	if strings.HasPrefix(why, "contains whitespace") {
 		reason = "路径含有空格，Lima 无法把它共享进环境"
 	}
-	return errors.New("Cage 的内部传输目录 " + dir + " " + reason + "。该目录位于 Cage 配置目录旁，用户目录含空格（例如 Windows 账户名含空格）时就会出现。请把 Cage 配置目录移到不含空格的路径后再启动，步骤见故障排查文档“用户目录含空格时环境无法启动”。")
+	return errors.New("Orvo 的内部传输目录 " + dir + " " + reason + "。该目录位于 Orvo 配置目录旁，用户目录含空格（例如 Windows 账户名含空格）时就会出现。请把 Orvo 配置目录移到不含空格的路径后再启动，步骤见故障排查文档“用户目录含空格时环境无法启动”。")
 }
 
 func validateWorkspace(path, profile string) (string, error) {
@@ -311,23 +311,23 @@ func validateWorkspace(path, profile string) (string, error) {
 		home = realHome
 	}
 	if executable, e := os.Executable(); e == nil {
-		if real, e := paths.Resolve(executable); e == nil && cage.StorageContains(abs, real) {
-			return "", errors.New("不能共享正在运行的工作台程序所在目录。请将安装版 Cage 放在项目外，并重启控制服务后选择此项目。")
+		if real, e := paths.Resolve(executable); e == nil && orvo.StorageContains(abs, real) {
+			return "", errors.New("不能共享正在运行的工作台程序所在目录。请将安装版 Orvo 放在项目外，并重启控制服务后选择此项目。")
 		}
 	}
 	if mounts.UnderName(filepath.ToSlash(abs), nil) {
 		return "", errors.New("请选择项目根目录，不要共享 Git 等版本控制元数据目录")
 	}
 	if paths.Equal(abs, home) || filepath.Dir(abs) == abs {
-		return "", errors.New("请选择具体项目，不要共享主目录、Cage 配置或包含配置的上级目录")
+		return "", errors.New("请选择具体项目，不要共享主目录、Orvo 配置或包含配置的上级目录")
 	}
 	private, err := privateProjectDirectories(profile)
 	if err != nil {
 		return "", err
 	}
 	for _, dir := range private {
-		if cage.StoragePathsOverlap(abs, dir) {
-			return "", errors.New("Cage 配置、环境存储、迁移备份及其上级目录不能共享给虚拟机")
+		if orvo.StoragePathsOverlap(abs, dir) {
+			return "", errors.New("Orvo 配置、环境存储、迁移备份及其上级目录不能共享给虚拟机")
 		}
 	}
 	if err := validateHostProjectData(abs, profile); err != nil {
@@ -338,12 +338,12 @@ func validateWorkspace(path, profile string) (string, error) {
 
 // probeLocation uses the same fail-closed transport as the VM. No host resolver,
 // environment proxy, or direct fallback participates, including redirects.
-func probeLocation(ctx context.Context, c cage.Config, options exitpolicy.LookupOptions) (Location, error) {
-	ip, err := cage.ProbeExitIP(ctx, c)
+func probeLocation(ctx context.Context, c orvo.Config, options exitpolicy.LookupOptions) (Location, error) {
+	ip, err := orvo.ProbeExitIP(ctx, c)
 	if err != nil {
 		return Location{}, err
 	}
-	if state, message := exitpolicy.CheckExitCountry(ip, nil); state == cage.CheckFailed {
+	if state, message := exitpolicy.CheckExitCountry(ip, nil); state == orvo.CheckFailed {
 		return Location{IP: ip, CheckedAt: time.Now()}, errors.New(message)
 	}
 	loc, err := probeLocationForIP(ctx, c, ip, options)
@@ -351,7 +351,7 @@ func probeLocation(ctx context.Context, c cage.Config, options exitpolicy.Lookup
 		return Location{IP: ip, CheckedAt: time.Now()}, err
 	}
 	observed := loc.exitLocation()
-	if state, message := exitpolicy.CheckExitCountry(ip, &observed); state != cage.CheckPassed {
+	if state, message := exitpolicy.CheckExitCountry(ip, &observed); state != orvo.CheckPassed {
 		return loc, errors.New(message)
 	}
 	return loc, nil
@@ -359,20 +359,20 @@ func probeLocation(ctx context.Context, c cage.Config, options exitpolicy.Lookup
 
 // All exit modes need country evidence. Manual locale settings only control
 // whether the observed timezone/language is applied to the environment.
-var probeEnvironmentLocation = func(ctx context.Context, c cage.Config, p Preferences) (Location, error) {
+var probeEnvironmentLocation = func(ctx context.Context, c orvo.Config, p Preferences) (Location, error) {
 	return probeLocation(ctx, c, p.locationOptions())
 }
 
-func (l Location) exitLocation() cage.ExitLocation {
-	return cage.ExitLocation{IP: l.IP, CountryCode: l.CountryCode, Region: l.Region, City: l.City}
+func (l Location) exitLocation() orvo.ExitLocation {
+	return orvo.ExitLocation{IP: l.IP, CountryCode: l.CountryCode, Region: l.Region, City: l.City}
 }
 
-func probeLocationForIP(ctx context.Context, c cage.Config, ip string, options exitpolicy.LookupOptions) (Location, error) {
+func probeLocationForIP(ctx context.Context, c orvo.Config, ip string, options exitpolicy.LookupOptions) (Location, error) {
 	address := net.ParseIP(ip)
 	if address == nil {
 		return Location{}, errors.New("出口地址无效")
 	}
-	e, err := cage.NewEgress(c)
+	e, err := orvo.NewEgress(c)
 	if err != nil {
 		return Location{}, err
 	}

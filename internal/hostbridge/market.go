@@ -326,7 +326,7 @@ func (m Market) valid(entry MarketEntry) bool {
 	if entry.Kind != "" && entry.Kind != KindHost && entry.Kind != KindGuest || len(entry.DisplayName) > 80 {
 		return false
 	}
-	if entry.Engines != nil && !engineRange.MatchString(entry.Engines.Cage) {
+	if entry.Engines != nil && !engineRange.MatchString(entry.Engines.Orvo) {
 		return false
 	}
 	return entry.Target == "" || marketTarget.MatchString(entry.Target)

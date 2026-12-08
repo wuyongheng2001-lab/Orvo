@@ -11,7 +11,7 @@ const emptyHost = () => ({
   user: "",
   platform: "linux",
   auth: { kind: "key_file", identity_file: "" },
-  executable: "cage",
+  executable: "orvo",
   config_path: "",
 });
 
@@ -110,7 +110,7 @@ export function HostForm({ initial, platform, onSaved, onClose }) {
               required
               value={form.user}
               onChange={(event) => update("user", event.target.value)}
-              placeholder="cage"
+              placeholder="orvo"
               autoComplete="off"
               spellCheck="false"
             />
@@ -189,23 +189,23 @@ export function HostForm({ initial, platform, onSaved, onClose }) {
             <summary>{tr("云端安装路径")}</summary>
             <div className="remote-advanced">
               <label>
-                {tr("Cage 程序路径")}
+                {tr("Orvo 程序路径")}
                 <input
                   value={form.executable || ""}
                   onChange={(event) => update("executable", event.target.value)}
-                  placeholder="cage"
+                  placeholder="orvo"
                   spellCheck="false"
                 />
-                <small>{tr("默认使用 cage，也可填写云端程序的绝对路径。")}</small>
+                <small>{tr("默认使用 orvo，也可填写云端程序的绝对路径。")}</small>
               </label>
               <label>
-                {tr("Cage 配置文件")}
+                {tr("Orvo 配置文件")}
                 <input
                   value={form.config_path || ""}
                   onChange={(event) =>
                     update("config_path", event.target.value)
                   }
-                  placeholder={form.platform === "windows" ? tr("例如 C:\\ProgramData\\Cage Remote\\config.json") : tr("默认使用云端账户的 ~/.cage-agents/config.json")}
+                  placeholder={form.platform === "windows" ? tr("例如 C:\\ProgramData\\Orvo Remote\\config.json") : tr("默认使用云端账户的 ~/.orvo/config.json")}
                   spellCheck="false"
                 />
                 <small>{tr("自定义时填写云端绝对路径。")}</small>

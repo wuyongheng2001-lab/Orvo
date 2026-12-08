@@ -41,7 +41,7 @@ func (s *Server) desktopLocalSnapshot() desktopLocalReply {
 	reply := desktopLocalReply{
 		DesktopLocalStatus: DesktopLocalStatus{Available: true, ServiceRunning: true},
 		Identity:           s.identity, OwnerID: localControllerID(s.token), InstanceID: s.instanceID,
-		LaunchID: os.Getenv("CAGE_DESKTOP_START_ID"), SessionID: desktopSessionID(), JobID: job.ID, JobRunning: job.Running, JobFailed: job.Error != "",
+		LaunchID: os.Getenv("ORVO_DESKTOP_START_ID"), SessionID: desktopSessionID(), JobID: job.ID, JobRunning: job.Running, JobFailed: job.Error != "",
 	}
 	owners, err := controllerVMOwners(s.profile)
 	reply.Running = len(owners) != 0

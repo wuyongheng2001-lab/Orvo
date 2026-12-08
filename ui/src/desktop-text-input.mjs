@@ -19,8 +19,8 @@ export function desktopTextInput(client, request, valid, sharedClipboard) {
   return {
     status,
     insert(text, { committed = false } = {}) {
-      if (!committed && !sharedClipboard()) return client.cagePasteText(text);
-      return client.cageRunInput(async (_sendKey, paste) => {
+      if (!committed && !sharedClipboard()) return client.orvoPasteText(text);
+      return client.orvoRunInput(async (_sendKey, paste) => {
         const state = await status();
         if (committed && !state.available && !seenContext && !sharedClipboard() && valid(committed)) return paste(text);
         return commitDesktopText(request, state, text, () => valid(committed));

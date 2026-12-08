@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
 )
 
 func trustedPluginRequest(s *Server, method, target, body string) *http.Request {
@@ -29,7 +29,7 @@ func TestDefaultPluginsLifecycleUninstallAndRestore(t *testing.T) {
 	view := s.hostToolsView()
 	found := false
 	for _, p := range view.Plugins {
-		if p.Name == "cage-plugin" {
+		if p.Name == "orvo-plugin" {
 			found = true
 			if !p.Default || p.Kind != hostbridge.KindGuest || p.Problem != "" {
 				t.Fatalf("unexpected default plugin view: %+v", p)
@@ -37,7 +37,7 @@ func TestDefaultPluginsLifecycleUninstallAndRestore(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Fatalf("expected cage-plugin deployed on first run: %+v", view.Plugins)
+		t.Fatalf("expected orvo-plugin deployed on first run: %+v", view.Plugins)
 	}
 	if len(view.DismissedDefaults) != 0 {
 		t.Fatalf("expected no dismissed defaults initially: %+v", view.DismissedDefaults)
@@ -45,34 +45,34 @@ func TestDefaultPluginsLifecycleUninstallAndRestore(t *testing.T) {
 
 	// Uninstall via POST /api/host-tools: folder moves to plugins-removed and dismissed=true.
 	rec := httptest.NewRecorder()
-	s.setHostTools(rec, trustedPluginRequest(s, http.MethodPost, "/api/host-tools", `{"remove":"cage-plugin"}`))
+	s.setHostTools(rec, trustedPluginRequest(s, http.MethodPost, "/api/host-tools", `{"remove":"orvo-plugin"}`))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("uninstall status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	if _, err := os.Lstat(filepath.Join(s.hostPluginDir(), "cage-plugin")); !os.IsNotExist(err) {
+	if _, err := os.Lstat(filepath.Join(s.hostPluginDir(), "orvo-plugin")); !os.IsNotExist(err) {
 		t.Fatalf("expected plugin folder removed, err=%v", err)
 	}
-	if aside, _ := filepath.Glob(filepath.Join(s.profile, "plugins-removed", "cage-plugin-*", hostbridge.ManifestFile)); len(aside) != 1 {
+	if aside, _ := filepath.Glob(filepath.Join(s.profile, "plugins-removed", "orvo-plugin-*", hostbridge.ManifestFile)); len(aside) != 1 {
 		t.Fatalf("expected backup in plugins-removed, got %v", aside)
 	}
 
 	// Subsequent ensureDefaultPlugins() (simulating app upgrade) MUST NOT force it back.
 	s.bundledPlugins().ensure()
-	if _, err := os.Lstat(filepath.Join(s.hostPluginDir(), "cage-plugin")); !os.IsNotExist(err) {
+	if _, err := os.Lstat(filepath.Join(s.hostPluginDir(), "orvo-plugin")); !os.IsNotExist(err) {
 		t.Fatalf("dismissed default plugin was reinstalled on restart")
 	}
 	view = s.hostToolsView()
-	if len(view.DismissedDefaults) != 1 || view.DismissedDefaults[0].Name != "cage-plugin" {
-		t.Fatalf("expected cage-plugin in dismissed_defaults, got %+v", view.DismissedDefaults)
+	if len(view.DismissedDefaults) != 1 || view.DismissedDefaults[0].Name != "orvo-plugin" {
+		t.Fatalf("expected orvo-plugin in dismissed_defaults, got %+v", view.DismissedDefaults)
 	}
 
 	// User explicitly restores the default plugin.
 	rec = httptest.NewRecorder()
-	s.setHostTools(rec, trustedPluginRequest(s, http.MethodPost, "/api/host-tools", `{"restore_default":"cage-plugin"}`))
+	s.setHostTools(rec, trustedPluginRequest(s, http.MethodPost, "/api/host-tools", `{"restore_default":"orvo-plugin"}`))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("restore status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	if _, err := hostbridge.LoadManifest(filepath.Join(s.hostPluginDir(), "cage-plugin")); err != nil {
+	if _, err := hostbridge.LoadManifest(filepath.Join(s.hostPluginDir(), "orvo-plugin")); err != nil {
 		t.Fatalf("restored default plugin failed to load: %v", err)
 	}
 	view = s.hostToolsView()
@@ -88,29 +88,29 @@ func TestDefaultPluginsPreserveLocalEditsAndAutoUpgradeUnmodified(t *testing.T) 
 	// Case 1: unmodified plugin with older tracked version auto-upgrades cleanly.
 	s.bundledPlugins().mu.Lock()
 	recs := s.bundledPlugins().readLocked()
-	rec := recs["cage-plugin"]
+	rec := recs["orvo-plugin"]
 	rec.InstalledVersion = "0.0.1"
-	recs["cage-plugin"] = rec
+	recs["orvo-plugin"] = rec
 	if err := s.bundledPlugins().writeLocked(recs); err != nil {
 		t.Fatal(err)
 	}
 	s.bundledPlugins().mu.Unlock()
 
 	s.bundledPlugins().ensure()
-	if aside, _ := filepath.Glob(filepath.Join(s.profile, "plugins-removed", "cage-plugin-*", hostbridge.ManifestFile)); len(aside) != 1 {
+	if aside, _ := filepath.Glob(filepath.Join(s.profile, "plugins-removed", "orvo-plugin-*", hostbridge.ManifestFile)); len(aside) != 1 {
 		t.Fatalf("expected auto-upgrade to preserve old copy in plugins-removed: %v", aside)
 	}
 
 	// Case 2: user edited a file locally -> must NOT be overwritten on upgrade.
-	customNote := filepath.Join(s.hostPluginDir(), "cage-plugin", "custom.txt")
+	customNote := filepath.Join(s.hostPluginDir(), "orvo-plugin", "custom.txt")
 	if err := os.WriteFile(customNote, []byte("my local tweak\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	s.bundledPlugins().mu.Lock()
 	recs = s.bundledPlugins().readLocked()
-	rec = recs["cage-plugin"]
+	rec = recs["orvo-plugin"]
 	rec.InstalledVersion = "0.0.1"
-	recs["cage-plugin"] = rec
+	recs["orvo-plugin"] = rec
 	_ = s.bundledPlugins().writeLocked(recs)
 	s.bundledPlugins().mu.Unlock()
 
@@ -121,8 +121,8 @@ func TestDefaultPluginsPreserveLocalEditsAndAutoUpgradeUnmodified(t *testing.T) 
 }
 
 func TestGuestMarketCatalogIsNeutralAndFolderIsSanitized(t *testing.T) {
-	if got := guestPluginFolder("cage-plugin"); got != "plugin-studio" {
-		t.Fatalf("guestPluginFolder(cage-plugin) = %q, want plugin-studio", got)
+	if got := guestPluginFolder("orvo-plugin"); got != "plugin-studio" {
+		t.Fatalf("guestPluginFolder(orvo-plugin) = %q, want plugin-studio", got)
 	}
 	if got := guestPluginFolder("system-status"); got != "system-status" {
 		t.Fatalf("guestPluginFolder(system-status) = %q, want system-status", got)
@@ -144,7 +144,7 @@ func TestGuestMarketCatalogIsNeutralAndFolderIsSanitized(t *testing.T) {
 			Name:        "excel-workbooks",
 			DisplayName: "Excel Workbooks",
 			Version:     "1.0.0",
-			Description: "Read and write spreadsheets in Cage guest VM.",
+			Description: "Read and write spreadsheets in Orvo guest VM.",
 			Kind:        hostbridge.KindGuest,
 			Permissions: []string{},
 			Categories:  []string{"files"},
@@ -155,7 +155,7 @@ func TestGuestMarketCatalogIsNeutralAndFolderIsSanitized(t *testing.T) {
 	if !strings.Contains(text, `"blender"`) || !strings.Contains(text, `"excel-workbooks"`) {
 		t.Fatalf("expected market entries in catalog: %s", text)
 	}
-	for _, forbidden := range []string{"cage", "guest", "vm"} {
+	for _, forbidden := range []string{"orvo", "guest", "vm"} {
 		if strings.Contains(strings.ToLower(text), forbidden) {
 			t.Fatalf("guestMarketCatalogJSON leaked reserved word %q:\n%s", forbidden, text)
 		}

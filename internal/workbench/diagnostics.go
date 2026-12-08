@@ -14,9 +14,9 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/version"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/version"
 )
 
 func (s *Server) diagnosticStatus(w http.ResponseWriter, r *http.Request) {
@@ -65,12 +65,12 @@ func (s *Server) diagnosticExport(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 		defer cancel()
 		var err error
-		guest, err = s.guest(ctx, `sudo python3 - <<'CAGE_DIAGNOSTIC_JOURNAL'
+		guest, err = s.guest(ctx, `sudo python3 - <<'ORVO_DIAGNOSTIC_JOURNAL'
 import subprocess, sys
 # Services log to their own namespace; earlier versions used a former name
 # whose entries remain readable until they expire.
 data = b''
-for namespace in ('cage', 'services'):
+for namespace in ('orvo', 'services'):
     result = subprocess.run(['journalctl','--namespace='+namespace,'--no-pager','-o','short-iso','-n','150','--since','14 days ago'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=5)
     if result.returncode == 0:
         data += result.stdout
@@ -78,7 +78,7 @@ if len(data) > 49152:
     data = data[-49152:]
     data = data.partition(b'\n')[2]
 sys.stdout.buffer.write(data)
-CAGE_DIAGNOSTIC_JOURNAL`)
+ORVO_DIAGNOSTIC_JOURNAL`)
 		if err != nil {
 			guest = nil
 			guestState = "guest collection failed"
@@ -92,7 +92,7 @@ CAGE_DIAGNOSTIC_JOURNAL`)
 		return
 	}
 	w.Header().Set("Content-Type", "application/zip")
-	w.Header().Set("Content-Disposition", `attachment; filename="cage-diagnostics.zip"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="orvo-diagnostics.zip"`)
 	_, _ = w.Write(bundle.Bytes())
 }
 
@@ -120,7 +120,7 @@ func exportDiagnostics(configPath, connectionID, destination string, agentLocal 
 	profile := filepath.Dir(configPath)
 	store := diagnostics.New(profile)
 	dir := filepath.Dir(destination)
-	f, err := os.CreateTemp(dir, ".cage-diagnostics-*.zip")
+	f, err := os.CreateTemp(dir, ".orvo-diagnostics-*.zip")
 	if err != nil {
 		return err
 	}
@@ -156,7 +156,7 @@ func exportDiagnostics(configPath, connectionID, destination string, agentLocal 
 			ticket := parsed.Fragment
 			code, e := c.call("POST", "/api/session", map[string]string{"token": ticket}, nil)
 			if e != nil || code != 200 {
-				return errors.New("无法创建诊断导出会话，请重新打开 Cage")
+				return errors.New("无法创建诊断导出会话，请重新打开 Orvo")
 			}
 			if _, err := c.bindConnection(connectionID); err != nil {
 				return err
@@ -173,7 +173,7 @@ func exportDiagnostics(configPath, connectionID, destination string, agentLocal 
 		}
 		defer response.Body.Close()
 		if response.StatusCode != 200 {
-			return errors.New("诊断包导出未完成，请重新打开 Cage 后重试")
+			return errors.New("诊断包导出未完成，请重新打开 Orvo 后重试")
 		}
 		if response.Header.Get("Content-Type") != "application/zip" {
 			return errors.New("当前后台尚不支持诊断导出，请重启应用")

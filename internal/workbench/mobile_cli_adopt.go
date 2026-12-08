@@ -45,7 +45,7 @@ func (s *Server) promoteMobileConversation(ctx context.Context, id string) error
 		if err != nil {
 			return err
 		}
-		args := mobileIdentityCommand(prefix, []string{"--cage-verify", "--setting-sources", "user", "--resume", record.CLIID})
+		args := mobileIdentityCommand(prefix, []string{"--orvo-verify", "--setting-sources", "user", "--resume", record.CLIID})
 		// Match the login environment and project of the original mobile turn.
 		body := "exec 1>&3 3>&-; cd -- " + shellescape.Quote(guestPath(record.Workspace)) + " && exec " + shellescape.QuoteCommand(args)
 		command := "exec /bin/bash -c " + shellescape.Quote("exec 3>&1 1>&2; exec /bin/bash -lc "+shellescape.Quote(body))

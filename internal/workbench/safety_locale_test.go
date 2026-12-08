@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func TestNormalizedLocaleAcceptsGlibcSynonymsOnly(t *testing.T) {
@@ -35,7 +35,7 @@ func TestNormalizedLocaleAcceptsGlibcSynonymsOnly(t *testing.T) {
 // Issue #1449: variables naming the configured locale, and even a process
 // that loads them, are not evidence that the locale was generated.
 func TestGuestSettingsRequireGeneratedLocale(t *testing.T) {
-	cfg := cage.DefaultConfig()
+	cfg := orvo.DefaultConfig()
 	good := guestObservation{TZ: cfg.Timezone, SystemTimezone: cfg.Timezone, Lang: "en_US.utf8", LCAll: "en_US.UTF8", LocaleValid: true,
 		LocaleExpected: "en_US.utf-8", LocaleGenerated: boolp(true), LocaleLoadable: boolp(true),
 		LocaltimeTarget: "/usr/share/zoneinfo/" + cfg.Timezone, UTCOffsetExpected: intp(0), UTCOffsetActual: intp(0), UTCOffsetSystem: intp(0)}
@@ -83,7 +83,7 @@ func TestSafetyProbeReportsUngeneratedLocale(t *testing.T) {
 		t.Fatal(err)
 	}
 	script := "import locale\nlocale.setlocale = lambda category, value=None: value or 'C'\n" + strings.ReplaceAll(guestSafetyProbe, "/etc/timezone", filepath.ToSlash(timezone))
-	cfg := cage.DefaultConfig()
+	cfg := orvo.DefaultConfig()
 	input, _ := json.Marshal(map[string]any{"stage": "environment", "timezone": cfg.Timezone, "locale": cfg.Locale})
 	observe := func(listed string) guestObservation {
 		t.Helper()

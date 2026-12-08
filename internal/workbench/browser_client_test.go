@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 )
 
 func browserClientForTest(t *testing.T, s *Server, transport http.RoundTripper) *browserClient {

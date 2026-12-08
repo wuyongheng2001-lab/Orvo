@@ -72,7 +72,7 @@ export function EnvironmentDeviceReset({ status, onConfirm, onOpenProxy }) {
   }, []);
 
   const currentMaintenance = ["device-reset", "device-reset-restore"].includes(status.job?.kind) ? status.job : null;
-  const maintenance = useMaintenanceJob(clientStorageKey("cage-maintenance-job"), currentMaintenance);
+  const maintenance = useMaintenanceJob(clientStorageKey("orvo-maintenance-job"), currentMaintenance);
   const finishedID = maintenance.job && !maintenance.job.running ? maintenance.job.id : "";
   useEffect(() => {
     if (finishedID) void load();
@@ -325,7 +325,7 @@ export function EnvironmentDeviceReset({ status, onConfirm, onOpenProxy }) {
                   {tr("请输入 1–15 个字符，以字母开头，可包含字母、数字和连字符，末尾须为字母或数字。")}
                 </p>
               )}
-              <p>{tr("保存会重启 Cage 环境并中断运行中的终端和任务。项目文件和浏览器资料会保留。")}</p>
+              <p>{tr("保存会重启 Orvo 环境并中断运行中的终端和任务。项目文件和浏览器资料会保留。")}</p>
               <div className="device-reset-archive-actions">
                 <button type="button" disabled={busy} onClick={() => setHostnameDraft(null)}>{tr("取消")}</button>
                 <button type="button" className="primary" disabled={busy || !validHostname || sameHostname} onClick={() => saveHostname()}>

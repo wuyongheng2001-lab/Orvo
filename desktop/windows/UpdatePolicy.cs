@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.RegularExpressions;
 
-namespace Cage.Windows;
+namespace Orvo.Windows;
 
 internal static partial class UpdatePolicy
 {
@@ -78,8 +78,8 @@ internal static partial class UpdatePolicy
         var directory = Path.GetDirectoryName(path) ?? "";
         if (!string.Equals(Path.GetDirectoryName(directory), Path.GetFullPath(updateRoot).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase) ||
             !Path.GetFileName(directory).StartsWith("download-", StringComparison.Ordinal) ||
-            !string.Equals(Path.GetFileName(path), "Cage-setup.exe", StringComparison.Ordinal))
-            throw new InvalidDataException("更新安装包不属于 Cage 的私有下载目录");
+            !string.Equals(Path.GetFileName(path), "Orvo-setup.exe", StringComparison.Ordinal))
+            throw new InvalidDataException("更新安装包不属于 Orvo 的私有下载目录");
         return path;
     }
 

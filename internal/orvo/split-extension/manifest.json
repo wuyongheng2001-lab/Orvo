@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Orvo browser panes",
+  "version": "1.0",
+  "permissions": [
+    "debugger",
+    "tabs",
+    "favicon",
+    "management",
+    "background",
+    "history"
+  ]
+}

@@ -7,11 +7,11 @@ diff --git a/pkg/downloader/resume.go b/pkg/downloader/resume.go
  	reader := &downloadActivityReader{reader: resp.Body, timer: idle}
 +	// The desktop workbench consumes complete lines when stderr is a pipe.
 +	// Range responses count the bytes already present in the partial file.
-+	if os.Getenv("CAGE_SETUP_PROGRESS") == "1" {
++	if os.Getenv("ORVO_SETUP_PROGRESS") == "1" {
 +		reader.received = offset
 +		reader.total = total
 +		reader.report = func(received, total int64) {
-+			fmt.Fprintf(os.Stderr, "CAGE_IMAGE_BYTES %d %d\n", received, total)
++			fmt.Fprintf(os.Stderr, "ORVO_IMAGE_BYTES %d %d\n", received, total)
 +		}
 +		reader.report(offset, total)
 +		reader.lastReport = time.Now()
@@ -25,7 +25,7 @@ diff --git a/pkg/downloader/resume.go b/pkg/downloader/resume.go
  	}
 +	if reader.report != nil {
 +		reader.report(reader.received, total)
-+		fmt.Fprintln(os.Stderr, "CAGE_IMAGE_VERIFY")
++		fmt.Fprintln(os.Stderr, "ORVO_IMAGE_VERIFY")
 +	}
  	if err := out.Sync(); err != nil {
  		return false, err
@@ -65,8 +65,8 @@ index 489df5f..10b4d2f 100644
  		}
  	}
  
-+	if os.Getenv("CAGE_SETUP_PROGRESS") == "1" {
-+		fmt.Fprintln(os.Stderr, "CAGE_IMAGE_READY")
++	if os.Getenv("ORVO_SETUP_PROGRESS") == "1" {
++		fmt.Fprintln(os.Stderr, "ORVO_IMAGE_READY")
 +	}
  	if err := limaDriver.CreateDisk(ctx); err != nil {
  		return nil, err

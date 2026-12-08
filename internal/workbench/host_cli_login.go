@@ -38,7 +38,7 @@ func (s *Server) hostCLILogin(ctx context.Context, c *hostCLIConn) error {
 		}
 		a := list.find(id)
 		if a == nil {
-			return errors.New("CLI 所选账号已移除，请用 cage account use auto 恢复自动分配")
+			return errors.New("CLI 所选账号已移除，请用 orvo account use auto 恢复自动分配")
 		}
 		if a.Source == "managed" {
 			loginID = a.ID
@@ -124,7 +124,7 @@ func (s *Server) hostCLILogin(ctx context.Context, c *hostCLIConn) error {
 			}
 			var tab struct{ ID string }
 			if json.Unmarshal(reply, &tab) != nil || tab.ID == "" {
-				return errors.New("Cage 浏览器未能打开 Claude 页面")
+				return errors.New("Orvo 浏览器未能打开 Claude 页面")
 			}
 			s.requestCLIBrowser(hostCLIFocus{Tab: tab.ID})
 			return c.event(hostCLIEvent{Type: "exit", Message: "Claude 账号已登录，可使用 Claude Code。"})
@@ -145,7 +145,7 @@ func (s *Server) hostCLILogin(ctx context.Context, c *hostCLIConn) error {
 		}
 	}
 	s.requestCLIBrowser(focus)
-	if err := c.event(hostCLIEvent{Type: "notice", Message: "请在 Cage 浏览器中完成 Claude 账号授权。"}); err != nil {
+	if err := c.event(hostCLIEvent{Type: "notice", Message: "请在 Orvo 浏览器中完成 Claude 账号授权。"}); err != nil {
 		return err
 	}
 	select {

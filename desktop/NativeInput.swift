@@ -3,7 +3,7 @@ import WebKit
 
 // Owns only the host's marked text. The guest owns the document and selection.
 // The invisible NSView supplies the real remote caret to the input manager.
-final class CageNativeInput: NSView, NSTextInputClient {
+final class OrvoNativeInput: NSView, NSTextInputClient {
     weak var web: WKWebView?
     var owner = ""
     private var marked = NSAttributedString(string: "")
@@ -69,7 +69,7 @@ final class CageNativeInput: NSView, NSTextInputClient {
         event["kind"] = kind
         guard let data = try? JSONSerialization.data(withJSONObject: event),
               let json = String(data: data, encoding: .utf8) else { return }
-        web.evaluateJavaScript("window.dispatchEvent(new CustomEvent('cage-native-input',{detail:\(json)}));", completionHandler: nil)
+        web.evaluateJavaScript("window.dispatchEvent(new CustomEvent('orvo-native-input',{detail:\(json)}));", completionHandler: nil)
     }
 
     private func clear() {

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func TestNetworkRecordRejectsStaleTransferRootBeforeConnecting(t *testing.T) {
@@ -22,7 +22,7 @@ func TestNetworkRecordRejectsStaleTransferRootBeforeConnecting(t *testing.T) {
 	}
 	// A current root proceeds to independent endpoint validation, rather than
 	// pretending a root match proves the worker or network is healthy.
-	record := networkRecord{ContainerID: "retained-container", RunID: "running", Shared: true, SharedDirectory: cage.EnvironmentDir(r.profile)}
+	record := networkRecord{ContainerID: "retained-container", RunID: "running", Shared: true, SharedDirectory: orvo.EnvironmentDir(r.profile)}
 	if err := writePrivateJSON(filepath.Join(r.InstanceDir(), "network.json"), record); err != nil {
 		t.Fatal(err)
 	}

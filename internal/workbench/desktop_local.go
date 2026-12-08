@@ -11,10 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/containerenv"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotehost"
+	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotehost"
 )
 
 type desktopLocal struct {
@@ -29,7 +29,7 @@ func NewDesktopLocalController(configPath, fullExecutable string) DesktopLocalCo
 		config:              configPath,
 		profile:             filepath.Dir(configPath),
 		executable:          fullExecutable,
-		adoptIdleStandalone: os.Getenv("CAGE_DESKTOP_OWNER_PID") != "",
+		adoptIdleStandalone: os.Getenv("ORVO_DESKTOP_OWNER_PID") != "",
 	}
 }
 
@@ -219,7 +219,7 @@ func (d *desktopLocal) Connect(ctx context.Context) (_ *remotehost.Session, retu
 	var launchID string
 	if !st.ServiceRunning {
 		launchID = randomToken()
-		c, started, err := startControllerExecutable(bootstrap, d.config, d.executable, "CAGE_DESKTOP_START_ID="+launchID)
+		c, started, err := startControllerExecutable(bootstrap, d.config, d.executable, "ORVO_DESKTOP_START_ID="+launchID)
 		if started {
 			defer func() {
 				if returned != nil {
@@ -273,7 +273,7 @@ func (d *desktopLocal) Connect(ctx context.Context) (_ *remotehost.Session, retu
 type localLaunchKey struct{}
 
 // Automatic release is limited to a controller started by this gateway.
-// A standalone cage serve may be idle between requests and still have other callers.
+// A standalone orvo serve may be idle between requests and still have other callers.
 func (d *desktopLocal) ReleaseOwnedIdle(ctx context.Context, expected DesktopLocalStatus) (bool, error) {
 	d.mu.Lock()
 	id := d.ownedLaunch
@@ -363,7 +363,7 @@ func (d *desktopLocal) releaseStaleSession(ctx context.Context, expected Desktop
 // releaseIdleStandalone releases an idle controller that was started outside
 // the desktop app (empty LaunchID, e.g. by CLI or an agent), so Connect can
 // start a fresh controller under the desktop app's process hierarchy (required
-// on macOS for host plugins to inherit Cage.app's TCC permissions). Active or
+// on macOS for host plugins to inherit Orvo.app's TCC permissions). Active or
 // desktop-launched controllers are never disturbed.
 func (d *desktopLocal) releaseIdleStandalone(ctx context.Context, expected DesktopLocalStatus) (bool, error) {
 	c, err := openController(d.profile)

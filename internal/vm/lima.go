@@ -19,13 +19,13 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/durable"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestprofile"
+	"github.com/wuyongheng2001-lab/Orvo/internal/durable"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestprofile"
 	"github.com/coreos/go-semver/semver"
 	"github.com/mattn/go-isatty"
 	"github.com/sirupsen/logrus"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 	"github.com/lima-vm/lima/v2/pkg/driver/external/server"
 	"github.com/lima-vm/lima/v2/pkg/driverutil"
 	"github.com/lima-vm/lima/v2/pkg/guestidentity"
@@ -40,10 +40,10 @@ import (
 	"github.com/lima-vm/lima/v2/pkg/store"
 	"github.com/lima-vm/lima/v2/pkg/yqutil"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/limaembed"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/limaembed"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
 )
 
 // Lima runs VMs with the Lima built into agent-vm, as limactl's commands
@@ -61,7 +61,7 @@ type Lima struct {
 // home (UNIX_PATH_MAX: 104 bytes on macOS), and Lima's 76 at most. Lima
 // resolves the home's symlinks: so does this, as far as it exists.
 func MaxName(home string) int {
-	stable := os.Getenv("CAGE_LOGICAL_LIMA_HOME")
+	stable := os.Getenv("ORVO_LOGICAL_LIMA_HOME")
 	return int(vmname.HomeLimit(home, stable != "" && filepath.Clean(home) == filepath.Clean(stable)))
 }
 
@@ -357,12 +357,12 @@ func (l *Lima) ValidateName(name string) error {
 	if err != nil {
 		return err
 	}
-	if stable := os.Getenv("CAGE_LOGICAL_LIMA_HOME"); stable == "" || filepath.Clean(home) != filepath.Clean(stable) {
-		if physical, physErr := cage.StoragePhysicalPath(home); physErr == nil {
+	if stable := os.Getenv("ORVO_LOGICAL_LIMA_HOME"); stable == "" || filepath.Clean(home) != filepath.Clean(stable) {
+		if physical, physErr := orvo.StoragePhysicalPath(home); physErr == nil {
 			home = physical
 		}
 	}
-	if err := cage.ValidateLimaSocketPath(filepath.Join(home, name)); err != nil {
+	if err := orvo.ValidateLimaSocketPath(filepath.Join(home, name)); err != nil {
 		return fmt.Errorf("%w: %w", ErrNameTooLong, err)
 	}
 	return nil
@@ -398,8 +398,8 @@ func (l *Lima) Create(ctx context.Context, name, template string, s Settings, lo
 		if err != nil {
 			return err
 		}
-		if path := os.Getenv(cage.ConfigEnv); path != "" {
-			cfg, err := cage.Load(path)
+		if path := os.Getenv(orvo.ConfigEnv); path != "" {
+			cfg, err := orvo.Load(path)
 			if err != nil {
 				return err
 			}
@@ -417,14 +417,14 @@ func (l *Lima) Create(ctx context.Context, name, template string, s Settings, lo
 				identity.Hostname = profile.Hostname
 			}
 			if template == "template:debian-13" {
-				images, err := cageDebianImages(tmpl.Config.Images)
+				images, err := orvoDebianImages(tmpl.Config.Images)
 				if err != nil {
 					return err
 				}
 				e = append(e, ".images = "+string(images))
 				// cloud-init rewrites Debian's mirror list after bootcmd.
 				// Configure it immediately before Lima installs dependencies.
-				e = append(e, `.provision += [{"mode": "dependency", "script": `+strconv.Quote(cage.DebianPrepareScriptFor(os.Getenv(cage.DebianMirrorEnv)))+`}]`)
+				e = append(e, `.provision += [{"mode": "dependency", "script": `+strconv.Quote(orvo.DebianPrepareScriptFor(os.Getenv(orvo.DebianMirrorEnv)))+`}]`)
 			}
 			tz, _ := json.Marshal(cfg.Timezone)
 			e = append(e, ".propagateProxyEnv = false", `.env = {"http_proxy":"","https_proxy":"","ftp_proxy":"","no_proxy":"","HTTP_PROXY":"","HTTPS_PROXY":"","FTP_PROXY":"","NO_PROXY":"","ALL_PROXY":"","all_proxy":""}`, ".timezone = "+string(tz))
@@ -454,7 +454,7 @@ func (l *Lima) Create(ctx context.Context, name, template string, s Settings, lo
 
 // All three locations must supply the exact release pinned by the embedded
 // template. In particular, never accept an unpinned daily image on fallback.
-func cageDebianImages(images []limatype.Image) ([]byte, error) {
+func orvoDebianImages(images []limatype.Image) ([]byte, error) {
 	upstream := debianImageMirrors[0].base
 	var candidates []limatype.Image
 	for _, img := range images {
@@ -486,7 +486,7 @@ func (l *Lima) Clone(ctx context.Context, from, to string) error {
 	if err != nil {
 		return err
 	}
-	if path := os.Getenv(cage.ConfigEnv); path != "" {
+	if path := os.Getenv(orvo.ConfigEnv); path != "" {
 		profile, e := guestprofile.Load(filepath.Dir(path))
 		if e != nil {
 			return e
@@ -819,9 +819,9 @@ func (l *Lima) Start(ctx context.Context, name string, log io.Writer) error {
 	// Here, so that VMs made before it get it too; nothing is written when
 	// it is there already.
 	settings := Settings{noEphemeralPorts: true}
-	if configPath := os.Getenv(cage.ConfigEnv); configPath != "" {
+	if configPath := os.Getenv(orvo.ConfigEnv); configPath != "" {
 		settings.noImplicitPortForwards = true
-		allocation, loadErr := cage.LoadResourceAllocation(configPath)
+		allocation, loadErr := orvo.LoadResourceAllocation(configPath)
 		if loadErr != nil {
 			return loadErr
 		}

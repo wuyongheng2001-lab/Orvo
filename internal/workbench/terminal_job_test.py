@@ -31,7 +31,7 @@ def fixture_cli(args):
         print(json.dumps({"loggedIn": True, "authMethod": "claude.ai", "apiProvider": "firstParty",
                           "email": "fixture@example.invalid", "configDirectory": str(config)}))
         return
-    assert not any(key.startswith("CAGE_") for key in os.environ)
+    assert not any(key.startswith("ORVO_") for key in os.environ)
     if "--session-id" in args:
         (config / "fixture-history").write_text(args[args.index("--session-id") + 1])
     def window_changed(*_):
@@ -134,9 +134,9 @@ class TerminalJobTest(unittest.TestCase):
         shutil.copyfile(SOURCE / "cli_channel.py", self.channel)
         shutil.copyfile(SOURCE / "terminal_job.py", self.channel.with_suffix(".terminal.py"))
         helper = bin_dir / "claude-account"
-        shutil.copyfile(SOURCE.parent / "cage" / "claude-account.py", helper)
+        shutil.copyfile(SOURCE.parent / "orvo" / "claude-account.py", helper)
         helper.chmod(0o700)
-        shutil.copyfile(SOURCE.parent / "cage" / "client_runtime.py", bin_dir / "client_runtime.py")
+        shutil.copyfile(SOURCE.parent / "orvo" / "client_runtime.py", bin_dir / "client_runtime.py")
         binary = bin_dir / "claude"
         binary.write_text("#!/bin/sh\nexec " + shlex.join([sys.executable, "-I", __file__, "--fixture"]) + ' "$@"\n')
         binary.chmod(0o700)
@@ -164,7 +164,7 @@ class TerminalJobTest(unittest.TestCase):
         self.child = json.loads((self.folder / "state.json").read_text())["pid"]
         self.wait_for(str(self.child).encode())
         command = subprocess.check_output(["ps", "-ww", "-o", "command=", "-p", str(self.pid)], text=True)
-        for private in (str(installed), "CAGE_", account, subject, self.session, connection):
+        for private in (str(installed), "ORVO_", account, subject, self.session, connection):
             self.assertNotIn(private, command)
 
     def close(self):
@@ -265,7 +265,7 @@ class TerminalJobTest(unittest.TestCase):
         self.wait_for(b"cli-exiting")
         os.write(self.master, b"touch stale-input-executed\n")
         self.wait_for(b"test-shell> ")
-        os.write(self.master, b"""printf 'status=%d flags=%d mask=%s\\n' "$?" "$(env | grep -c '^CAGE_')" "$(umask)"\n""")
+        os.write(self.master, b"""printf 'status=%d flags=%d mask=%s\\n' "$?" "$(env | grep -c '^ORVO_')" "$(umask)"\n""")
         self.wait_for(b"status=23 flags=0 mask=0027")
         self.assertFalse((self.workspace / "stale-input-executed").exists())
         self.wait_for(b"test-shell> ")

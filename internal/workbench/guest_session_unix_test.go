@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/guestprofile"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestprofile"
 )
 
 // The server that runs on the guest, started here as a local process.
@@ -83,7 +83,7 @@ func TestGuestSharedPreservesPathWithProfileTemplateText(t *testing.T) {
 	if err != nil || !sent {
 		t.Fatalf("opening control connection: sent=%v, err=%v", sent, err)
 	}
-	const path = "/home/cage/projects/cage_output"
+	const path = "/home/orvo/projects/orvo_output"
 	reply, sent, err := s.guestShared(ctx, "printf %s '"+path+"'")
 	if err != nil || !sent || reply.code != 0 || string(reply.stdout) != path {
 		t.Fatalf("path returned by guest: %q, sent=%v, err=%v", reply.stdout, sent, err)

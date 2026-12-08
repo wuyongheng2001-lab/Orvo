@@ -4,8 +4,8 @@ import (
 	"context"
 	"runtime"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
 	"github.com/lima-vm/lima/v2/pkg/limatype"
 )
 

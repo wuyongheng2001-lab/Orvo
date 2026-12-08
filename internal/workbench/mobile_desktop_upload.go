@@ -88,12 +88,12 @@ func (s *Server) serveMobileDesktopUpload(w http.ResponseWriter, r *http.Request
 	}
 	p.mu.Unlock()
 	if slot == nil {
-		http.Error(w, "请通过电脑 Cage 的二维码或配对码连接这台主机，再添加图片。", http.StatusForbidden)
+		http.Error(w, "请通过电脑 Orvo 的二维码或配对码连接这台主机，再添加图片。", http.StatusForbidden)
 		return
 	}
 	epoch, _ := r.Context().Value(accountEpochKey{}).(context.Context)
 	if epoch == nil || epoch.Err() != nil {
-		http.Error(w, "请先解锁 Cage", http.StatusLocked)
+		http.Error(w, "请先解锁 Orvo", http.StatusLocked)
 		return
 	}
 	sessionID := r.PathValue("id")
@@ -123,7 +123,7 @@ func (s *Server) serveMobileDesktopUpload(w http.ResponseWriter, r *http.Request
 	}
 	if !s.phoneSurfaceNetwork(r.Context()) {
 		s.retirePhoneSurfaceState(state, phoneDesktop, b)
-		http.Error(w, "请在电脑启动 Cage，并确保网络检查已放行。", http.StatusConflict)
+		http.Error(w, "请在电脑启动 Orvo，并确保网络检查已放行。", http.StatusConflict)
 		return
 	}
 	if b.uploads == nil {
@@ -153,7 +153,7 @@ func (s *Server) serveMobileDesktopUpload(w http.ResponseWriter, r *http.Request
 			http.Error(w, "图片接收位置尚未聚焦，请先点击对话输入框后再添加图片", http.StatusConflict)
 			return
 		}
-		tmp, err := os.CreateTemp("", "cage-mobile-img-*")
+		tmp, err := os.CreateTemp("", "orvo-mobile-img-*")
 		if err != nil {
 			s.cancelDesktopUploadTransfer(transfer)
 			http.Error(w, "无法准备图片临时缓冲，请稍后重试", http.StatusInternalServerError)

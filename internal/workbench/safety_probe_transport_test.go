@@ -14,13 +14,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func guestProbeExitError(t *testing.T, code int) error {
 	t.Helper()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestGuestProbeExitHelper$")
-	cmd.Env = append(os.Environ(), "CAGE_TEST_GUEST_PROBE_EXIT="+strconv.Itoa(code))
+	cmd.Env = append(os.Environ(), "ORVO_TEST_GUEST_PROBE_EXIT="+strconv.Itoa(code))
 	err := cmd.Run()
 	var exit *exec.ExitError
 	if !errors.As(err, &exit) || exit.ExitCode() != code {
@@ -30,7 +30,7 @@ func guestProbeExitError(t *testing.T, code int) error {
 }
 
 func TestGuestProbeExitHelper(t *testing.T) {
-	if code, err := strconv.Atoi(os.Getenv("CAGE_TEST_GUEST_PROBE_EXIT")); err == nil {
+	if code, err := strconv.Atoi(os.Getenv("ORVO_TEST_GUEST_PROBE_EXIT")); err == nil {
 		os.Exit(code)
 	}
 }
@@ -63,7 +63,7 @@ func TestGuestProbeErrorsNameTheFailedLink(t *testing.T) {
 // gets one fresh connection; nothing else is retried, and a second loss
 // still closes the gate.
 func TestMonitorGuestSettingsRetriesOnlyALostSSHConnection(t *testing.T) {
-	cfg := cage.DefaultConfig()
+	cfg := orvo.DefaultConfig()
 	cfg.Timezone = "Asia/Shanghai"
 	matching := guestObservation{TZ: cfg.Timezone, SystemTimezone: cfg.Timezone, Lang: cfg.Locale, LCAll: cfg.Locale, LocaleValid: true,
 		LocaleExpected: cfg.Locale, LocaleGenerated: boolp(true), LocaleLoadable: boolp(true),

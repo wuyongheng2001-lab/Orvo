@@ -9,7 +9,7 @@ home = Path.home()
 base = home / ".local/share/desktop-profiles"
 # A Desktop opened before the environment's components were updated keeps
 # running under the unit name of that time until it is closed.
-legacy = "cage-claude-desktop.service"
+legacy = "orvo-claude-desktop.service"
 units = subprocess.check_output([
     "systemctl", "show", "--property=Id,ActiveState,MainPID", "desktop-*.service", legacy
 ], text=True)

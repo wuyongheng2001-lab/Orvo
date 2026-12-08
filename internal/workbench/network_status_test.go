@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func TestNetworkStatusImmediatelyAfterManualGrant(t *testing.T) {
@@ -43,13 +43,13 @@ func TestNetworkStatusImmediatelyAfterManualGrant(t *testing.T) {
 					t.Fatal(err)
 				}
 				errorMatches := status.NetworkError == wantError
-				if wantMode == cage.GateClosed && tc.failure == "exit probe" {
+				if wantMode == orvo.GateClosed && tc.failure == "exit probe" {
 					errorMatches = strings.HasPrefix(status.NetworkError, wantError+"；") && strings.Contains(status.NetworkError, "自动重检")
 				}
 				if status.Safety.Gate == nil || status.Safety.Gate.Mode != wantMode || !errorMatches {
 					t.Fatalf("expected %s and %q, got %+v", wantMode, wantError, status)
 				}
-				if wantMode == cage.GateOpen && status.Safety.Error != "" {
+				if wantMode == orvo.GateOpen && status.Safety.Error != "" {
 					t.Fatalf("open gate retained a safety error: %s", status.Safety.Error)
 				}
 			}
@@ -64,14 +64,14 @@ func TestNetworkStatusImmediatelyAfterManualGrant(t *testing.T) {
 			s.publishGate(openBeforeFailure) // A delayed poll must not clear the current failure.
 			s.proxyNetworkLost = true
 			s.proxyNetworkRetry = time.Now().Add(time.Minute)
-			checkStatus(cage.GateClosed, issue)
+			checkStatus(orvo.GateClosed, issue)
 
 			checking, err := client.BeginCheck(t.Context())
 			if err != nil {
 				t.Fatal(err)
 			}
 			s.publishGate(checking)
-			checkStatus(cage.GateChecking, issue)
+			checkStatus(orvo.GateChecking, issue)
 			report := *checking.Report
 			report.ID, report.CheckID, report.CreatedAt = "manual-recheck", checking.CheckID, time.Now()
 			for i := range report.Checks {
@@ -82,7 +82,7 @@ func TestNetworkStatusImmediatelyAfterManualGrant(t *testing.T) {
 				t.Fatal(err)
 			}
 			s.publishGate(opened)
-			checkStatus(cage.GateOpen, tc.locationError)
+			checkStatus(orvo.GateOpen, tc.locationError)
 			if s.proxyNetworkLost || !s.proxyNetworkRetry.IsZero() {
 				t.Fatal("fresh grant retained the obsolete interface recovery")
 			}
@@ -108,7 +108,7 @@ func TestNetworkIntentDiagnosticLastsUntilDurableRepair(t *testing.T) {
 	if err := s.pauseNetworkNow("manual pause"); err != nil {
 		t.Fatal(err)
 	}
-	if !s.networkPaused || gate.Status().Mode != cage.GateClosed || s.currentNetworkErrorLocked() != locationFailure {
+	if !s.networkPaused || gate.Status().Mode != orvo.GateClosed || s.currentNetworkErrorLocked() != locationFailure {
 		t.Fatal("repairing the intent must clear only its diagnostic and preserve the pause")
 	}
 	if err := os.Remove(path); err != nil {
@@ -127,7 +127,7 @@ func TestNetworkIntentDiagnosticLastsUntilDurableRepair(t *testing.T) {
 	if err := s.resumeNetworkIntentAt(s.safety.pauseVersion); err != nil {
 		t.Fatal(err)
 	}
-	if s.networkPaused || s.currentNetworkErrorLocked() != locationFailure || gate.Status().Mode != cage.GateClosed {
+	if s.networkPaused || s.currentNetworkErrorLocked() != locationFailure || gate.Status().Mode != orvo.GateClosed {
 		t.Fatal("durable resume may clear the intent error, but cannot grant network access")
 	}
 }

@@ -47,7 +47,6 @@ import { WorkspaceSidebar } from "./workspace-sidebar";
 import { useAgentSessions as useCLISessions, desktopSessionRequest, sessionsChanged, useAgentDesktops as useAccountDesktops } from "./agent-workspace-state.mjs";
 
 import { agentDesktopPages, BUILTIN_AGENT_PLUGIN } from "./agents";
-import { linuxDesktopPage, LINUX_DESKTOP_PLUGIN } from "./linux-desktop.mjs";
 import { TERMINAL_LIMIT, liveTerminalCount } from "./session-order.mjs";
 import { InitializationGate } from "./initialization";
 import { EnvironmentStorage } from "./environment-storage";
@@ -114,8 +113,8 @@ function App() {
   const [, refreshClientPreferences] = useState(0);
   useEffect(() => {
     const refresh = () => refreshClientPreferences((value) => value + 1);
-    window.addEventListener("cage-client-preferences", refresh);
-    return () => window.removeEventListener("cage-client-preferences", refresh);
+    window.addEventListener("orvo-client-preferences", refresh);
+    return () => window.removeEventListener("orvo-client-preferences", refresh);
   }, []);
   useEffect(() => {
     const timers = new WeakMap();
@@ -178,27 +177,27 @@ function App() {
     [settingsSection, setSettingsSection] = useState("keyboard"),
     [home, setHome] = useState(true),
     [sidebarCollapsed, setSidebarCollapsed] = useState(
-      readLocal(clientStorageKey("cage-sidebar-collapsed"), false),
+      readLocal(clientStorageKey("orvo-sidebar-collapsed"), false),
     ),
     [sidebarWidth, setSidebarWidth] = useState(() =>
       clampSidebarWidth(
-        readLocal(clientStorageKey("cage-sidebar-width"), DEFAULT_SIDEBAR_WIDTH),
+        readLocal(clientStorageKey("orvo-sidebar-width"), DEFAULT_SIDEBAR_WIDTH),
         0,
       ),
     ),
     [sidebarResizing, setSidebarResizing] = useState(false),
     sidebarDrag = useRef(null),
     [browserTabLayout, setBrowserTabLayout] = useState(
-      readLocal(clientStorageKey("cage-browser-tab-layout"), "horizontal"),
+      readLocal(clientStorageKey("orvo-browser-tab-layout"), "horizontal"),
     ),
     [selectedProject, setSelectedProject] = useState(""),
     [savedProjectOrder, setSavedProjectOrder] = useState(() =>
-      readLocal(clientStorageKey("cage-sidebar-project-order"), {})),
+      readLocal(clientStorageKey("orvo-sidebar-project-order"), {})),
     [savedProjectPins, setSavedProjectPins] = useState(() =>
-      readLocal(clientStorageKey("cage-sidebar-project-pins"), {})),
+      readLocal(clientStorageKey("orvo-sidebar-project-pins"), {})),
     [savedProjectAppearance, setSavedProjectAppearance] = useState(() =>
-      readStoredProjectAppearances(clientStorageKey("cage-sidebar-project-appearance"))),
-    [savedTabs, setSavedTabs] = useState(readLocal(clientStorageKey("cage-tab-layout"), {})),
+      readStoredProjectAppearances(clientStorageKey("orvo-sidebar-project-appearance"))),
+    [savedTabs, setSavedTabs] = useState(readLocal(clientStorageKey("orvo-tab-layout"), {})),
     [privateTabMetadata, setPrivateTabMetadata] = useState({}),
     [projectDialog, setProjectDialog] = useState(null),
     [rename, setRename] = useState(null),
@@ -221,7 +220,7 @@ function App() {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
-  const appearanceStorageKey = clientStorageKey("cage-sidebar-project-appearance");
+  const appearanceStorageKey = clientStorageKey("orvo-sidebar-project-appearance");
   useEffect(() => {
     const sync = (event) => {
       if (event && event.key !== null && event.key !== appearanceStorageKey && !event.key.startsWith(appearanceStorageKey + "/")) return;
@@ -234,9 +233,9 @@ function App() {
   // Keep feedback continuous until polling observes the accepted start job.
   const clientStatus = serverStatus && { ...serverStatus, keyboard: clientKeyboard(serverStatus.keyboard) };
   const status = clientStatus && startRequest
-    ? { ...clientStatus, job: { running: true, kind: "start", message: "正在启动 Cage 环境…" } }
+    ? { ...clientStatus, job: { running: true, kind: "start", message: "正在启动 Orvo 环境…" } }
     : clientStatus;
-  const layoutScope = terminalLayoutScope(status, clientStorageKey("cage-terminal-splits"));
+  const layoutScope = terminalLayoutScope(status, clientStorageKey("orvo-terminal-splits"));
   const layoutScopeRef = useRef(layoutScope);
   layoutScopeRef.current = layoutScope;
   const terminalTabsScopeRef = useRef(terminalTabsScope);
@@ -375,7 +374,7 @@ function App() {
   const pluginsAvailable = Boolean(status?.local_vm_storage) || remotePluginsSupported;
   // The plugin list stays current, slowly, so plugin pages can sit in the main sidebar.
   const hostPlugins = useHostPlugins(pluginsAvailable && (pluginSidebar || managementPage === "plugins" ? true : "light"));
-  const pages = [...pluginPages(hostPlugins), ...agentDesktopPages(), linuxDesktopPage];
+  const pages = [...pluginPages(hostPlugins), ...agentDesktopPages()];
   const openPage = pages.find(page => page.key === pluginView);
   const pluginDesktopOpen = managementPage === "plugin-view" && openPage?.kind === "desktop-app";
   const floatingPages = floatingPluginViews
@@ -569,12 +568,12 @@ function App() {
     const clipboard = shareClipboard({
       connect: () => new WebSocket(runtimeSocketURL("/clipboard")), native,
       onStatus: setToast,
-      setActive: active => { window.cageSharedClipboardActive = active; },
+      setActive: active => { window.orvoSharedClipboardActive = active; },
       isVisible: () => windowVisibleRef.current,
     });
     clipboardRef.current = clipboard;
-    window.cageSyncClipboard = () => clipboard.sync();
-    return () => { clipboardRef.current = null; clipboard.dispose(); delete window.cageSyncClipboard; };
+    window.orvoSyncClipboard = () => clipboard.sync();
+    return () => { clipboardRef.current = null; clipboard.dispose(); delete window.orvoSyncClipboard; };
   }, [status?.ready, clipboardYielded, clipboardConnection]);
   useEffect(() => {
     clipboardRef.current?.setVisible(windowVisible);
@@ -785,6 +784,17 @@ function App() {
     if (!path) { setProjectDialog({}); return; }
     createTerminal(path).catch(error => notify(error.message));
   };
+  const runAgentCLI = async (agent) => {
+    if (busy || !status?.vm_running) return;
+    if (liveTerminalCount(tabs) + (enrollmentID ? 1 : 0) >= TERMINAL_LIMIT) {
+      notify(tr("终端数量已达上限，请先关闭不用的终端。")); return;
+    }
+    try {
+      const result = await api("/terminals", { workspace: contentWorkspace || workspace, kind: "agent", agent_id: agent });
+      showTerminal(result);
+      sessionsChanged();
+    } catch (error) { notify(error.message); }
+  };
   const newSplit = (tab, side) => {
     createTerminal(tab.workspace, { target: tab.id, side }).catch(error => notify(error.message));
   };
@@ -948,7 +958,7 @@ function App() {
   };
   const navigate = async (id, address) => {
     try {
-      const internal = /^cage:\/\/settings(?:#(general|appearance|privacy|extensions|about))?\/?$/.exec(address.trim());
+      const internal = /^orvo:\/\/settings(?:#(general|appearance|privacy|extensions|about))?\/?$/.exec(address.trim());
       if (internal) { await openBrowserSettings(internal[1] || "general"); return; }
       const url = normalizeURL(address);
       if (network.mode !== "open" && !isGuestLocalURL(url)) {
@@ -1030,7 +1040,7 @@ function App() {
           if (next.job.error) notify(next.job.error);
         }
         if (next.ready) {
-          const receivedScope = terminalLayoutScope(next, clientStorageKey("cage-terminal-splits"));
+          const receivedScope = terminalLayoutScope(next, clientStorageKey("orvo-terminal-splits"));
           const listRevision = terminalListRevision.current;
           const fetchBrowser = !next.environment_update_required && (!browserStreamReady.current || !initialized.current);
           const [browserResult, t] = await Promise.all([
@@ -1045,7 +1055,7 @@ function App() {
           ]);
           if (!live) return;
           const b = browserResult || browserSnapshot.current;
-          const legacyMetadata = readLocal(clientStorageKey("cage-tab-layout"), {})[next.environment_identity_directory || next.environment_directory || next.workspace] || {};
+          const legacyMetadata = readLocal(clientStorageKey("orvo-tab-layout"), {})[next.environment_identity_directory || next.environment_directory || next.workspace] || {};
           for (const item of t) {
             const saved = legacyMetadata["terminal:" + item.id];
             if (!item.cli_session_id || item.metadata_set || !saved || (!saved.title && !saved.pinned)) continue;
@@ -1148,7 +1158,7 @@ function App() {
           history.replaceState(null, "", location.pathname);
         }
         const config = await api("/settings");
-        window.dispatchEvent(new Event("cage-session-ready"));
+        window.dispatchEvent(new Event("orvo-session-ready"));
         if (!live) return;
         setSettings(config);
         try {
@@ -1239,12 +1249,12 @@ function App() {
       setHome(false);
       void state.select(tabId, true);
     };
-    window.addEventListener("cage-notification-preferences", onUpdated);
-    window.addEventListener("cage-notification-click", onClicked);
+    window.addEventListener("orvo-notification-preferences", onUpdated);
+    window.addEventListener("orvo-notification-click", onClicked);
     return () => {
       controller.abort();
-      window.removeEventListener("cage-notification-preferences", onUpdated);
-      window.removeEventListener("cage-notification-click", onClicked);
+      window.removeEventListener("orvo-notification-preferences", onUpdated);
+      window.removeEventListener("orvo-notification-click", onClicked);
     };
   }, []);
   useEffect(() => {
@@ -1282,7 +1292,7 @@ function App() {
         connectionId: getClientContext().connection_id,
         dedup: notificationDedupRef.current,
         onFocus: (target) => {
-          window.dispatchEvent(new CustomEvent("cage-notification-click", { detail: target }));
+          window.dispatchEvent(new CustomEvent("orvo-notification-click", { detail: target }));
         },
       }).catch(() => {});
     });
@@ -1384,13 +1394,13 @@ function App() {
     const close = () => {
       if (!document.querySelector('[role="dialog"], .settings-page')) setManagementPage("");
     };
-    document.addEventListener("cage-close-modal", close);
-    return () => document.removeEventListener("cage-close-modal", close);
+    document.addEventListener("orvo-close-modal", close);
+    return () => document.removeEventListener("orvo-close-modal", close);
   }, [managementPage]);
   useEffect(() => {
     const key = (event) => {
       // Workbench shortcuts can stop the event before remote input sees it.
-      window.dispatchEvent(new Event("cage-input-interrupted"));
+      window.dispatchEvent(new Event("orvo-input-interrupted"));
       const targetEl = event.target instanceof Element ? event.target : null;
       const inDesktopPane = Boolean(targetEl?.closest(".account-desktop-screen, .desktop-screen"));
       const inTerminal = Boolean(targetEl?.closest(".terminal-view, .xterm"));
@@ -1420,7 +1430,7 @@ function App() {
       if (intent.type === "close-modal") {
         event.preventDefault();
         event.stopImmediatePropagation();
-        document.dispatchEvent(new Event("cage-close-modal"));
+        document.dispatchEvent(new Event("orvo-close-modal"));
         return;
       }
       if (intent.type === "close-dialog") {
@@ -1438,7 +1448,7 @@ function App() {
       if (intent.type === "show-favorites") {
         event.preventDefault();
         event.stopImmediatePropagation();
-        document.dispatchEvent(new Event("cage-show-favorites"));
+        document.dispatchEvent(new Event("orvo-show-favorites"));
         return;
       }
       if (intent.type === "open-project") {
@@ -1450,8 +1460,8 @@ function App() {
       let handle;
       if (intent.type === "new-page") handle = newPage;
       else if (intent.type === "new-incognito") handle = () => openBrowserPage(undefined, true);
-      else if (intent.type === "add-favorite") handle = () => document.dispatchEvent(new Event("cage-add-favorite"));
-      else if (intent.type === "show-history") handle = () => document.dispatchEvent(new Event("cage-show-history"));
+      else if (intent.type === "add-favorite") handle = () => document.dispatchEvent(new Event("orvo-add-favorite"));
+      else if (intent.type === "show-history") handle = () => document.dispatchEvent(new Event("orvo-show-history"));
       else if (intent.type === "new-terminal") handle = newTerminalHere;
       else if (intent.type === "focus-address") {
         handle = () => {
@@ -1482,7 +1492,7 @@ function App() {
       }
     };
     window.addEventListener("keydown", key, true);
-    window.cageEditAction = (command) => {
+    window.orvoEditAction = (command) => {
       if (
         settingsOpen ||
         managementPage ||
@@ -1501,10 +1511,10 @@ function App() {
         return accountDesktopControl.current?.edit(command) || false;
       return remote.current?.edit(command) || false;
     };
-    window.cageWorkbenchAction = async (command) => {
-      window.dispatchEvent(new Event("cage-input-interrupted"));
+    window.orvoWorkbenchAction = async (command) => {
+      window.dispatchEvent(new Event("orvo-input-interrupted"));
       if (document.querySelector("[data-environment-dialog]")) {
-        if (command === "closeTab") document.dispatchEvent(new Event("cage-close-modal"));
+        if (command === "closeTab") document.dispatchEvent(new Event("orvo-close-modal"));
         return;
       }
       if (command === "settings") {
@@ -1538,7 +1548,7 @@ function App() {
         await newTerminalHere();
       if (command === "closeTab") {
         if (document.querySelector("[data-browser-dialog]")) {
-          document.dispatchEvent(new Event("cage-close-modal"));
+          document.dispatchEvent(new Event("orvo-close-modal"));
           return;
         }
         if (dialog) {
@@ -1552,7 +1562,7 @@ function App() {
           projectDialog ||
           rename
         )
-          document.dispatchEvent(new Event("cage-close-modal"));
+          document.dispatchEvent(new Event("orvo-close-modal"));
         else if (desktopOpen) setDesktopOpen(false);
         else if (current) await closeTab(current);
       }
@@ -1568,7 +1578,7 @@ function App() {
         }
         if (connectionError || fatal) {
           setDialog({
-            title: "退出 Cage",
+            title: "退出 Orvo",
             body: "工作台连接已中断，暂时无法确认环境状态。仍在运行的后台任务会继续。",
             confirm: "仅退出桌面应用",
             resolve: (confirmed) => confirmed && native("quitNow"),
@@ -1576,7 +1586,7 @@ function App() {
           return;
         }
         setDialog({
-          title: "退出 Cage",
+          title: "退出 Orvo",
           body: "退出前请保存文件和设置。可以保留环境，让后台任务继续运行；下次打开会重新连接。",
           confirm: "停止环境并退出",
           secondary: "保留运行并退出",
@@ -1592,8 +1602,8 @@ function App() {
     };
     return () => {
       window.removeEventListener("keydown", key, true);
-      delete window.cageWorkbenchAction;
-      delete window.cageEditAction;
+      delete window.orvoWorkbenchAction;
+      delete window.orvoEditAction;
     };
   }, [
     status,
@@ -1690,7 +1700,7 @@ function App() {
       ...(next.order ? { order: next.order } : {}),
     } }));
     persist(
-      "cage-tab-layout",
+      "orvo-tab-layout",
       { ...savedTabs, [tabLayoutKey]: persistent },
       setSavedTabs,
     );
@@ -1739,7 +1749,7 @@ function App() {
     resolve(value === true && dialog.check ? { checked: Boolean(dialog.checked) } : value);
   };
   const sidebarButton = side => sidebarCollapsed && side !== "right" &&
-    <ExpandSidebar onClick={() => persist("cage-sidebar-collapsed", false, setSidebarCollapsed)} />;
+    <ExpandSidebar onClick={() => persist("orvo-sidebar-collapsed", false, setSidebarCollapsed)} />;
   const expandButton = tab => (split || visibleTerminalTree) && tab && <ExpandPane onClick={() => {
     if (visibleTerminalTree) setTerminalGroups(previous => previous.filter(tree => !containsPane(tree, tab.id)));
     setLayout({ active: tab.id });
@@ -1830,7 +1840,7 @@ function App() {
           footer={
             <>
               <button onClick={cancelAutomaticExit}>
-                {quitting.error ? tr("留在 Cage") : tr("取消自动退出")}
+                {quitting.error ? tr("留在 Orvo") : tr("取消自动退出")}
               </button>
               <button onClick={quitDesktopOnly}>{tr("仅退出桌面应用")}</button>
               {quitting.error && (
@@ -1849,7 +1859,7 @@ function App() {
               {quitting.error ||
                 (connectionError
                   ? tr("正在恢复工作台连接，恢复后会继续确认停止结果。")
-                  : tr("停止完成后 Cage 会自动退出。取消自动退出只保留窗口，环境仍会停止。"))}
+                  : tr("停止完成后 Orvo 会自动退出。取消自动退出只保留窗口，环境仍会停止。"))}
             </p>
             {!quitting.error && (
               <p>
@@ -1869,10 +1879,10 @@ function App() {
       <>
         <div className="boot-screen">
           <Shield size={36} />
-          <h1>{tr("连接 Cage 工作台")}</h1>
+          <h1>{tr("连接 Orvo 工作台")}</h1>
           <p>{fatal}</p>
           <p className="muted">
-            {tr("请从 Cage 应用打开，或在终端运行") + " "}<code>cage desktop</code>。
+            {tr("请从 Orvo 应用打开，或在终端运行") + " "}<code>orvo desktop</code>。
           </p>
           <button
             className="primary"
@@ -1926,10 +1936,10 @@ function App() {
         event.currentTarget.releasePointerCapture(event.pointerId);
       }
     } catch { /* noop */ }
-    persist("cage-sidebar-width", drag.latest, setSidebarWidth);
+    persist("orvo-sidebar-width", drag.latest, setSidebarWidth);
   };
   const resetSidebarWidth = () => {
-    persist("cage-sidebar-width", clampSidebarWidth(DEFAULT_SIDEBAR_WIDTH, window.innerWidth), setSidebarWidth);
+    persist("orvo-sidebar-width", clampSidebarWidth(DEFAULT_SIDEBAR_WIDTH, window.innerWidth), setSidebarWidth);
   };
   const onSidebarResizeKeyDown = (event) => {
     const rtl = document.documentElement.dir === "rtl";
@@ -1937,13 +1947,13 @@ function App() {
       event.preventDefault();
       const step = event.key === "ArrowRight" ? SIDEBAR_WIDTH_STEP : -SIDEBAR_WIDTH_STEP;
       const width = nextSidebarWidth(shownSidebarWidth, step, rtl, window.innerWidth);
-      persist("cage-sidebar-width", width, setSidebarWidth);
+      persist("orvo-sidebar-width", width, setSidebarWidth);
     } else if (event.key === "Home") {
       event.preventDefault();
-      persist("cage-sidebar-width", MIN_SIDEBAR_WIDTH, setSidebarWidth);
+      persist("orvo-sidebar-width", MIN_SIDEBAR_WIDTH, setSidebarWidth);
     } else if (event.key === "End") {
       event.preventDefault();
-      persist("cage-sidebar-width", maxSidebarWidth(window.innerWidth), setSidebarWidth);
+      persist("orvo-sidebar-width", maxSidebarWidth(window.innerWidth), setSidebarWidth);
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       resetSidebarWidth();
@@ -1960,14 +1970,13 @@ function App() {
         {!sidebarCollapsed && (
           <>
           <WorkspaceSidebar
-            linuxDesktopOpen={pluginDesktopOpen && openPage?.key === linuxDesktopPage.key}
-            onLinuxDesktop={() => openPluginView(linuxDesktopPage)}
             selectedAgent={pluginDesktopOpen && openPage?.plugin === BUILTIN_AGENT_PLUGIN ? openPage.app.id : ""}
             onAgentDesktop={id => openPluginView(agentDesktopPages().find(page => page.app.id === id))}
+            onAgentHidden={() => { setManagementPage(""); setHome(true); }}
             tailscaleOpen={managementPage === "tailscale"}
             plugins={pluginsAvailable ? { model: hostPlugins, open: pluginSidebar, page: managementPage === "plugins" ? pluginPage : null,
               onConfirm: confirm, onOpen: () => setPluginSidebar(true), onBack: leavePlugins, onPage: openPluginPage,
-              pages: pages.filter(page => page.plugin !== BUILTIN_AGENT_PLUGIN && page.plugin !== LINUX_DESKTOP_PLUGIN), pageOpen: managementPage === "plugin-view" ? pluginView : "",
+              pages: pages.filter(page => page.plugin !== BUILTIN_AGENT_PLUGIN), pageOpen: managementPage === "plugin-view" ? pluginView : "",
               floatingOpen: floatingPages.map(page => page.key), onView: openPluginView,
               desktopRunning: pluginDesktopRunning, onDesktopStop: stopPluginDesktopApp } : null}
             updateAction={<AppUpdateButton updates={appUpdates} />}
@@ -2006,9 +2015,9 @@ function App() {
             onRename={renameTab}
             onPin={pinTab}
             splitDrag={splitDrag}
-            onProjectReorder={order => persist("cage-sidebar-project-order",
+            onProjectReorder={order => persist("orvo-sidebar-project-order",
               { ...savedProjectOrder, [tabLayoutKey]: order }, setSavedProjectOrder)}
-            onProjectPin={path => persist("cage-sidebar-project-pins",
+            onProjectPin={path => persist("orvo-sidebar-project-pins",
               { ...savedProjectPins, [tabLayoutKey]: togglePinnedProject(savedProjectPins[tabLayoutKey], path) }, setSavedProjectPins)}
             onProjectRename={path => setRename({ id: path, title: projectName(path, groups), project: true, error: "" })}
             onProjectAppearance={(path, value) =>
@@ -2033,11 +2042,9 @@ function App() {
 
             onEditor={openEditor}
             onSettings={openSettings}
-            onAccountConfirm={confirm}
-            onAccountStatus={notify}
             onSafety={() => setSafetyOpen(true)}
             onCollapse={() =>
-              persist("cage-sidebar-collapsed", true, setSidebarCollapsed)
+              persist("orvo-sidebar-collapsed", true, setSidebarCollapsed)
             }
           />
           <div
@@ -2092,7 +2099,8 @@ function App() {
               <div className="management-content">
                 {pluginDesktopOpen ? <PluginDesktopApp key={`${currentClient.connection_id || "local"}:${pluginView}`}
                   titleId={managementPage + "-title"}
-                  systemDesktop={openPage.key === linuxDesktopPage.key}
+                  agentCLI={openPage.plugin === BUILTIN_AGENT_PLUGIN}
+                  onRunCLI={runAgentCLI}
                   autoStart={!pluginDesktopStopped[openPage.key]}
                   refreshSignal={pluginDesktopSignal}
                   onRunningChange={(isRunning) => handlePluginDesktopRunning(openPage.key, isRunning)}
@@ -2149,7 +2157,7 @@ function App() {
                       {status.ready && liveBrowser?.kind === "browser-settings" && <BrowserSettingsPage
                         key={`${liveBrowser.id}:${browserSettingsRevision}`} tab={liveBrowser} tabs={tabs}
                         currentHome={settings.browser_home_url} layout={browserTabLayout}
-                        onLayoutChange={value => persist("cage-browser-tab-layout", value, setBrowserTabLayout)}
+                        onLayoutChange={value => persist("orvo-browser-tab-layout", value, setBrowserTabLayout)}
                         onSectionChange={openBrowserSettings}
                         onSaved={next => setSettings(previous => ({ ...previous, ...next }))}
                         onInternal={openInternalPage} onOpenPage={openSettingsPageResult} onConfirm={confirm} />}
@@ -2211,26 +2219,26 @@ function App() {
                     <button className="primary" onClick={() => openSettings("project")}>{tr("恢复环境存储")}</button>
                   </> : status.storage_missing && status.local_vm_storage && !isRemoteClient() ? <>
                     <h1>{tr("环境目录已不存在")}</h1>
-                    <p className="welcome-subtitle">{tr("这台电脑上的登录状态还在。请选择一个还在的本地文件夹，Cage 会在那里重新创建环境。原来的环境数据无法恢复。")}</p>
+                    <p className="welcome-subtitle">{tr("这台电脑上的登录状态还在。请选择一个还在的本地文件夹，Orvo 会在那里重新创建环境。原来的环境数据无法恢复。")}</p>
                     <EnvironmentStorage status={status} onConfirm={confirm} />
                   </> : setupProgress ? <>
-                    <h1>{status.job.error ? tr("环境安装未完成") : tr("正在安装 Cage 环境")}</h1>
+                    <h1>{status.job.error ? tr("环境安装未完成") : tr("正在安装 Orvo 环境")}</h1>
                     <SetupProgress job={status.job} onDetails={() => setDetails(true)}
                       onStop={stop} onRetry={() => startEnvironment(status.job.kind === "guest-install" ? { guest_system: status.job.setup_progress.system } : {})} disconnected={Boolean(connectionError)} />
                   </> : <>
                   <h1>
                     {busy
                       ? status.job.kind === "stop"
-                        ? tr("正在停止 Cage 环境")
+                        ? tr("正在停止 Orvo 环境")
                         : status.job.kind === "storage"
                           ? tr("正在调整环境存储")
                         : status.job.kind === "project"
                           ? tr("正在打开项目")
-                          : tr("正在准备 Cage 环境")
+                          : tr("正在准备 Orvo 环境")
                       : running
                         ? !status.ready
-                          ? tr("Cage 环境正在连接")
-                          : tr("Cage 环境已就绪")
+                          ? tr("Orvo 环境正在连接")
+                          : tr("Orvo 环境已就绪")
                         : setupProxy
                           ? tr("为 agent 准备独立工作区")
                           : brand.name}
@@ -2250,7 +2258,7 @@ function App() {
                             : tr("{0}。终端与本地文件仍可使用。", tr(network.label))} />
                     </p>
                   ) : !running && (setupProxy || !projects.length) && (
-                    <ol className="onboarding-steps" aria-label={tr("开始使用 Cage")}>
+                    <ol className="onboarding-steps" aria-label={tr("开始使用 Orvo")}>
                       {["配置代理", "启动环境", "开始工作"].map(
                         (label, index) => (
                           <li
@@ -2279,7 +2287,7 @@ function App() {
                           />
                         </span>
                         <span className="environment-summary-copy">
-                          <strong>{tr("Cage 隔离环境")}</strong>
+                          <strong>{tr("Orvo 隔离环境")}</strong>
                           <small className="environment-status-line">
                             <i className={`status-dot ${network.mode}`} />
                             {busy
@@ -2325,7 +2333,7 @@ function App() {
                           : !running
                             ? setupProxy
                               ? tr("配置网络与代理")
-                              : guestSystem?.pending ? tr("继续安装") : tr("启动 Cage 环境")
+                              : guestSystem?.pending ? tr("继续安装") : tr("启动 Orvo 环境")
                             : !status.ready
                               ? tr("恢复浏览器")
                               : !workspace
@@ -2366,7 +2374,7 @@ function App() {
                           onClick={async () => {
                             if (await confirm({
                               title: tr("保留旧 Ubuntu 环境并新建 Debian？"),
-                              body: tr("旧 Ubuntu 环境会原样移到数据目录的 state/guests-removed 文件夹，不删除任何文件。随后 Cage 下载并创建新的 Debian 环境；旧环境里的文件和登录状态不会带到新环境。"),
+                              body: tr("旧 Ubuntu 环境会原样移到数据目录的 state/guests-removed 文件夹，不删除任何文件。随后 Orvo 下载并创建新的 Debian 环境；旧环境里的文件和登录状态不会带到新环境。"),
                               confirm: tr("保留并新建 Debian"),
                             })) startEnvironment({ set_aside_abandoned: true });
                           }}
@@ -2525,13 +2533,13 @@ function App() {
             const members = groups.find(group => group.workspace === removed)?.folders || [removed];
             const currentPins = savedProjectPins[tabLayoutKey] || [];
             if (currentPins.some(path => members.includes(path))) {
-              persist("cage-sidebar-project-pins",
+              persist("orvo-sidebar-project-pins",
                 { ...savedProjectPins, [tabLayoutKey]: currentPins.filter(path => !members.includes(path)) },
                 setSavedProjectPins);
             }
             const currentOrder = savedProjectOrder[tabLayoutKey] || [];
             if (currentOrder.some(path => members.includes(path))) {
-              persist("cage-sidebar-project-order",
+              persist("orvo-sidebar-project-order",
                 { ...savedProjectOrder, [tabLayoutKey]: currentOrder.filter(path => !members.includes(path)) },
                 setSavedProjectOrder);
             }
@@ -2654,7 +2662,7 @@ function App() {
                   setTransfer(null);
                 }}
               >
-                {tr("粘贴到 Cage")}
+                {tr("粘贴到 Orvo")}
               </button>
             </>
           }

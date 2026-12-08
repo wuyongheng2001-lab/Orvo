@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 )
 
 func TestClassifyDialFailure(t *testing.T) {
-	const dial = `time="2026-11-29T12:00:00Z" level=warning msg="[TCP] dial CAGE (match InUser/cage) 127.0.0.1:50000 --> ipv4.icanhazip.com:443 error: `
+	const dial = `time="2026-11-29T12:00:00Z" level=warning msg="[TCP] dial ORVO (match InUser/orvo) 127.0.0.1:50000 --> ipv4.icanhazip.com:443 error: `
 	for _, tc := range []struct {
 		name, line, stage, cause string
 	}{
@@ -58,7 +58,7 @@ func TestClassifyDialFailure(t *testing.T) {
 		}
 	}
 	for _, line := range []string{
-		`level=info msg="[TCP] 127.0.0.1:50000 --> ipv4.icanhazip.com:443 match Match using CAGE"`,
+		`level=info msg="[TCP] 127.0.0.1:50000 --> ipv4.icanhazip.com:443 match Match using ORVO"`,
 		`level=warning msg="Mihomo shutting down"`,
 		"connect error: context deadline exceeded",
 		"REALITY Authentication: true",
@@ -93,40 +93,40 @@ func TestDialFailureRecordSurvivesRedaction(t *testing.T) {
 
 func TestCoreLogStreamNamesOnlyTheConfirmedHop(t *testing.T) {
 	const relay, relay2, exit = "0123456789abcdef01234567", "fedcba9876543210fedcba98", "89abcdef0123456789abcdef"
-	chain := "proxies: [{name: " + relay + ", type: vless, server: 198.51.100.1, port: 443}, {name: " + exit + ", type: vless, server: exit.example.com, port: 8443, dialer-proxy: " + relay + "}]\nproxy-groups: [{name: CAGE, type: select, proxies: [" + exit + "]}]\n"
-	relayGroupChain := "proxies: [{name: " + relay + ", type: anytls, server: 198.51.100.1, port: 443}, {name: " + relay2 + ", type: anytls, server: 198.51.100.2, port: 443}, {name: " + exit + ", type: vless, server: exit.example.com, port: 8443, dialer-proxy: CAGE-RELAY-0}]\nproxy-groups: [{name: CAGE, type: select, proxies: [" + exit + "]}, {name: CAGE-RELAY-0, type: fallback, proxies: [" + relay + ", " + relay2 + "]}]\n"
+	chain := "proxies: [{name: " + relay + ", type: vless, server: 198.51.100.1, port: 443}, {name: " + exit + ", type: vless, server: exit.example.com, port: 8443, dialer-proxy: " + relay + "}]\nproxy-groups: [{name: ORVO, type: select, proxies: [" + exit + "]}]\n"
+	relayGroupChain := "proxies: [{name: " + relay + ", type: anytls, server: 198.51.100.1, port: 443}, {name: " + relay2 + ", type: anytls, server: 198.51.100.2, port: 443}, {name: " + exit + ", type: vless, server: exit.example.com, port: 8443, dialer-proxy: ORVO-RELAY-0}]\nproxy-groups: [{name: ORVO, type: select, proxies: [" + exit + "]}, {name: ORVO-RELAY-0, type: fallback, proxies: [" + relay + ", " + relay2 + "]}]\n"
 	single := func(server string) string {
-		return "proxies: [{name: " + exit + ", type: vless, server: " + server + ", port: 443}]\nproxy-groups: [{name: CAGE, type: select, proxies: [" + exit + "]}]\n"
+		return "proxies: [{name: " + exit + ", type: vless, server: " + server + ", port: 443}]\nproxy-groups: [{name: ORVO, type: select, proxies: [" + exit + "]}]\n"
 	}
 	for _, tc := range []struct {
 		name, config, line string
 		want               DialFailure
 	}{
-		{"relay", chain, "[TCP] dial CAGE --> ipv4.icanhazip.com:443 error: exit.example.com:8443 connect error: 198.51.100.1:443 connect error: REALITY authentication failed",
+		{"relay", chain, "[TCP] dial ORVO --> ipv4.icanhazip.com:443 error: exit.example.com:8443 connect error: 198.51.100.1:443 connect error: REALITY authentication failed",
 			DialFailure{DialStageHandshake, "reality", RouteHopRelay, false}},
-		{"exit", chain, "[TCP] dial CAGE --> ipv4.icanhazip.com:443 error: EXIT.example.com:8443 connect error: REALITY authentication failed",
+		{"exit", chain, "[TCP] dial ORVO --> ipv4.icanhazip.com:443 error: EXIT.example.com:8443 connect error: REALITY authentication failed",
 			DialFailure{DialStageHandshake, "reality", RouteHopExit, true}},
-		{"relay refused", chain, "[TCP] dial CAGE --> ipv4.icanhazip.com:443 error: exit.example.com:8443 connect error: 198.51.100.1:443 connect error: dial tcp 198.51.100.1:443: connect: connection refused",
+		{"relay refused", chain, "[TCP] dial ORVO --> ipv4.icanhazip.com:443 error: exit.example.com:8443 connect error: 198.51.100.1:443 connect error: dial tcp 198.51.100.1:443: connect: connection refused",
 			DialFailure{DialStageConnect, "refused", RouteHopRelay, false}},
-		{"exit closed behind the relay", chain, "[TCP] dial CAGE --> ipv4.icanhazip.com:443 error: exit.example.com:8443 connect error: EOF",
+		{"exit closed behind the relay", chain, "[TCP] dial ORVO --> ipv4.icanhazip.com:443 error: exit.example.com:8443 connect error: EOF",
 			DialFailure{DialStageHandshake, "closed", RouteHopExit, true}},
-		{"exit behind relay group", relayGroupChain, "[TCP] dial CAGE --> ipv4.icanhazip.com:443 error: exit.example.com:8443 connect error: REALITY authentication failed",
+		{"exit behind relay group", relayGroupChain, "[TCP] dial ORVO --> ipv4.icanhazip.com:443 error: exit.example.com:8443 connect error: REALITY authentication failed",
 			DialFailure{DialStageHandshake, "reality", RouteHopExit, true}},
-		{"relay group candidate failed", relayGroupChain, "[TCP] dial CAGE --> ipv4.icanhazip.com:443 error: exit.example.com:8443 connect error: 198.51.100.2:443 connect error: dial tcp 198.51.100.2:443: connect: connection refused",
+		{"relay group candidate failed", relayGroupChain, "[TCP] dial ORVO --> ipv4.icanhazip.com:443 error: exit.example.com:8443 connect error: 198.51.100.2:443 connect error: dial tcp 198.51.100.2:443: connect: connection refused",
 			DialFailure{DialStageConnect, "refused", RouteHopRelay, false}},
-		{"shared endpoint with relay group", "proxies: [{name: " + relay + ", type: anytls, server: 198.51.100.1, port: 443}, {name: " + relay2 + ", type: anytls, server: exit.example.com, port: 8443}, {name: " + exit + ", type: vless, server: exit.example.com, port: 8443, dialer-proxy: CAGE-RELAY-0}]\nproxy-groups: [{name: CAGE, type: select, proxies: [" + exit + "]}, {name: CAGE-RELAY-0, type: fallback, proxies: [" + relay + ", " + relay2 + "]}]\n",
-			"[TCP] dial CAGE --> ipv4.icanhazip.com:443 error: exit.example.com:8443 connect error: REALITY authentication failed",
+		{"shared endpoint with relay group", "proxies: [{name: " + relay + ", type: anytls, server: 198.51.100.1, port: 443}, {name: " + relay2 + ", type: anytls, server: exit.example.com, port: 8443}, {name: " + exit + ", type: vless, server: exit.example.com, port: 8443, dialer-proxy: ORVO-RELAY-0}]\nproxy-groups: [{name: ORVO, type: select, proxies: [" + exit + "]}, {name: ORVO-RELAY-0, type: fallback, proxies: [" + relay + ", " + relay2 + "]}]\n",
+			"[TCP] dial ORVO --> ipv4.icanhazip.com:443 error: exit.example.com:8443 connect error: REALITY authentication failed",
 			DialFailure{DialStageHandshake, "reality", "", true}},
-		{"single", single(`"2001:db8::1"`), "[TCP] dial CAGE --> ipv4.icanhazip.com:443 error: [2001:db8::1]:443 connect error: REALITY authentication failed",
+		{"single", single(`"2001:db8::1"`), "[TCP] dial ORVO --> ipv4.icanhazip.com:443 error: [2001:db8::1]:443 connect error: REALITY authentication failed",
 			DialFailure{DialStageHandshake, "reality", RouteHopSingle, false}},
-		{"single unbound", single("198.51.100.1"), "[TCP] dial CAGE --> ipv4.icanhazip.com:443 error: 198.51.100.1:443 connect error: dial tcp 198.51.100.1:443: connect: can't assign requested address",
+		{"single unbound", single("198.51.100.1"), "[TCP] dial ORVO --> ipv4.icanhazip.com:443 error: 198.51.100.1:443 connect error: dial tcp 198.51.100.1:443: connect: can't assign requested address",
 			DialFailure{DialStageBind, "address-unavailable", RouteHopSingle, false}},
-		{"shared endpoint", "proxies: [{name: " + relay + ", type: vless, server: 198.51.100.1, port: 443}, {name: " + exit + ", type: vless, server: 198.51.100.1, port: 443, dialer-proxy: " + relay + "}]\nproxy-groups: [{name: CAGE, type: select, proxies: [" + exit + "]}]\n",
-			"[TCP] dial CAGE --> ipv4.icanhazip.com:443 error: 198.51.100.1:443 connect error: 198.51.100.1:443 connect error: REALITY authentication failed",
+		{"shared endpoint", "proxies: [{name: " + relay + ", type: vless, server: 198.51.100.1, port: 443}, {name: " + exit + ", type: vless, server: 198.51.100.1, port: 443, dialer-proxy: " + relay + "}]\nproxy-groups: [{name: ORVO, type: select, proxies: [" + exit + "]}]\n",
+			"[TCP] dial ORVO --> ipv4.icanhazip.com:443 error: 198.51.100.1:443 connect error: 198.51.100.1:443 connect error: REALITY authentication failed",
 			DialFailure{DialStageHandshake, "reality", "", false}},
-		{"endpoint outside route", single("198.51.100.1"), "[TCP] dial CAGE --> ipv4.icanhazip.com:443 error: 192.0.2.9:443 connect error: REALITY authentication failed",
+		{"endpoint outside route", single("198.51.100.1"), "[TCP] dial ORVO --> ipv4.icanhazip.com:443 error: 192.0.2.9:443 connect error: REALITY authentication failed",
 			DialFailure{DialStageHandshake, "reality", "", false}},
-		{"single domain timed out", single("node.example.com"), "[TCP] dial CAGE --> ipv4.icanhazip.com:443 error: node.example.com:443 connect error: dial tcp 203.0.113.5:443: i/o timeout",
+		{"single domain timed out", single("node.example.com"), "[TCP] dial ORVO --> ipv4.icanhazip.com:443 error: node.example.com:443 connect error: dial tcp 203.0.113.5:443: i/o timeout",
 			DialFailure{DialStageConnect, "timeout", RouteHopSingle, true}},
 		{"no endpoint", single("198.51.100.1"), "REALITY authentication failed",
 			DialFailure{DialStageHandshake, "reality", "", false}},
@@ -142,7 +142,7 @@ func TestCoreLogStreamNamesOnlyTheConfirmedHop(t *testing.T) {
 			store := diagnostics.New(profile)
 			stream := CoreLogStream(store, profile, "warn")
 			_, _ = stream.Write([]byte(tc.line + "\n"))
-			_, _ = stream.Write([]byte("level=info msg=\"[TCP] 127.0.0.1:50000 --> ipv4.icanhazip.com:443 match Match using CAGE\"\n"))
+			_, _ = stream.Write([]byte("level=info msg=\"[TCP] 127.0.0.1:50000 --> ipv4.icanhazip.com:443 match Match using ORVO\"\n"))
 			_ = stream.Close()
 			events, err := store.EventsSince(time.Now().Add(-time.Minute), "proxy")
 			if err != nil {

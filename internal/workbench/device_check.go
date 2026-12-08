@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/guestprofile"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestprofile"
 )
 
 type deviceObservation struct {
@@ -234,7 +234,7 @@ func evaluateDevice(p *guestprofile.Profile, v *deviceObservation) ([]deviceChec
 
 // Fixed local commands return only public fields. No process arguments,
 // account files, application profiles or full PulseAudio properties leave it.
-const deviceSystemProbe = `python3 - <<'CAGE_DEVICE_SYSTEM'
+const deviceSystemProbe = `python3 - <<'ORVO_DEVICE_SYSTEM'
 import json, os, pwd, socket, subprocess
 account=pwd.getpwuid(os.getuid())
 result={'hostname':socket.gethostname(),'username':account.pw_name,'home':account.pw_dir,'audio_name':'','audio_description':''}
@@ -247,7 +247,7 @@ try:
 except Exception:
     pass
 print(json.dumps(result))
-CAGE_DEVICE_SYSTEM`
+ORVO_DEVICE_SYSTEM`
 
 func (s *Server) deviceCheck(w http.ResponseWriter, r *http.Request) {
 	if !s.hasTrustedView(r) {

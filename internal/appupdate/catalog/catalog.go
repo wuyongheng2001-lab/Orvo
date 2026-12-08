@@ -10,7 +10,7 @@ import (
 	"golang.org/x/mod/semver"
 )
 
-const Repository = "Lee-xeo/Claude-Cage"
+const Repository = "wuyongheng2001-lab/Orvo"
 const ReleasesURL = "https://api.github.com/repos/" + Repository + "/releases?per_page=100"
 
 // Releases must stay below the limit of every published App that still updates
@@ -39,18 +39,18 @@ type Candidate struct {
 func archiveName(version, goos, goarch string) (string, error) {
 	switch {
 	case goos == "darwin" && goarch == "arm64":
-		return "Cage-" + version + "-macos-arm64.dmg", nil
+		return "Orvo-" + version + "-macos-arm64.dmg", nil
 	case goos == "darwin" && goarch == "amd64":
-		return "Cage-" + version + "-macos-amd64.dmg", nil
+		return "Orvo-" + version + "-macos-amd64.dmg", nil
 	case goos == "windows" && goarch == "amd64":
-		return "Cage-" + version + "-windows-amd64-setup.exe", nil
+		return "Orvo-" + version + "-windows-amd64-setup.exe", nil
 	// Linux uses the Debian package manager to install this asset.
 	case goos == "linux" && goarch == "amd64":
-		return "Cage-" + version + "-linux-amd64.deb", nil
+		return "Orvo-" + version + "-linux-amd64.deb", nil
 	case goos == "android" && goarch == "arm64":
-		return "Cage-" + version + "-android-arm64.apk", nil
+		return "Orvo-" + version + "-android-arm64.apk", nil
 	default:
-		return "", errors.New("此平台尚无 Cage 应用内更新发行包")
+		return "", errors.New("此平台尚无 Orvo 应用内更新发行包")
 	}
 }
 

@@ -13,12 +13,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
-	"github.com/Lee-xeo/Claude-Cage/internal/state"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm/vmtest"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/state"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm/vmtest"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 )
 
 // guest answers like a VM: the probe by its shares (lost when the test says
@@ -101,10 +101,10 @@ func (se *startEnv) base() {
 	os.WriteFile(se.state.Path(state.BaseBuiltBy), []byte("0.3.0\n"), 0o644)
 }
 
-func TestCageRefusesSecondActiveEnvironment(t *testing.T) {
+func TestOrvoRefusesSecondActiveEnvironment(t *testing.T) {
 	se := newStartEnv(t)
 	se.base()
-	t.Setenv("CAGE_AGENTS_CONFIG", "/unused-by-rejected-command")
+	t.Setenv("ORVO_CONFIG", "/unused-by-rejected-command")
 	se.fake.VMs["other-workspace"] = &vm.Instance{Name: "other-workspace", Status: vm.Running}
 	if code := se.run("run", "true"); code != 1 || !strings.Contains(se.out(), "one persistent environment") {
 		t.Fatalf("second workspace was not refused: %d %s", code, se.out())
@@ -114,7 +114,7 @@ func TestCageRefusesSecondActiveEnvironment(t *testing.T) {
 	}
 }
 
-func TestCageProjectGitWritesAndStoppedMountMigration(t *testing.T) {
+func TestOrvoProjectGitWritesAndStoppedMountMigration(t *testing.T) {
 	se := newStartEnv(t)
 	se.base()
 	if code := se.run("run", "true"); code != 0 {
@@ -128,27 +128,27 @@ func TestCageProjectGitWritesAndStoppedMountMigration(t *testing.T) {
 	// Simulate an older stopped VM whose lima.yaml still carries readonlyNames.
 	inst.Mounts[0].SSHFS.ReadonlyNames = []string{".git", ".hg", ".sl", ".jj"}
 	inst.Status = vm.Stopped
-	configPath := filepath.Join(se.home, "cage-config.json")
-	data, err := json.Marshal(cage.DefaultConfig())
+	configPath := filepath.Join(se.home, "orvo-config.json")
+	data, err := json.Marshal(orvo.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err = os.WriteFile(configPath, data, 0600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("CAGE_AGENTS_CONFIG", configPath)
+	t.Setenv("ORVO_CONFIG", configPath)
 	if code := se.run("run", "true"); code != 0 {
-		t.Fatalf("Cage migration: %d %s", code, se.out())
+		t.Fatalf("Orvo migration: %d %s", code, se.out())
 	}
 	inst = se.fake.VMs[name]
 	if len(inst.Mounts) != 1 || !inst.Mounts[0].Writable || vm.Confined(inst) != nil {
-		t.Fatal("Cage lost the writable, confined project mount")
+		t.Fatal("Orvo lost the writable, confined project mount")
 	}
 	if len(inst.Mounts[0].SSHFS.ReadonlyNames) != 0 {
-		t.Fatalf("Cage retained legacy readonly names: %v", inst.Mounts[0].SSHFS.ReadonlyNames)
+		t.Fatalf("Orvo retained legacy readonly names: %v", inst.Mounts[0].SSHFS.ReadonlyNames)
 	}
 	if code := se.run("run", "true"); code != 0 {
-		t.Fatalf("Cage reuse required confirmation: %d %s", code, se.out())
+		t.Fatalf("Orvo reuse required confirmation: %d %s", code, se.out())
 	}
 }
 

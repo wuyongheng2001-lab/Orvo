@@ -1,5 +1,5 @@
 // Real client service and browser interaction, using only a fresh temp profile.
-// No cloud host or personal Cage configuration is accessed.
+// No cloud host or personal Orvo configuration is accessed.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
@@ -8,13 +8,13 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.CAGE_PLAYWRIGHT_MODULE || "playwright");
-const executable = process.env.CAGE_CLIENT_BINARY;
-if (!executable) throw new Error("Set CAGE_CLIENT_BINARY to the newly built client binary");
-const profile = await mkdtemp(join(tmpdir(), "cage-remote-host-ui-"));
-const artifacts = resolve(process.env.CAGE_REMOTE_QA_DIR || join(profile, "artifacts"));
+const { chromium } = require(process.env.ORVO_PLAYWRIGHT_MODULE || "playwright");
+const executable = process.env.ORVO_CLIENT_BINARY;
+if (!executable) throw new Error("Set ORVO_CLIENT_BINARY to the newly built client binary");
+const profile = await mkdtemp(join(tmpdir(), "orvo-remote-host-ui-"));
+const artifacts = resolve(process.env.ORVO_REMOTE_QA_DIR || join(profile, "artifacts"));
 await mkdir(artifacts, { recursive: true });
-const service = spawn(executable, ["serve"], { env: { ...process.env, CAGE_AGENTS_CONFIG: join(profile, "config.json") }, stdio: "ignore" });
+const service = spawn(executable, ["serve"], { env: { ...process.env, ORVO_CONFIG: join(profile, "config.json") }, stdio: "ignore" });
 let browser;
 let page;
 try {
@@ -28,7 +28,7 @@ try {
   const launched = await fetch(`${origin}/api/launch`, { method: "POST", headers: { "Content-Type": "application/json", Origin: origin }, body: JSON.stringify({ token: control.token }) });
   assert.equal(launched.status, 200);
   const entry = await launched.json();
-  browser = await chromium.launch({ headless: true, executablePath: process.env.CAGE_TEST_BROWSER_PATH });
+  browser = await chromium.launch({ headless: true, executablePath: process.env.ORVO_TEST_BROWSER_PATH });
   page = await browser.newPage({ viewport: { width: 1280, height: 850 } });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -41,7 +41,7 @@ try {
   await sidebar.getByText("还没有远程主机", { exact: true }).waitFor();
   const agentHost = { name: "Agent 新增的测试主机", host: "example.invalid", user: "fixture", port: 22,
     platform: "linux", auth: { kind: "agent" } };
-  const agentEnv = { ...process.env, CAGE_AGENTS_CONFIG: join(profile, "config.json") };
+  const agentEnv = { ...process.env, ORVO_CONFIG: join(profile, "config.json") };
   execFileSync(executable, ["agent", "call", "client.hosts.create", "--scope", "client", "--input", "-"],
     { env: agentEnv, encoding: "utf8", input: JSON.stringify(agentHost), timeout: 10000 });
   const listed = execFileSync(executable, ["agent", "call", "client.hosts", "--scope", "client"],
@@ -59,7 +59,7 @@ try {
   await page.getByLabel("主机名称", { exact: true }).fill("隔离 UI 测试主机");
   await page.getByLabel("服务器地址", { exact: true }).fill("127.0.0.1");
   await page.getByLabel("SSH 端口", { exact: true }).fill("9");
-  await page.getByLabel("SSH 用户名", { exact: true }).fill("cage-test");
+  await page.getByLabel("SSH 用户名", { exact: true }).fill("orvo-test");
   const auth = page.getByRole("combobox", { name: "SSH 登录方式" });
   const keyField = page.getByLabel("本机私钥文件", { exact: true });
   // Opening the floating list keeps both the dialog and its fields in place.
@@ -134,7 +134,7 @@ try {
   await page.getByText("还没有远程主机", { exact: true }).waitFor();
   assert.deepEqual(JSON.parse(await readFile(join(profile, "remote-hosts.json"), "utf8")).hosts, []);
   assert.deepEqual(errors, []);
-  const result = { ok: true, scope: "真实本地 cage-client 服务和 Chromium；独立临时配置；连接失败路径", checks: ["refresh-after-external-agent-create", "refresh-after-external-host-edit", "thin-client-no-local-account", "host-crud-and-persistence", "inline-dropdown-layout", "keyboard-choice", "mobile-layout", "connection-error-no-local-fallback", "remove-cancel-and-confirm"], notTested: ["真实云端服务器连接与容器工作负载", "macOS、Windows、Linux 原生窗口交互"], pageErrors: errors };
+  const result = { ok: true, scope: "真实本地 orvo-client 服务和 Chromium；独立临时配置；连接失败路径", checks: ["refresh-after-external-agent-create", "refresh-after-external-host-edit", "thin-client-no-local-account", "host-crud-and-persistence", "inline-dropdown-layout", "keyboard-choice", "mobile-layout", "connection-error-no-local-fallback", "remove-cancel-and-confirm"], notTested: ["真实云端服务器连接与容器工作负载", "macOS、Windows、Linux 原生窗口交互"], pageErrors: errors };
   await writeFile(join(artifacts, "result.json"), JSON.stringify(result, null, 2));
   console.log(JSON.stringify({ ...result, artifacts }));
 } catch (error) {

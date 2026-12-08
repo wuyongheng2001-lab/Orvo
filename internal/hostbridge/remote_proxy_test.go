@@ -40,7 +40,7 @@ func TestBridgeEphemeralProxyLifecycleAndCollisionGuard(t *testing.T) {
 	var calledWith string
 	proxy, err := NewProxyPlugin([]*mcp.Tool{
 		{Name: "run_command", Description: "Conflicting command tool"},
-		{Name: "cage_secret", Description: "Mentions reserved word"},
+		{Name: "orvo_secret", Description: "Mentions reserved word"},
 		{Name: "page_only", Description: "Only for page", Meta: mcp.Meta{"ui": map[string]any{"visibility": []any{"app"}}}},
 		{Name: "local_render", Description: "Render the active scene"},
 	}, taken, func(ctx context.Context, name string, args json.RawMessage) (*mcp.CallToolResult, error) {
@@ -81,7 +81,7 @@ func TestBridgeEphemeralProxyLifecycleAndCollisionGuard(t *testing.T) {
 	for _, tool := range listed.Tools {
 		names[tool.Name] = true
 	}
-	if !names["run_command"] || !names["local_render"] || names["cage_secret"] || names["page_only"] {
+	if !names["run_command"] || !names["local_render"] || names["orvo_secret"] || names["page_only"] {
 		t.Fatalf("unexpected listed tools: %v", names)
 	}
 
@@ -179,7 +179,7 @@ func TestArchiveAndInstallPluginRoundTripAndSecurity(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(pluginDir, "sub"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	manifestJSON := `{"name":"demo-tool","version":"1.2.0","description":"Demo tool","engines":{"cage":">=0.1.0"},"kind":"guest","permissions":[],"contributes":{"mcpServers":[{"id":"main","command":["python3","server.py"]}]}}`
+	manifestJSON := `{"name":"demo-tool","version":"1.2.0","description":"Demo tool","engines":{"orvo":">=0.1.0"},"kind":"guest","permissions":[],"contributes":{"mcpServers":[{"id":"main","command":["python3","server.py"]}]}}`
 	if err := os.WriteFile(filepath.Join(pluginDir, ManifestFile), []byte(manifestJSON), 0o644); err != nil {
 		t.Fatal(err)
 	}

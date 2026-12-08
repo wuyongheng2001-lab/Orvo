@@ -40,7 +40,7 @@ func TestGuestSSHNegotiatesPinnedHostKeyAndRejectsReplacement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	known := fmt.Sprintf("cage-container-%s %s", r.identity, ssh.MarshalAuthorizedKey(pinned.PublicKey()))
+	known := fmt.Sprintf("orvo-container-%s %s", r.identity, ssh.MarshalAuthorizedKey(pinned.PublicKey()))
 	if err := os.WriteFile(filepath.Join(r.InstanceDir(), "known_hosts"), []byte(known), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestGuestSSHNegotiatesPinnedHostKeyAndRejectsReplacement(t *testing.T) {
 			t.Fatal(err)
 		}
 		_ = connection.SetDeadline(time.Now().Add(3 * time.Second))
-		client, _, _, err := ssh.NewClientConn(connection, "cage-container-"+r.identity+":22", configuration)
+		client, _, _, err := ssh.NewClientConn(connection, "orvo-container-"+r.identity+":22", configuration)
 		if replacement && err == nil {
 			t.Error("replaced guest host key was accepted")
 		}

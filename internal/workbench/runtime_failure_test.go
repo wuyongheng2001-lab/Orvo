@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 )
 
 func TestFirstStartReportsUnreachableProxyBeforeImageSetup(t *testing.T) {
@@ -37,7 +37,7 @@ func TestFirstStartReportsUnreachableProxyBeforeImageSetup(t *testing.T) {
 		t.Setenv("TEMP", root)
 	}
 	s := testServer(t)
-	if err := writePrivate(filepath.Join(s.profile, "environment.json"), cage.EnvironmentRecord{Directory: t.TempDir()}); err != nil {
+	if err := writePrivate(filepath.Join(s.profile, "environment.json"), orvo.EnvironmentRecord{Directory: t.TempDir()}); err != nil {
 		t.Fatal(err)
 	}
 	setupUnreachableManagedProxy(t, s)
@@ -62,7 +62,7 @@ func TestStartEnvironmentRejectsLimaSocketPathBeforeProxy(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := &Server{profile: profile, configPath: filepath.Join(profile, "config.json")}
-	data, err := json.Marshal(cage.EnvironmentRecord{Directory: t.TempDir()})
+	data, err := json.Marshal(orvo.EnvironmentRecord{Directory: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,14 +72,14 @@ func TestStartEnvironmentRejectsLimaSocketPathBeforeProxy(t *testing.T) {
 	// No configuration or proxy exists yet. The path diagnostic should come
 	// first and never include the private directory.
 	err = s.startEnvironment(false)
-	if !errors.Is(err, cage.ErrLimaSocketPathTooLong) || !strings.Contains(err.Error(), "更短的本地目录") ||
+	if !errors.Is(err, orvo.ErrLimaSocketPathTooLong) || !strings.Contains(err.Error(), "更短的本地目录") ||
 		strings.Contains(err.Error(), profile) {
 		t.Fatalf("start did not report a path-free Lima preflight failure: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(profile, "container.json"), []byte("{}"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.startEnvironment(false); err == nil || errors.Is(err, cage.ErrLimaSocketPathTooLong) {
+	if err := s.startEnvironment(false); err == nil || errors.Is(err, orvo.ErrLimaSocketPathTooLong) {
 		t.Fatalf("container should report its own invalid config without checking Lima: %v", err)
 	}
 }
@@ -88,10 +88,10 @@ func TestStartEnvironmentRejectsLimaSocketPathBeforeProxy(t *testing.T) {
 // The next CLI process (including the stop used by settings and quit) must
 // see the user's original Lima home. Run the workbench side in a subprocess
 // so its process-wide Lima initialization cannot affect other tests.
-func TestRunCageAfterLimaInitialization(t *testing.T) {
-	const role = "CAGE_TEST_LIMA_PROCESS"
-	const wantHome = "CAGE_TEST_EXPECTED_LIMA_HOME"
-	const testArg = "-test.run=^TestRunCageAfterLimaInitialization$"
+func TestRunOrvoAfterLimaInitialization(t *testing.T) {
+	const role = "ORVO_TEST_LIMA_PROCESS"
+	const wantHome = "ORVO_TEST_EXPECTED_LIMA_HOME"
+	const testArg = "-test.run=^TestRunOrvoAfterLimaInitialization$"
 	exe, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
@@ -104,7 +104,7 @@ func TestRunCageAfterLimaInitialization(t *testing.T) {
 	case "workbench":
 		s := testServer(t)
 		s.exe = exe
-		if err := writePrivate(filepath.Join(s.profile, "environment.json"), cage.EnvironmentRecord{Directory: t.TempDir()}); err != nil {
+		if err := writePrivate(filepath.Join(s.profile, "environment.json"), orvo.EnvironmentRecord{Directory: t.TempDir()}); err != nil {
 			t.Fatal(err)
 		}
 		home := t.TempDir()
@@ -117,12 +117,12 @@ func TestRunCageAfterLimaInitialization(t *testing.T) {
 			t.Fatalf("workbench LIMA_HOME = %q, want %q", got, s.deviceResetLimaHome())
 		}
 		t.Setenv(role, "child")
-		if _, err := s.submitJob("stop", func() error { return s.runCage(testArg) }); err != nil {
+		if _, err := s.submitJob("stop", func() error { return s.runOrvo(testArg) }); err != nil {
 			t.Fatal(err)
 		}
 		s.jobs.workers.Wait()
 		if job := s.jobs.snapshot(); job.Error != "" {
-			t.Fatalf("runCage: %s\n%s", job.Error, job.Log)
+			t.Fatalf("runOrvo: %s\n%s", job.Error, job.Log)
 		}
 	default:
 		t.Setenv(role, "workbench")
@@ -133,13 +133,13 @@ func TestRunCageAfterLimaInitialization(t *testing.T) {
 	}
 }
 
-func TestRunCagePreservesOriginalVMError(t *testing.T) {
-	if os.Getenv("CAGE_TEST_START_FAILURE_HELPER") == "1" {
+func TestRunOrvoPreservesOriginalVMError(t *testing.T) {
+	if os.Getenv("ORVO_TEST_START_FAILURE_HELPER") == "1" {
 		fmt.Fprintln(os.Stderr, "Error: QEMU 启动失败：WHPX: Failed to enable nested virtualization, hr=80370302 token=private-test-token")
 		fmt.Fprintln(os.Stderr, "Error: Failed to start base VM. Full log: local diagnostic logs")
 		os.Exit(7)
 	}
-	t.Setenv("CAGE_TEST_START_FAILURE_HELPER", "1")
+	t.Setenv("ORVO_TEST_START_FAILURE_HELPER", "1")
 	s := testServer(t)
 	if err := writePrivate(s.profile+string(os.PathSeparator)+"environment.json", map[string]string{"directory": t.TempDir()}); err != nil {
 		t.Fatal(err)
@@ -149,7 +149,7 @@ func TestRunCagePreservesOriginalVMError(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.exe = exe
-	if _, err := s.submitJob("setup", func() error { return s.runCage("-test.run=^TestRunCagePreservesOriginalVMError$") }); err != nil {
+	if _, err := s.submitJob("setup", func() error { return s.runOrvo("-test.run=^TestRunOrvoPreservesOriginalVMError$") }); err != nil {
 		t.Fatal(err)
 	}
 	job := awaitJobIdle(t, &s.jobs)
@@ -183,8 +183,8 @@ func TestGuestMemoryFailureHintNamesBothWindowsMeasures(t *testing.T) {
 // Issue #1486: the base system's first boot ran the Debian APT bootstrap under
 // cloud-init. Its download failed with an APT marker that Lima relayed as a
 // logrus line, and the job only said the program ended with exit status 1.
-func TestRunCageExplainsCloudInitAPTFailure(t *testing.T) {
-	if os.Getenv("CAGE_TEST_CLOUD_INIT_APT_FAILURE") == "1" {
+func TestRunOrvoExplainsCloudInitAPTFailure(t *testing.T) {
+	if os.Getenv("ORVO_TEST_CLOUD_INIT_APT_FAILURE") == "1" {
 		for _, line := range []string{
 			"Detected dependency provisioning scripts, running before default dependency installation",
 			"Updating Debian APT 3.0.3 to a version with the delayed-item memory fix...",
@@ -201,7 +201,7 @@ func TestRunCageExplainsCloudInitAPTFailure(t *testing.T) {
 		fmt.Fprintln(os.Stderr, "Error: Failed to start base VM. Full log: local diagnostic logs")
 		os.Exit(1)
 	}
-	t.Setenv("CAGE_TEST_CLOUD_INIT_APT_FAILURE", "1")
+	t.Setenv("ORVO_TEST_CLOUD_INIT_APT_FAILURE", "1")
 	s := testServer(t)
 	if err := writePrivate(s.profile+string(os.PathSeparator)+"environment.json", map[string]string{"directory": t.TempDir()}); err != nil {
 		t.Fatal(err)
@@ -211,7 +211,7 @@ func TestRunCageExplainsCloudInitAPTFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.exe = exe
-	if _, err := s.submitJob("setup", func() error { return s.runCage("-test.run=^TestRunCageExplainsCloudInitAPTFailure$") }); err != nil {
+	if _, err := s.submitJob("setup", func() error { return s.runOrvo("-test.run=^TestRunOrvoExplainsCloudInitAPTFailure$") }); err != nil {
 		t.Fatal(err)
 	}
 	job := awaitJobIdle(t, &s.jobs)
@@ -227,26 +227,26 @@ func TestRunCageExplainsCloudInitAPTFailure(t *testing.T) {
 	}
 }
 
-func TestRunCageExplainsCommonFailure(t *testing.T) {
-	if output := os.Getenv("CAGE_TEST_READABLE_FAILURE"); output != "" {
+func TestRunOrvoExplainsCommonFailure(t *testing.T) {
+	if output := os.Getenv("ORVO_TEST_READABLE_FAILURE"); output != "" {
 		fmt.Fprintln(os.Stderr, output)
 		os.Exit(7)
 	}
 	for _, tc := range []struct{ output, want string }{
 		{"Error: QEMU 启动失败：cannot set up guest memory 'pc.ram': Cannot allocate memory\nError: Failed to start base VM", "虚拟机内存分配失败。" + guestMemoryFailureHint(runtime.GOOS)},
 		{"qemu[stderr]: cannot set up guest memory 'pc.ram'\nDriver stopped due to error: exit status 1", "虚拟机内存分配失败"},
-		{"Error: " + cage.WindowsStartupMemoryLow, "释放内存后重试"},
-		{"Error: " + cage.WindowsCommitLow + "（本次瞬时采样：可用物理内存 17.8 GiB，系统提交余量（提交上限减已提交量）2.1 GiB）", cage.WindowsCommitLow + "。" + windowsCommitLowHint},
+		{"Error: " + orvo.WindowsStartupMemoryLow, "释放内存后重试"},
+		{"Error: " + orvo.WindowsCommitLow + "（本次瞬时采样：可用物理内存 17.8 GiB，系统提交余量（提交上限减已提交量）2.1 GiB）", orvo.WindowsCommitLow + "。" + windowsCommitLowHint},
 		{"curl: (28) Operation timed out", "超时"},
 		{"E: No space left on device", "空间不足"},
 		{"curl: (60) certificate verify failed", "证书验证"},
 		{"Error: Base VM not found. Run 'agent-vm setup' first.", "基础模板缺失"},
 		{"Error: Base VM setup did not complete. Run 'agent-vm setup' again.", "基础模板尚未安装完成"},
-		{"Error: could not query Lima: agent-vm's Lima home /Users/alice/.cage-agents/state/lima is also your own Lima's home: set AGENT_VM_LIMA_HOME to a folder for agent-vm alone", "LIMA_HOME"},
+		{"Error: could not query Lima: agent-vm's Lima home /Users/alice/.orvo/state/lima is also your own Lima's home: set AGENT_VM_LIMA_HOME to a folder for agent-vm alone", "LIMA_HOME"},
 		{"unrecognized failure token=private-error-secret", "退出码 7"},
 	} {
 		t.Run(tc.want, func(t *testing.T) {
-			t.Setenv("CAGE_TEST_READABLE_FAILURE", tc.output)
+			t.Setenv("ORVO_TEST_READABLE_FAILURE", tc.output)
 			s := testServer(t)
 			if err := writePrivate(s.profile+string(os.PathSeparator)+"environment.json", map[string]string{"directory": t.TempDir()}); err != nil {
 				t.Fatal(err)
@@ -256,7 +256,7 @@ func TestRunCageExplainsCommonFailure(t *testing.T) {
 				t.Fatal(err)
 			}
 			s.exe = exe
-			if _, err := s.submitJob("setup", func() error { return s.runCage("-test.run=^TestRunCageExplainsCommonFailure$") }); err != nil {
+			if _, err := s.submitJob("setup", func() error { return s.runOrvo("-test.run=^TestRunOrvoExplainsCommonFailure$") }); err != nil {
 				t.Fatal(err)
 			}
 			job := awaitJobIdle(t, &s.jobs)

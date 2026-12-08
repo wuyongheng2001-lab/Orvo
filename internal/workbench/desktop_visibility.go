@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 )
 
 //go:embed linux-desktop-visibility.py
@@ -85,7 +85,7 @@ func (s *Server) updateDesktopVisibility(show bool) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	script := "/usr/bin/python3 - " + strconv.FormatBool(show) + " <<'CAGE_DESKTOP_VISIBILITY'\n" + linuxDesktopVisibility + "\nCAGE_DESKTOP_VISIBILITY\n"
+	script := "/usr/bin/python3 - " + strconv.FormatBool(show) + " <<'ORVO_DESKTOP_VISIBILITY'\n" + linuxDesktopVisibility + "\nORVO_DESKTOP_VISIBILITY\n"
 	_, err := s.guestQuick(ctx, script)
 	if err != nil && ctx.Err() == nil {
 		_ = diagnostics.New(s.profile).Record("warn", "desktop-visibility", "应用窗口显示状态未能同步："+err.Error())

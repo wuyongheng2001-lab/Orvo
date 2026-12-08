@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func TestExitProbeTimeoutKeepsLiveTunnelUntilManualPause(t *testing.T) {
@@ -40,7 +40,7 @@ func TestExitProbeTimeoutKeepsLiveTunnelUntilManualPause(t *testing.T) {
 	if err := writePrivate(s.configPath, cfg); err != nil {
 		t.Fatal(err)
 	}
-	gate, err := cage.NewEgressGate(cfg)
+	gate, err := orvo.NewEgressGate(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func TestExitProbeTimeoutKeepsLiveTunnelUntilManualPause(t *testing.T) {
 	if err := os.MkdirAll(s.instanceDir(), 0700); err != nil {
 		t.Fatal(err)
 	}
-	stop, err := cage.StartGateControl(s.configPath, s.instanceDir(), gate)
+	stop, err := orvo.StartGateControl(s.configPath, s.instanceDir(), gate)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,12 +78,12 @@ func TestExitProbeTimeoutKeepsLiveTunnelUntilManualPause(t *testing.T) {
 		}
 	}
 	echo("before timeout")
-	s.monitorSafetyWithProbe(func(context.Context, cage.Config) (string, error) { return "", cage.ErrExitProbeTimeout })
-	if after := gate.Status(); after.Mode != cage.GateOpen || !after.Until.Equal(before.Until) || after.Epoch != before.Epoch {
+	s.monitorSafetyWithProbe(func(context.Context, orvo.Config) (string, error) { return "", orvo.ErrExitProbeTimeout })
+	if after := gate.Status(); after.Mode != orvo.GateOpen || !after.Until.Equal(before.Until) || after.Epoch != before.Epoch {
 		t.Fatalf("sampling timeout changed permission: before=%+v after=%+v", before, after)
 	}
 	echo("after timeout")
-	if err = s.finishLocationProbe(t.Context(), &before, cfg, Location{}, cage.ErrExitProbeTimeout); err != nil {
+	if err = s.finishLocationProbe(t.Context(), &before, cfg, Location{}, orvo.ErrExitProbeTimeout); err != nil {
 		t.Fatal(err)
 	}
 	echo("after settings timeout")
@@ -124,7 +124,7 @@ func TestNetworkRenewalRunsWhileOperationLockIsHeld(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("lease renewal waited for the lifecycle operation lock")
 	}
-	if after := gate.Status(); after.Mode != cage.GateOpen || !after.Until.After(before.Until) {
+	if after := gate.Status(); after.Mode != orvo.GateOpen || !after.Until.After(before.Until) {
 		t.Fatalf("monitor did not renew its lease: before=%+v after=%+v", before, after)
 	}
 }

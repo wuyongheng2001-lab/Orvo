@@ -1,6 +1,6 @@
-// Real headless browser, isolated mock API: no guest, installation or Cage service.
-// Start the UI on loopback, then set CAGE_UI_URL, CAGE_PLAYWRIGHT_MODULE and
-// CAGE_TEST_BROWSER_PATH as needed. CAGE_INITIALIZATION_EVIDENCE selects output.
+// Real headless browser, isolated mock API: no guest, installation or Orvo service.
+// Start the UI on loopback, then set ORVO_UI_URL, ORVO_PLAYWRIGHT_MODULE and
+// ORVO_TEST_BROWSER_PATH as needed. ORVO_INITIALIZATION_EVIDENCE selects output.
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -8,10 +8,10 @@ import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { createWorkbench } from "./workbench-fixture.mjs";
 
-const url = process.env.CAGE_UI_URL || "http://127.0.0.1:5198";
+const url = process.env.ORVO_UI_URL || "http://127.0.0.1:5198";
 const origin = new URL(url).origin;
 assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(new URL(url).hostname), "use a loopback UI fixture only");
-const evidenceRoot = process.env.CAGE_INITIALIZATION_EVIDENCE || fileURLToPath(new URL("../../_output/entry-fix/ui/", import.meta.url));
+const evidenceRoot = process.env.ORVO_INITIALIZATION_EVIDENCE || fileURLToPath(new URL("../../_output/entry-fix/ui/", import.meta.url));
 const evidence = path.join(evidenceRoot, `entry-wait-${new Date().toISOString().replace(/[:.]/g, "-")}`);
 await fs.mkdir(evidence, { recursive: true });
 const report = {
@@ -45,7 +45,7 @@ async function runScenario(name, firstWaitMs, rejectFirst = false) {
           guest_system: "debian-13", ready: true, vm_running: true,
           safety: { gate: { mode: "open", until: new Date(Date.now() + 3600000).toISOString() } },
         });
-        await page.addInitScript(() => localStorage.setItem("cage.audio", JSON.stringify({ muted: true })));
+        await page.addInitScript(() => localStorage.setItem("orvo.audio", JSON.stringify({ muted: true })));
         // Assets may reach only the loopback UI. All /api calls fall through to
         // the existing fixture routes, never to Vite's backend proxy.
         await page.route("**/*", route => {
@@ -81,7 +81,7 @@ async function runScenario(name, firstWaitMs, rejectFirst = false) {
     const waitingButton = () => page.getByRole("button", { name: "正在进入…", exact: true });
     const workbench = () => page.getByRole("complementary", { name: "项目与终端" });
     await entryButton().waitFor();
-    await page.getByRole("heading", { name: "Cage 已准备就绪", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Orvo 已准备就绪", exact: true }).waitFor();
     await screenshot("ready");
 
     async function attemptEntry(waitMs, attemptNumber) {
@@ -120,7 +120,7 @@ async function runScenario(name, firstWaitMs, rejectFirst = false) {
         result.samples.push({ attemptNumber, elapsedMs, ...sample });
         assert.deepEqual(sample, {
           buttonPresent: true, disabled: true, ariaBusy: "true", spinner: true,
-          readyTitle: "Cage 已准备就绪", readyPanel: true,
+          readyTitle: "Orvo 已准备就绪", readyPanel: true,
           waitingHeading: "正在进入工作台",
           waitingStatus: "正在等待后台检查结束并确认环境状态，请稍候…",
           stopInstallation: false, installationOperation: false,

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/transfermeta"
+	"github.com/wuyongheng2001-lab/Orvo/internal/transfermeta"
 )
 
 const maxImageBytes = 20 << 20
@@ -228,9 +228,9 @@ func (s *Server) imageInput(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) guestImage(ctx context.Context, target string, data []byte) (map[string]any, error) {
-	script := "sudo -H -u cage /usr/local/libexec/image-input save"
+	script := "sudo -H -u orvo /usr/local/libexec/image-input save"
 	if target == "desktop" {
-		script = "systemctl is-active --quiet desktop-session.service && sudo -H -u cage env DISPLAY=:78 XAUTHORITY=/run/desktop-session/Xauthority /usr/local/libexec/image-input paste"
+		script = "systemctl is-active --quiet desktop-session.service && sudo -H -u orvo env DISPLAY=:78 XAUTHORITY=/run/desktop-session/Xauthority /usr/local/libexec/image-input paste"
 	}
 	script, err := s.linuxTemplate(script)
 	if err != nil {
@@ -243,7 +243,7 @@ func (s *Server) guestImage(ctx context.Context, target string, data []byte) (ma
 		return nil, err
 	}
 	if err = cmd.Start(); err != nil {
-		return nil, errors.New("无法连接 Cage 环境")
+		return nil, errors.New("无法连接 Orvo 环境")
 	}
 	output, readErr := io.ReadAll(io.LimitReader(pipe, 4097))
 	if readErr != nil || len(output) > 4096 {
@@ -252,7 +252,7 @@ func (s *Server) guestImage(ctx context.Context, target string, data []byte) (ma
 		return nil, errors.New("图片传递响应无效")
 	}
 	if err = cmd.Wait(); err != nil {
-		return nil, errors.New("图片未能传入 Cage，请确认目标已打开并支持图片；环境组件过旧时请先更新环境")
+		return nil, errors.New("图片未能传入 Orvo，请确认目标已打开并支持图片；环境组件过旧时请先更新环境")
 	}
 	var result map[string]any
 	if json.Unmarshal(output, &result) != nil {
@@ -262,7 +262,7 @@ func (s *Server) guestImage(ctx context.Context, target string, data []byte) (ma
 		path, ok := result["path"].(string)
 		// A helper started before the environment was updated still answers with
 		// the former data directory.
-		inAttachments := s.linuxPathHasPrefix(path, "/home/cage/.local/share/workbench/attachments/image-") || s.linuxPathHasPrefix(path, "/home/cage/.local/share/cage/attachments/image-")
+		inAttachments := s.linuxPathHasPrefix(path, "/home/orvo/.local/share/workbench/attachments/image-") || s.linuxPathHasPrefix(path, "/home/orvo/.local/share/orvo/attachments/image-")
 		if !ok || !inAttachments || strings.ContainsAny(path, "'\r\n\x00") {
 			return nil, errors.New("图片保存路径无效")
 		}

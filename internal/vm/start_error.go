@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 )
 
 // Keep the first QEMU stderr messages from this failed start visible through
@@ -73,7 +73,7 @@ func vmStartError(cause error, instanceDir string, since time.Time) error {
 		if message == "" || strings.Contains(strings.ToLower(message), "warning:") {
 			continue
 		}
-		if strings.Contains(message, cage.QEMUGuestMemoryFailure) {
+		if strings.Contains(message, orvo.QEMUGuestMemoryFailure) {
 			// This fatal error may follow several informational records.
 			messages = []string{diagnostics.Redact(message)}
 			break

@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 )
 
 // writeRecord writes a log file the way the store keeps its own: private to
@@ -88,7 +88,7 @@ func TestStreamKeepsOutputAfterNonKeyPEMBanner(t *testing.T) {
 	s := New(t.TempDir())
 	w := s.Stream("vm-hostagent", "info")
 	// cloud-init prints this banner and the stream may end before its END line.
-	_, _ = w.Write([]byte("-----BEGIN SSH HOST KEY FINGERPRINTS-----\n256 SHA256:fingerprint root@host (ED25519)\nCAGE_SETUP_PROGRESS tools\n-----BEGIN RSA PRIVATE KEY-----\nkey-material\n-----END RSA PRIVATE KEY-----\nsetup failed\n"))
+	_, _ = w.Write([]byte("-----BEGIN SSH HOST KEY FINGERPRINTS-----\n256 SHA256:fingerprint root@host (ED25519)\nORVO_SETUP_PROGRESS tools\n-----BEGIN RSA PRIVATE KEY-----\nkey-material\n-----END RSA PRIVATE KEY-----\nsetup failed\n"))
 	_ = w.Close()
 	var all string
 	for _, e := range readEvents(t, s) {
@@ -97,7 +97,7 @@ func TestStreamKeepsOutputAfterNonKeyPEMBanner(t *testing.T) {
 	if strings.Contains(all, "key-material") {
 		t.Fatalf("private key leaked: %s", all)
 	}
-	for _, line := range []string{"CAGE_SETUP_PROGRESS tools", "setup failed"} {
+	for _, line := range []string{"ORVO_SETUP_PROGRESS tools", "setup failed"} {
 		if !strings.Contains(all, line) {
 			t.Fatalf("output after the banner lost %q: %s", line, all)
 		}
@@ -256,7 +256,7 @@ func TestLegacyImportBoundsAndRemovesOldLogs(t *testing.T) {
 }
 
 func TestConcurrentProcessesShareOneLog(t *testing.T) {
-	const flag = "CAGE_DIAGNOSTICS_PROCESS_TEST"
+	const flag = "ORVO_DIAGNOSTICS_PROCESS_TEST"
 	if profile := os.Getenv(flag); profile != "" {
 		s := New(profile)
 		for i := 0; i < 20; i++ {

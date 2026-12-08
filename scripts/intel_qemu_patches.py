@@ -21,8 +21,8 @@ def built_patches(cache, archive_sha256, patch_dir=PATCH_DIR):
     patches = sorted(patch_dir.glob("*.patch"))
     if not patches:
         raise RuntimeError(f"Intel QEMU patches are missing: {patch_dir}")
-    source_stamp = cache / "source/qemu-11.1.3/.cage-qemu-patches"
-    build_stamp = cache / "build/.cage-qemu-patches"
+    source_stamp = cache / "source/qemu-11.1.3/.orvo-qemu-patches"
+    build_stamp = cache / "build/.orvo-qemu-patches"
     if not source_stamp.is_file() or not build_stamp.is_file():
         raise RuntimeError("QEMU source or build was not prepared by build-intel-macos-runtime.sh")
     stamp = source_stamp.read_text()

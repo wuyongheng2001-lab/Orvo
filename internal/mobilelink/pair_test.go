@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/relay"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/relay"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotelink"
 )
 
 func TestScanEnrollsOnlyHolderOfOriginalCode(t *testing.T) {
@@ -57,7 +57,7 @@ func TestScanEnrollsOnlyHolderOfOriginalCode(t *testing.T) {
 			changed.Seed = append([]byte(nil), code.Seed...)
 			changed.Seed[0] ^= 1
 			payload, _ := json.Marshal(changed)
-			raw = "CAGE1:" + string(payload)
+			raw = "ORVO1:" + string(payload)
 		}
 		got, clientErr := RedeemPair(ctx, raw, edge.URL, phone.Pin)
 		hostErr := <-done
@@ -102,7 +102,7 @@ func TestManualPairCodePrefixDecoding(t *testing.T) {
 		t.Fatal("malformed manual pair code accepted")
 	}
 	if _, err := RedeemPair(ctx, ManualPairCodePrefix+base64.RawURLEncoding.EncodeToString([]byte("WRONG:{}")), edge.URL, phone.Pin); err == nil {
-		t.Fatal("manual pair code without CAGE1: payload accepted")
+		t.Fatal("manual pair code without ORVO1: payload accepted")
 	}
 	room, err := CreateRoom(ctx, edge.URL, admin)
 	if err != nil {

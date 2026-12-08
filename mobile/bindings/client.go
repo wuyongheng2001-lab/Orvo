@@ -1,15 +1,15 @@
-// Package cagemobile exposes the native signing and foreground connection API
+// Package orvomobile exposes the native signing and foreground connection API
 // to generated Java and Objective-C code. gomobile's generated module must be
 // able to import this public package; the implementation stays internal.
-package cagemobile
+package orvomobile
 
 import (
 	"context"
 	"encoding/json"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/mobilelink"
-	"github.com/Lee-xeo/Claude-Cage/internal/mobilelink/nativeclient"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mobilelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mobilelink/nativeclient"
 )
 
 func DefaultRelay() string { return mobilelink.OfficialRelay }

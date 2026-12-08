@@ -5,15 +5,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
-func TestCagePortEventsGoDirectlyToLog(t *testing.T) {
-	t.Setenv(cage.ConfigEnv, "config.json")
+func TestOrvoPortEventsGoDirectlyToLog(t *testing.T) {
+	t.Setenv(orvo.ConfigEnv, "config.json")
 	t.Setenv("AGENT_VM_NOTIFY", "1")
 	var log bytes.Buffer
 	if output := hostagentEventOutput(&log, "test"); output != &log {
-		t.Fatal("Cage hostagent output should go directly to the log")
+		t.Fatal("Orvo hostagent output should go directly to the log")
 	}
 }
 
@@ -22,7 +22,7 @@ func TestCagePortEventsGoDirectlyToLog(t *testing.T) {
 func TestEventWatch(t *testing.T) {
 	var out bytes.Buffer
 	var told []string
-	t.Setenv(cage.ConfigEnv, "")
+	t.Setenv(orvo.ConfigEnv, "")
 	t.Setenv("AGENT_VM_NOTIFY", "")
 	e := hostagentEventOutput(&out, "proj-1a2b3c4d").(*eventWatch)
 	e.notify = func(title, msg string) { told = append(told, title+": "+msg) }

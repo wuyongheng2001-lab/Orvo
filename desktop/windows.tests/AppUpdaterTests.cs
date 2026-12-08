@@ -2,13 +2,13 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
-using Cage.Windows;
+using Orvo.Windows;
 
 internal static class AppUpdaterTests
 {
     public static bool BackendFixture(string operation)
     {
-        var phase = Environment.GetEnvironmentVariable("CAGE_UPDATER_TEST_PHASE");
+        var phase = Environment.GetEnvironmentVariable("ORVO_UPDATER_TEST_PHASE");
         if (phase == null) return false;
         File.AppendAllText(Path.Combine(Backend.Root, "update-requests"), operation + "\n");
         if (phase == "early-current") { Console.WriteLine("""{"phase":"current"}"""); Environment.Exit(1); }
@@ -31,28 +31,38 @@ internal static class AppUpdaterTests
 
     public static async Task Run()
     {
-        var root = Path.Combine(Path.GetTempPath(), "cage-updater-test-" + Guid.NewGuid());
+        var root = Path.Combine(Path.GetTempPath(), "orvo-updater-test-" + Guid.NewGuid());
         var resources = Path.Combine(AppContext.BaseDirectory, "resources");
         if (Directory.Exists(resources)) throw new IOException("updater fixture requires an unused resources directory");
-        var savedProfile = Environment.GetEnvironmentVariable("CAGE_AGENTS_CONFIG");
-        var savedPhase = Environment.GetEnvironmentVariable("CAGE_UPDATER_TEST_PHASE");
+        var savedProfile = Environment.GetEnvironmentVariable("ORVO_CONFIG");
+        var savedPhase = Environment.GetEnvironmentVariable("ORVO_UPDATER_TEST_PHASE");
         Directory.CreateDirectory(root);
         Directory.CreateDirectory(resources);
         try
         {
-            Environment.SetEnvironmentVariable("CAGE_AGENTS_CONFIG", Path.Combine(root, "config.json"));
+            Environment.SetEnvironmentVariable("ORVO_CONFIG", Path.Combine(root, "config.json"));
             foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory))
                 File.Copy(file, Path.Combine(resources, Path.GetFileName(file)));
             File.Copy(Environment.ProcessPath!, Backend.Executable, true);
             if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(Backend.Executable, File.GetUnixFileMode(Environment.ProcessPath!));
             var requests = Path.Combine(root, "update-requests");
+            using (var independent = new AppUpdater(_ => {}, () => throw new Exception("unexpected quit"), () => {}, () => "fixture-publisher"))
+            {
+                foreach (var operation in new[] { "status", "check", "install", "complete" })
+                {
+                    var state = independent.Handle(operation);
+                    if (state["phase"] as string != "manual" || !(state["message"] as string ?? "").Contains("Orvo"))
+                        throw new Exception("Orvo must default to manual application updates");
+                }
+                if (File.Exists(requests)) throw new Exception("independent edition requested an automatic update");
+            }
             var phases = new ConcurrentQueue<string>();
             void Check(bool value, string message) { if (!value) throw new Exception(message); }
             async Task<Dictionary<string, object?>> Exercise(string operation, string backendPhase, Func<string>? publisher, string expectedOperation, Func<bool>? canUpgradeUnsigned = null)
             {
                 phases.Clear();
                 File.WriteAllText(requests, "");
-                Environment.SetEnvironmentVariable("CAGE_UPDATER_TEST_PHASE", backendPhase);
+                Environment.SetEnvironmentVariable("ORVO_UPDATER_TEST_PHASE", backendPhase);
                 var downloaderReleased = false;
                 void OnChange(Dictionary<string, object?> state)
                 {
@@ -69,7 +79,7 @@ internal static class AppUpdaterTests
                     }
                 }
                 using var updater = new AppUpdater(OnChange, () => throw new Exception("unexpected installation"),
-                    () => throw new Exception("unexpected restart"), publisher, null, canUpgradeUnsigned);
+                    () => throw new Exception("unexpected restart"), publisher, null, canUpgradeUnsigned, manualUpdatesOnly: false);
                 updater.Handle(operation);
                 // Wait for both terminal state publication and subprocess cleanup.
                 var running = typeof(AppUpdater).GetField("cancellation", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -90,7 +100,7 @@ internal static class AppUpdaterTests
             }
 
             // On Windows exercise the real WinVerifyTrust path with this unsigned executable.
-            // Without Cage.install-id in AppContext.BaseDirectory, default unsigned upgrade is disabled.
+            // Without Orvo.install-id in AppContext.BaseDirectory, default unsigned upgrade is disabled.
             Func<string>? unsigned = OperatingSystem.IsWindows() ? null : () => throw new IOException("unsigned fixture");
             foreach (var operation in new[] { "check", "install" })
             {
@@ -120,7 +130,7 @@ internal static class AppUpdaterTests
             async Task<string> TerminalPhase(string backendPhase, Func<string> certificate, int expectedExit)
             {
                 File.WriteAllText(requests, "");
-                Environment.SetEnvironmentVariable("CAGE_UPDATER_TEST_PHASE", backendPhase);
+                Environment.SetEnvironmentVariable("ORVO_UPDATER_TEST_PHASE", backendPhase);
                 using var cli = new AppUpdater(_ => {}, () => throw new Exception("unexpected installation"), () => {}, certificate, canUpgradeUnsigned: () => false);
                 using var output = new MemoryStream();
                 if (await cli.RunCLI(Stream.Null, output, new(null)) != expectedExit) throw new Exception("unexpected CLI update exit");
@@ -142,9 +152,16 @@ internal static class AppUpdaterTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable("CAGE_AGENTS_CONFIG", savedProfile);
-            Environment.SetEnvironmentVariable("CAGE_UPDATER_TEST_PHASE", savedPhase);
-            Directory.Delete(resources, true);
+            Environment.SetEnvironmentVariable("ORVO_CONFIG", savedProfile);
+            Environment.SetEnvironmentVariable("ORVO_UPDATER_TEST_PHASE", savedPhase);
+            // A just-terminated Windows apphost can retain its image sharing
+            // lock briefly after the updater observes process exit.
+            for (var attempt = 0; ; attempt++)
+            {
+                try { Directory.Delete(resources, true); break; }
+                catch (Exception error) when (attempt < 40 && error is IOException or UnauthorizedAccessException)
+                { await Task.Delay(100); }
+            }
             Directory.Delete(root, true);
         }
     }

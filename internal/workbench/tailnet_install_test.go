@@ -48,11 +48,11 @@ func TestTailnetInstallAtomicallyReplacesRunningPayloadAndPreservesIdentity(t *t
 		t.Fatal(err)
 	}
 	// An installation from an earlier version, under the program's old name.
-	former := filepath.Join(bin, "cage-tailnet")
+	former := filepath.Join(bin, "orvo-tailnet")
 	if err = os.WriteFile(former, old, 0755); err != nil {
 		t.Fatal(err)
 	}
-	formerRule := filepath.Join(sudoers, "cage-tailnet")
+	formerRule := filepath.Join(sudoers, "orvo-tailnet")
 	if err = os.WriteFile(formerRule, []byte("old rule\n"), 0600); err != nil {
 		t.Fatal(err)
 	}

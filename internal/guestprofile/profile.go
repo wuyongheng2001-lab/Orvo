@@ -13,7 +13,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 	"github.com/lima-vm/lima/v2/pkg/guestidentity"
 )
 
@@ -114,7 +114,7 @@ func (o Options) Validate() error {
 }
 
 func reserved(u string) bool {
-	for _, s := range strings.Fields("root daemon bin sys sync games man lp mail news uucp proxy www_data backup list irc gnats nobody systemd_network systemd_timesync messagebus sshd pulse polkitd cage cagesetup cageprovision") {
+	for _, s := range strings.Fields("root daemon bin sys sync games man lp mail news uucp proxy www_data backup list irc gnats nobody systemd_network systemd_timesync messagebus sshd pulse polkitd orvo orvosetup orvoprovision") {
 		if s == u {
 			return true
 		}

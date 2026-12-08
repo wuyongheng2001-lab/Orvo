@@ -23,7 +23,7 @@ const bootstrapJS = `(async()=>{try {
  const res=await fetch("/link-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token})});
  if (!res.ok) throw Error(); location.replace(destination);
 }catch{document.body.textContent=document.documentElement.lang==="ru"
- ? "Срок действия ссылки истёк. Откройте Cage заново."
+ ? "Срок действия ссылки истёк. Откройте Orvo заново."
  : "连接入口已失效，请使用本机新生成的入口。";}})();`
 
 type Browser struct {
@@ -84,11 +84,11 @@ func (b *Browser) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/link-bootstrap":
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			if strings.HasSuffix(r.UserAgent(), " CageMobile/1 CageLocale/ru") {
-				_, _ = w.Write([]byte(`<!doctype html><html lang="ru"><meta charset="utf-8"><title>Cage</title><body>Подключение к Cage…<script src="/link-bootstrap.js"></script></body></html>`))
+			if strings.HasSuffix(r.UserAgent(), " OrvoMobile/1 OrvoLocale/ru") {
+				_, _ = w.Write([]byte(`<!doctype html><html lang="ru"><meta charset="utf-8"><title>Orvo</title><body>Подключение к Orvo…<script src="/link-bootstrap.js"></script></body></html>`))
 				return
 			}
-			_, _ = w.Write([]byte(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Cage</title><body>正在连接 Cage…<script src="/link-bootstrap.js"></script></body></html>`))
+			_, _ = w.Write([]byte(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Orvo</title><body>正在连接 Orvo…<script src="/link-bootstrap.js"></script></body></html>`))
 			return
 		case "/link-bootstrap.js":
 			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
@@ -96,7 +96,7 @@ func (b *Browser) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	name := "cage_mobile_link_" + b.origin.Port()
+	name := "orvo_mobile_link_" + b.origin.Port()
 	if r.Method == http.MethodPost && r.URL.Path == "/link-session" && r.URL.RawQuery == "" {
 		var in struct{ Token string }
 		data, err := limited(r.Body, 512)

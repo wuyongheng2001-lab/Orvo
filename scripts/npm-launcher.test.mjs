@@ -9,20 +9,20 @@ import { nativeCommand } from '../packaging/npm/launcher.mjs';
 import { installRelease as installDebianRelease } from '../packaging/npm/linux.mjs';
 
 async function temp(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'cage-npm-test-'));
+  const dir = await mkdtemp(join(tmpdir(), 'orvo-npm-test-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   return dir;
 }
 
 test('compatible native install is reused offline and legacy commands remain untouched', { skip: process.platform === 'win32' }, async t => {
-  const cli = join(await temp(t), 'cage');
+  const cli = join(await temp(t), 'orvo');
   const native = async version => writeFile(cli, `#!/bin/sh\n[ "$#" = 1 ] && [ "$1" = version ] || exit 68\nprintf '%s\\n' "${version}"\n`, { mode: 0o700 });
   const adapter = { findInstallation: async () => cli };
   const noNetwork = () => assert.fail('unexpected download');
   await native('0.3.0');
   assert.equal(await nativeCommand('0.2.2', adapter, ['version'], noNetwork), cli);
   await native('0.2.1');
-  await assert.rejects(nativeCommand('0.2.1', adapter, ['version'], noNetwork), /requires Cage 0\.2\.2/);
+  await assert.rejects(nativeCommand('0.2.1', adapter, ['version'], noNetwork), /requires Orvo 0\.2\.2/);
   adapter.upgradeExisting = async (_cli, old, required) => {
     assert.equal(old, '0.2.1'); assert.equal(required, '0.2.2');
     return cli;
@@ -31,7 +31,7 @@ test('compatible native install is reused offline and legacy commands remain unt
 });
 
 test('first run pins the tag and verifies the installed native version', { skip: process.platform === 'win32' }, async t => {
-  const cli = join(await temp(t), 'cage');
+  const cli = join(await temp(t), 'orvo');
   await writeFile(cli, '#!/bin/sh\nprintf "0.2.3\\n"\n', { mode: 0o700 });
   const adapter = { findInstallation: async () => null, installRelease: async () => cli };
   let tag;
@@ -41,7 +41,7 @@ test('first run pins the tag and verifies the installed native version', { skip:
   };
   await assert.rejects(nativeCommand('0.2.2', adapter, ['version'], planFor, async plan => plan), /requested 0\.2\.2/);
   assert.equal(tag, 'v0.2.2');
-  await writeFile(cli, '#!/bin/sh\ncase "$1" in version) echo 0.2.2-qa.1;; help) echo "cage update-tools";; *) exit 68;; esac\n', { mode: 0o700 });
+  await writeFile(cli, '#!/bin/sh\ncase "$1" in version) echo 0.2.2-qa.1;; help) echo "orvo update-tools";; *) exit 68;; esac\n', { mode: 0o700 });
   await assert.rejects(nativeCommand('0.2.2-qa.1', adapter, ['update', '--yes'], planFor, async plan => plan), /工作台的更新入口/);
   await assert.rejects(nativeCommand('0.2.2-qa.1', adapter, ['sarah', '-p', 'private prompt'], planFor, async plan => plan), /按名称选择 Claude 账号/);
 });
@@ -68,16 +68,16 @@ test('npm handles read-only commands and forwards private arguments only to nati
   await writeFile(join(dir, 'version'), trace('version') + 'console.log(process.env.TEST_NATIVE_VERSION)');
   await writeFile(join(dir, 'help'), trace('help') + `
     const preview = process.env.TEST_NATIVE_VERSION.split('.').at(-1);
-    console.log(preview === '1' ? 'cage update-tools' : 'cage update [--check] [--yes]');
-    if (preview === '6' || preview === '8') console.log('cage claude [args...]   Run Claude Code');
-    if (preview === '8') console.log('cage <name> [args...]   Use a named account');
+    console.log(preview === '1' ? 'orvo update-tools' : 'orvo update [--check] [--yes]');
+    if (preview === '6' || preview === '8') console.log('orvo claude [args...]   Run Claude Code');
+    if (preview === '8') console.log('orvo <name> [args...]   Use a named account');
   `);
   await writeFile(join(dir, 'update'), trace('update') + 'console.log(JSON.stringify(process.argv.slice(2)));process.exitCode = 17;');
   for (const command of ['claude', 'sarah', 'status']) {
     await writeFile(join(dir, command), trace(command) + 'console.log(JSON.stringify(process.argv.slice(2)))');
   }
-  const asset = 'Cage-0.3.0-' + ({ darwin: 'macos-' + (process.arch === 'arm64' ? 'arm64' : 'amd64') + '.dmg', linux: 'linux-amd64.deb', win32: 'windows-amd64-setup.exe' })[process.platform];
-  const distribution = 'https://github.com/Lee-xeo/Claude-Cage/releases/download/v0.3.0/';
+  const asset = 'Orvo-0.3.0-' + ({ darwin: 'macos-' + (process.arch === 'arm64' ? 'arm64' : 'amd64') + '.dmg', linux: 'linux-amd64.deb', win32: 'windows-amd64-setup.exe' })[process.platform];
+  const distribution = 'https://github.com/wuyongheng2001-lab/Orvo/releases/download/v0.3.0/';
   const preload = join(dir, 'release.mjs');
   await writeFile(preload, `
     import { appendFileSync } from 'node:fs';
@@ -91,7 +91,7 @@ test('npm handles read-only commands and forwards private arguments only to nati
   const invoke = async (version, args) => {
     await writeFile(join(dir, 'requests'), '');
     await writeFile(join(dir, 'native-calls'), '');
-    const result = spawnSync(process.execPath, ['--import', pathToFileURL(preload).href, join(moduleDir, 'cage.mjs'), ...args], {
+    const result = spawnSync(process.execPath, ['--import', pathToFileURL(preload).href, join(moduleDir, 'orvo.mjs'), ...args], {
       cwd: dir, encoding: 'utf8', env: {
         ...process.env, HOME: join(dir, 'home'), USERPROFILE: join(dir, 'home'), TMPDIR: join(dir, 'temp'),
         TMP: join(dir, 'temp'), TEMP: join(dir, 'temp'), TEST_NATIVE_VERSION: version,
@@ -124,14 +124,14 @@ test('npm handles read-only commands and forwards private arguments only to nati
   for (const [version, calls] of [['', ''], ['unverified', ''], ['0.2.1', 'version\n'], ['0.3.1-qa.4', 'version\nhelp\n']]) {
     const help = await invoke(version, []);
     assert.equal(help.status, 0, help.stderr);
-    assert.ok(help.stdout.includes('cage claude [args...]'));
-    assert.ok(help.stdout.includes('cage <name> [args...]'));
+    assert.ok(help.stdout.includes('orvo claude [args...]'));
+    assert.ok(help.stdout.includes('orvo <name> [args...]'));
     assert.equal(help.calls, calls);
     assert.equal(help.requests, '');
     for (const args of [['-p', 'private prompt'], ['a private prompt'], [''], ['two\twords', 'private prompt']]) {
       const loose = await invoke(version, args);
       assert.equal(loose.status, 2);
-      assert.match(loose.stderr, /cage claude/);
+      assert.match(loose.stderr, /orvo claude/);
       assert.doesNotMatch(loose.stderr + loose.stdout, /private prompt/);
       assert.equal(loose.calls + loose.requests, '');
     }
@@ -180,15 +180,15 @@ test('npm handles read-only commands and forwards private arguments only to nati
   for (const [args, code] of [[['update', '--help'], 0], [['--help'], 0], [['update', '--check', 'bad'], 2], [['update', '--help', '-y'], 2]]) {
     const result = await invoke('', args);
     assert.equal(result.status, code);
-    assert.match(result.stdout + result.stderr, /cage update/);
+    assert.match(result.stdout + result.stderr, /orvo update/);
     assert.equal(result.requests, '');
   }
 });
 
 test('Debian installation rejects a different URL or asset before authorization', async () => {
   const plan = {
-    release: 'v0.2.2', platform: 'linux-amd64', asset: 'Cage-0.2.2-linux-amd64.deb',
-    url: 'https://github.com/Lee-xeo/Claude-Cage/releases/download/v0.2.2/Cage-0.2.2-linux-amd64.deb',
+    release: 'v0.2.2', platform: 'linux-amd64', asset: 'Orvo-0.2.2-linux-amd64.deb',
+    url: 'https://github.com/wuyongheng2001-lab/Orvo/releases/download/v0.2.2/Orvo-0.2.2-linux-amd64.deb',
     size: 100, sha256: 'a'.repeat(64),
   };
   for (const change of [{ url: 'file:///tmp/example.deb' }, { asset: 'other.deb' }, { size: 2 ** 31 + 1 }, { sha256: 'bad' }]) {
@@ -215,11 +215,11 @@ test('native handoff preserves arguments, cwd, binary stdin, stdout and exit sta
 test('npm tarball contains both aliases, all platform adapters and no installation lifecycle', async () => {
   const root = fileURLToPath(new URL('..', import.meta.url));
   const pkg = JSON.parse(await readFile(join(root, 'package.json')));
-  assert.equal(pkg.name, 'claude-cage');
-  assert.equal(pkg.bin.cage, pkg.bin['claude-cage']);
+  assert.equal(pkg.name, 'orvo');
+  assert.equal(pkg.bin.orvo, pkg.bin['orvo']);
   assert.deepEqual(Object.keys(pkg.dependencies || {}), []);
   assert.deepEqual(Object.keys(pkg.scripts || {}), []);
-  for (const name of [pkg.bin.cage, 'packaging/npm/linux.mjs', 'packaging/npm/macos.mjs', 'packaging/npm/windows.mjs', 'www/public/agent-bootstrap.mjs']) {
+  for (const name of [pkg.bin.orvo, 'packaging/npm/linux.mjs', 'packaging/npm/macos.mjs', 'packaging/npm/windows.mjs', 'www/public/agent-bootstrap.mjs']) {
     assert.ok(pkg.files.includes(name)); await readFile(join(root, name));
   }
 });

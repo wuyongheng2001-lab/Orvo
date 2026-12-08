@@ -17,9 +17,9 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/transfermeta"
-	"github.com/Lee-xeo/Claude-Cage/internal/usererror"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/transfermeta"
+	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
 )
 
 // The broker belongs to Claude Desktop, not to the VM. An unopened desktop
@@ -132,16 +132,16 @@ out=""
 for entry in "${sources[@]}"; do
   key=${entry%%:*}
   sock=${entry#*:}
-  if ! body=$(` + asWorkUser + `curl --silent --show-error --max-time 5 --write-out '\nCAGE_FILE_HTTP:%{http_code}' --unix-socket "$sock" -X GET http://localhost/requests); then
+  if ! body=$(` + asWorkUser + `curl --silent --show-error --max-time 5 --write-out '\nORVO_FILE_HTTP:%{http_code}' --unix-socket "$sock" -X GET http://localhost/requests); then
     if [ "$key" = default ]; then
       exit 1
     fi
     continue
   fi
   case "$body" in
-    *$'\n'CAGE_FILE_HTTP:*)
-      code=${body##*$'\n'CAGE_FILE_HTTP:}
-      json=${body%$'\n'CAGE_FILE_HTTP:*}
+    *$'\n'ORVO_FILE_HTTP:*)
+      code=${body##*$'\n'ORVO_FILE_HTTP:}
+      json=${body%$'\n'ORVO_FILE_HTTP:*}
       ;;
     *)
       if [ "$key" = default ]; then
@@ -270,7 +270,7 @@ func (s *Server) mergeDesktopFilePoll(raw map[string]any) map[string]any {
 }
 
 func (s *Server) pollAllDesktopFiles(ctx context.Context) (map[string]any, error) {
-	asWorkUser, err := s.linuxTemplate("sudo -H -u cage ")
+	asWorkUser, err := s.linuxTemplate("sudo -H -u orvo ")
 	if err != nil {
 		return nil, err
 	}
@@ -296,7 +296,7 @@ func (s *Server) pollAllDesktopFiles(ctx context.Context) (map[string]any, error
 			return nil, pipeErr
 		}
 		if err = cmd.Start(); err != nil {
-			return nil, usererror.Wrap("连接文件传递服务", err, "请确认 Cage 安装完整，环境已经启动；持续失败时在设置中导出诊断包。")
+			return nil, usererror.Wrap("连接文件传递服务", err, "请确认 Orvo 安装完整，环境已经启动；持续失败时在设置中导出诊断包。")
 		}
 		data, readErr = io.ReadAll(io.LimitReader(pipe, limit+64))
 		if readErr != nil || len(data) > limit+64 {
@@ -331,7 +331,7 @@ func (s *Server) guestFiles(ctx context.Context, target, method, path string, bo
 }
 
 func (s *Server) guestFilesForDesktop(ctx context.Context, desktopID, target, method, path string, body io.Reader, name string) (map[string]any, error) {
-	asWorkUser, err := s.linuxTemplate("sudo -H -u cage ")
+	asWorkUser, err := s.linuxTemplate("sudo -H -u orvo ")
 	if err != nil {
 		return nil, err
 	}
@@ -343,7 +343,7 @@ func (s *Server) guestFilesForDesktop(ctx context.Context, desktopID, target, me
 		if sockErr != nil {
 			return nil, sockErr
 		}
-		script = asWorkUser + "curl --silent --show-error --max-time 1800 --write-out '\\nCAGE_FILE_HTTP:%{http_code}' --unix-socket " + shellescape.Quote(sock) + " -X " + method
+		script = asWorkUser + "curl --silent --show-error --max-time 1800 --write-out '\\nORVO_FILE_HTTP:%{http_code}' --unix-socket " + shellescape.Quote(sock) + " -X " + method
 		if body != nil {
 			script += " --upload-file -"
 		}
@@ -374,7 +374,7 @@ func (s *Server) guestFilesForDesktop(ctx context.Context, desktopID, target, me
 			return nil, pipeErr
 		}
 		if err = cmd.Start(); err != nil {
-			return nil, usererror.Wrap("连接文件传递服务", err, "请确认 Cage 安装完整，环境已经启动；持续失败时在设置中导出诊断包。")
+			return nil, usererror.Wrap("连接文件传递服务", err, "请确认 Orvo 安装完整，环境已经启动；持续失败时在设置中导出诊断包。")
 		}
 		data, readErr = io.ReadAll(io.LimitReader(pipe, 65537+64))
 		if readErr != nil || len(data) > 65536+64 {
@@ -383,8 +383,8 @@ func (s *Server) guestFilesForDesktop(ctx context.Context, desktopID, target, me
 		err = cmd.Wait()
 	}
 	httpStatus := 0
-	if at := bytes.LastIndex(data, []byte("\nCAGE_FILE_HTTP:")); at >= 0 && target != "terminal" {
-		httpStatus, _ = strconv.Atoi(strings.TrimSpace(string(data[at+len("\nCAGE_FILE_HTTP:"):])))
+	if at := bytes.LastIndex(data, []byte("\nORVO_FILE_HTTP:")); at >= 0 && target != "terminal" {
+		httpStatus, _ = strconv.Atoi(strings.TrimSpace(string(data[at+len("\nORVO_FILE_HTTP:"):])))
 		data = data[:at]
 	}
 	var result map[string]any
@@ -660,7 +660,7 @@ func (s *Server) fileInputUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	defer prepared.Close()
 	if prepared.Unclean {
-		w.Header().Set("X-Cage-Metadata-Warning", "metadata-may-remain")
+		w.Header().Set("X-Orvo-Metadata-Warning", "metadata-may-remain")
 	}
 	desktopID := ""
 	if target == "desktop" {
@@ -675,7 +675,7 @@ func (s *Server) fileInputUpload(w http.ResponseWriter, r *http.Request) {
 		path, _ := result["path"].(string)
 		// A desktop helper started before the environment was updated still
 		// answers with the former data directory.
-		valid := (s.linuxPathHasPrefix(path, "/home/cage/.local/share/workbench/attachments/files/") || s.linuxPathHasPrefix(path, "/home/cage/.local/share/cage/attachments/files/")) && !strings.ContainsAny(path, "\x00\r\n")
+		valid := (s.linuxPathHasPrefix(path, "/home/orvo/.local/share/workbench/attachments/files/") || s.linuxPathHasPrefix(path, "/home/orvo/.local/share/orvo/attachments/files/")) && !strings.ContainsAny(path, "\x00\r\n")
 		if !valid {
 			http.Error(w, "文件保存路径无效", 502)
 			return

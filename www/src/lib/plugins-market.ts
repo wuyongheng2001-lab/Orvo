@@ -49,7 +49,7 @@ export interface RawMarketEntry {
   permissions?: string[];
   categories?: string[];
   kind?: string;
-  engines?: { cage?: string };
+  engines?: { orvo?: string };
   contributes?: RawContributes;
   target?: string;
   runtime?: string;
@@ -88,7 +88,7 @@ export interface MarketPlugin {
   mcpServers: RawMcpServer[];
   views: RawPluginView[];
   runtime: string;
-  cageEngine: string;
+  orvoEngine: string;
   icon: string;
   author?: RawMarketAuthor;
   source?: RawMarketSource;
@@ -147,11 +147,11 @@ const KNOWN_ZH_SUMMARIES: Record<string, string> = {
   'excel-workbooks': '创建、读取和编辑 Excel 工作簿（.xlsx），支持公式、格式、图表、透视表与工作表，无需安装 Office。',
   'git-repository': '读取与管理 Git 仓库：查看状态、差异、提交历史、分支，以及暂存和提交代码。',
   'knowledge-memory': '维护跨对话持久化的本地知识图谱，记录实体、关系与观察笔记。',
-  'linux-desktop': '查看 Cage 内 Debian 桌面并控制其键鼠，直接协作操作环境内的图形程序。',
+  'linux-desktop': '查看 Orvo 内 Debian 桌面并控制其键鼠，直接协作操作环境内的图形程序。',
   'local-preview': '打开本机回环地址（localhost）上的开发预览页面，并读回标签页标题与当前地址。',
   'powerpoint-slides': '创建、读取和编辑 PowerPoint 演示文稿（.pptx），支持幻灯片、表格、图表、图片与模板，无需安装 Office。',
   sqlite: '查询与管理本地 SQLite 数据库：执行读写 SQL、建表、检查表结构并记录分析笔记。',
-  'system-status': '同时提供侧栏可视化页面与 MCP 工具，实时查看 Cage 环境的 CPU 负载、内存与磁盘占用。',
+  'system-status': '同时提供侧栏可视化页面与 MCP 工具，实时查看 Orvo 环境的 CPU 负载、内存与磁盘占用。',
   'web-fetch': '抓取网页并将 HTML 转换为整洁的 Markdown 供 Claude 阅读，支持分页与 robots.txt。',
   'word-documents': '创建、读取和编辑 Word 文档（.docx），支持正文、标题、表格、图片、样式与批注，无需安装 Office。',
 };
@@ -330,7 +330,7 @@ export function normalizeMarketIndex(raw: unknown, baseUrl = '/'): MarketPlugin[
       mcpServers,
       views,
       runtime: typeof entry.runtime === 'string' ? entry.runtime : '',
-      cageEngine: typeof entry.engines?.cage === 'string' ? entry.engines.cage : '>=0.1.8',
+      orvoEngine: typeof entry.engines?.orvo === 'string' ? entry.engines.orvo : '>=0.1.8',
       icon: sanitizeIcon(entry.name, entry.icon, baseUrl),
       author: sanitizeAuthor(entry.author),
       source: sanitizeSource(entry.source),

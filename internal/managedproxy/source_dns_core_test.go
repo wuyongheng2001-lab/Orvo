@@ -21,7 +21,7 @@ import (
 )
 
 func TestCoreSourceNodeDNSIsolation(t *testing.T) {
-	if os.Getenv("CAGE_PROXY_INTEGRATION") != "1" {
+	if os.Getenv("ORVO_PROXY_INTEGRATION") != "1" {
 		t.Skip("requires a test binary beside the bundled Mihomo")
 	}
 	// Only the isolated runtime substitutes local UDP resolvers. Production

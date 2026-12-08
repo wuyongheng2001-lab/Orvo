@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 )
 
 func TestProxyDelayBatchBoundsConcurrencyAndKeepsSelection(t *testing.T) {
@@ -199,7 +199,7 @@ func TestProxyDelayFallsBackOnlyWhenTargetTimesOut(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			// Keep the socket path within the Windows AF_UNIX length limit.
-			profile, err := os.MkdirTemp("", "cage-delay-")
+			profile, err := os.MkdirTemp("", "orvo-delay-")
 			if err != nil {
 				t.Fatal(err)
 			}

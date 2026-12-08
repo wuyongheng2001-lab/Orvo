@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -361,7 +361,7 @@ func TestProxyRelayGroupRouteAPIValidationRefreshAndDelete(t *testing.T) {
 	}
 	startProxyCore = func(context.Context, string, managedproxy.Store) error { return nil }
 	readRelayGroupActive = func(_ context.Context, _ string, group string) string {
-		if group == "CAGE-RELAY-0" {
+		if group == "ORVO-RELAY-0" {
 			return hk2
 		}
 		return ""

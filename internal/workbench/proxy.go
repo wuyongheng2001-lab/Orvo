@@ -15,10 +15,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
-	"github.com/Lee-xeo/Claude-Cage/internal/usererror"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
 )
 
 var (
@@ -121,9 +121,9 @@ func (s *Server) proxyStatus(w http.ResponseWriter, r *http.Request) {
 				state, label = "paused", "外网未放行"
 				if client, e := s.gateClient(); e == nil {
 					if gate, e := client.Status(ctx); e == nil {
-						if gate.Mode == cage.GateChecking {
+						if gate.Mode == orvo.GateChecking {
 							state, label = "checking", "正在检查"
-						} else if gate.Mode == cage.GateOpen && gate.Report != nil && gate.Report.Authorizes(gate.RunID, cfg.Fingerprint(), time.Now()) == nil && time.Now().Before(gate.Until) {
+						} else if gate.Mode == orvo.GateOpen && gate.Report != nil && gate.Report.Authorizes(gate.RunID, cfg.Fingerprint(), time.Now()) == nil && time.Now().Before(gate.Until) {
 							state, label = "ready", "已联网"
 						}
 					}
@@ -196,7 +196,7 @@ func (s *Server) proxyMutation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := checkProxyInput(action, input); err != nil {
-		w.Header().Set("X-Cage-Recovery", agentCapabilitiesRecovery)
+		w.Header().Set("X-Orvo-Recovery", agentCapabilitiesRecovery)
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -227,7 +227,7 @@ func checkProxyInput(action string, in proxyInput) error {
 	switch action {
 	case "import":
 		if in.ID != "" {
-			return errors.New("proxy.import 不按 id 导入：GET /api/proxy/local-configs 列出的配置只能在本机 Cage 窗口中导入；请在 content 中提供整份配置，或在 url 中提供订阅链接")
+			return errors.New("proxy.import 不按 id 导入：GET /api/proxy/local-configs 列出的配置只能在本机 Orvo 窗口中导入；请在 content 中提供整份配置，或在 url 中提供订阅链接")
 		}
 		if name := strings.TrimSpace(in.Name); name == "" || len(name) > 100 {
 			return errors.New("请填写 1–100 字节的来源名称")
@@ -337,7 +337,7 @@ func (s *Server) subscriptionClient(host bool) (*http.Client, error) {
 	if err = cfg.RequireManagedProxy(s.profile); err != nil {
 		return nil, err
 	}
-	e, err := cage.NewEgress(cfg)
+	e, err := orvo.NewEgress(cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -645,13 +645,13 @@ func (s *Server) closeProxyGate(reason string) error {
 	return s.revokeNetworkNow(reason, false)
 }
 
-func (s *Server) activateProxy(p managedproxy.Store, old cage.Config) (returned error) {
+func (s *Server) activateProxy(p managedproxy.Store, old orvo.Config) (returned error) {
 	// The explicit start operation already requested networking. A pause made
 	// after that request must survive any core recovery within the start.
 	return s.applyProxy(p, old, nil, false)
 }
 
-func (s *Server) applyProxy(p managedproxy.Store, old cage.Config, resumeVersion *uint64, selectExit bool) (returned error) {
+func (s *Server) applyProxy(p managedproxy.Store, old orvo.Config, resumeVersion *uint64, selectExit bool) (returned error) {
 	ctx := s.operationContext()
 	previous, err := managedproxy.Load(s.profile)
 	if err != nil {
@@ -757,7 +757,7 @@ func (s *Server) applyProxy(p managedproxy.Store, old cage.Config, resumeVersion
 	if restartVM {
 		return s.startEnvironment(false)
 	}
-	s.setMessage("节点已应用；启动 Cage 环境后完成联网检查")
+	s.setMessage("节点已应用；启动 Orvo 环境后完成联网检查")
 	return nil
 }
 
@@ -1085,7 +1085,7 @@ func (s *Server) checkProxyHealthWith(runningStage func(context.Context, string,
 		}
 	}
 	s.mu.Lock()
-	previouslyOpen := s.safety.Gate != nil && s.safety.Gate.Mode == cage.GateOpen
+	previouslyOpen := s.safety.Gate != nil && s.safety.Gate.Mode == orvo.GateOpen
 	previousError := s.safety.monitorError
 	s.mu.Unlock()
 	_ = s.closeProxyGate(reason)
@@ -1109,7 +1109,7 @@ func (s *Server) observeCoreForRecovery(ctx context.Context, configuration strin
 	existing := s.recovery
 	pauseVersion := s.safety.pauseVersion
 	s.mu.Unlock()
-	if gate == nil || gate.Mode != cage.GateClosed || gate.Configuration != configuration {
+	if gate == nil || gate.Mode != orvo.GateClosed || gate.Configuration != configuration {
 		return false
 	}
 	if coreReady && !existing.coreUnavailable && (gate.Reason != proxyNotReadyReason ||
@@ -1125,7 +1125,7 @@ func (s *Server) observeCoreForRecovery(ctx context.Context, configuration strin
 		return false
 	}
 	s.publishGate(state)
-	if state.Mode != cage.GateClosed || state.Configuration != configuration {
+	if state.Mode != orvo.GateClosed || state.Configuration != configuration {
 		return false
 	}
 	s.mu.Lock()

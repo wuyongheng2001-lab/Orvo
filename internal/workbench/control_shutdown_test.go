@@ -15,9 +15,9 @@ import (
 )
 
 func TestServeShutdownHandoff(t *testing.T) {
-	const helperConfig = "CAGE_TEST_SHUTDOWN_CONFIG"
+	const helperConfig = "ORVO_TEST_SHUTDOWN_CONFIG"
 	if configPath := os.Getenv(helperConfig); configPath != "" {
-		if session := os.Getenv("CAGE_TEST_DESKTOP_SESSION"); session != "" {
+		if session := os.Getenv("ORVO_TEST_DESKTOP_SESSION"); session != "" {
 			prev := desktopSessionID
 			desktopSessionID = func() string { return session }
 			defer func() { desktopSessionID = prev }()
@@ -43,7 +43,7 @@ func TestServeShutdownHandoff(t *testing.T) {
 }
 
 func testServeShutdownHandoff(t *testing.T, saved string, timezone, language, balanced bool) {
-	const helperConfig = "CAGE_TEST_SHUTDOWN_CONFIG"
+	const helperConfig = "ORVO_TEST_SHUTDOWN_CONFIG"
 
 	// Keep both the profile and its sibling workspace under the test directory.
 	// With no VM record, node store or service record, Serve only initializes

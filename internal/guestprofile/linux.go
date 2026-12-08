@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Linux renders Cage-owned provisioning/control templates, never user commands.
+// Linux renders Orvo-owned provisioning/control templates, never user commands.
 // Service names and clipboard role names deliberately stay stable: only OS
 // accounts, home directories and the chosen public device preferences change.
 func (p *Profile) Linux(script string) string {
@@ -17,7 +17,7 @@ func (p *Profile) Linux(script string) string {
 	script = linuxHomePaths.ReplaceAllStringFunc(script, func(path string) string {
 		m := linuxHomePaths.FindStringSubmatch(path)
 		home := p.WorkHomePath()
-		if m[1] == "cage-browser" {
+		if m[1] == "orvo-browser" {
 			home = p.BrowserHomePath()
 		}
 		return home + m[2]
@@ -29,10 +29,10 @@ func (p *Profile) Linux(script string) string {
 		}
 		script = rule.pattern.ReplaceAllString(script, rule.prefix+name+"${1}")
 	}
-	script = strings.NewReplacer("cage-browser ALL=", p.BrowserUsername+" ALL=", "cage ALL=", p.Username+" ALL=").Replace(script)
+	script = strings.NewReplacer("orvo-browser ALL=", p.BrowserUsername+" ALL=", "orvo ALL=", p.Username+" ALL=").Replace(script)
 	script = strings.ReplaceAll(script, "useradd --create-home --shell /bin/bash "+p.BrowserUsername, "useradd --create-home --home-dir "+p.BrowserHomePath()+" --shell /bin/bash "+p.BrowserUsername)
 	// Clipboard messages carry stable roles, not operating-system usernames.
-	roles := fmt.Sprintf("{'cage': '%s', 'cage-browser': '%s'}", p.Username, p.BrowserUsername)
+	roles := fmt.Sprintf("{'orvo': '%s', 'orvo-browser': '%s'}", p.Username, p.BrowserUsername)
 	for _, v := range []string{"user", "sys.argv[2]"} {
 		script = strings.ReplaceAll(script, "pwd.getpwnam("+v+")", "pwd.getpwnam("+roles+".get("+v+", "+v+"))")
 	}
@@ -51,15 +51,15 @@ func (p *Profile) Linux(script string) string {
 		script = strings.ReplaceAll(script, `Xtigervnc "$DISPLAY" -geometry `, `Xtigervnc "$DISPLAY" -rendernode /dev/dri/renderD128 -geometry `)
 		// Dependencies and both accounts must exist before checking DRI3.
 		marker := "# New website passwords belong to the host vault. Keep existing browser data."
-		if !strings.Contains(script, "# CAGE_VIRGL_SETUP") {
+		if !strings.Contains(script, "# ORVO_VIRGL_SETUP") {
 			script = strings.Replace(script, marker, p.virGLSetup()+"\n"+marker, 1)
 		}
 	}
 	manifestName, _ := json.Marshal(p.ExtensionName)
-	script = strings.ReplaceAll(script, `"name": "Cage browser panes"`, `"name": `+string(manifestName))
+	script = strings.ReplaceAll(script, `"name": "Orvo browser panes"`, `"name": `+string(manifestName))
 	// The unpacked extension ID is derived from its path. Give each new
 	// environment a saved path as well as a configurable display name.
-	script = strings.ReplaceAll(script, "/usr/local/lib/cage-split", "/usr/local/lib/browser-panes-"+p.ExtensionSuffix)
+	script = strings.ReplaceAll(script, "/usr/local/lib/orvo-split", "/usr/local/lib/browser-panes-"+p.ExtensionSuffix)
 	flags := p.GraphicsFlags()
 	if p.WebGL == "disabled" {
 		flags = append(flags, "--disable-3d-apis", "--disable-webgl")
@@ -77,24 +77,24 @@ func (p *Profile) Linux(script string) string {
 }
 
 func (p *Profile) virGLSetup() string {
-	return `# CAGE_VIRGL_SETUP
-cage_vnc_help=$(/usr/bin/Xtigervnc -help 2>&1 || true)
-if ! printf '%s' "$cage_vnc_help" | grep -qi rendernode; then
+	return `# ORVO_VIRGL_SETUP
+orvo_vnc_help=$(/usr/bin/Xtigervnc -help 2>&1 || true)
+if ! printf '%s' "$orvo_vnc_help" | grep -qi rendernode; then
   echo 'This guest needs TigerVNC with DRI3 rendernode support; select a newer Linux image.' >&2
   exit 1
 fi
 test -c /dev/dri/renderD128 || { echo 'VirGL render node is unavailable in this guest.' >&2; exit 1; }
-sudo env DEBIAN_FRONTEND=noninteractive APT_CONFIG="${CAGE_APT_CONFIG:-/dev/null}" apt-get install -y --no-install-recommends libgl1-mesa-dri libegl1 mesa-vulkan-drivers
-cage_render_group=$(stat -c %G /dev/dri/renderD128)
-getent group "$cage_render_group" >/dev/null
-sudo usermod -a -G "$cage_render_group" ` + p.Username + `
-sudo usermod -a -G "$cage_render_group" ` + p.BrowserUsername + `
+sudo env DEBIAN_FRONTEND=noninteractive APT_CONFIG="${ORVO_APT_CONFIG:-/dev/null}" apt-get install -y --no-install-recommends libgl1-mesa-dri libegl1 mesa-vulkan-drivers
+orvo_render_group=$(stat -c %G /dev/dri/renderD128)
+getent group "$orvo_render_group" >/dev/null
+sudo usermod -a -G "$orvo_render_group" ` + p.Username + `
+sudo usermod -a -G "$orvo_render_group" ` + p.BrowserUsername + `
 sudo -u ` + p.BrowserUsername + ` test -r /dev/dri/renderD128
 sudo -u ` + p.BrowserUsername + ` test -w /dev/dri/renderD128
 `
 }
 
-var linuxHomePaths = regexp.MustCompile(`/home/(cage-browser|cage)([/\s"']|$)`)
+var linuxHomePaths = regexp.MustCompile(`/home/(orvo-browser|orvo)([/\s"']|$)`)
 
 type accountRule struct {
 	pattern *regexp.Regexp
@@ -104,9 +104,9 @@ type accountRule struct {
 
 var linuxAccountRules = func() []accountRule {
 	var rules []accountRule
-	for _, old := range []string{"cage-browser", "cage"} {
+	for _, old := range []string{"orvo-browser", "orvo"} {
 		for _, prefix := range []string{"User=", "Group=", "-u ", `"-u", "`, "-o ", "-g ", "id ", "id -u ", "enable-linger ", "--shell /bin/bash ", "-G pulse-access ", "ALL=(", "getpwnam('", "getgrnam('", `getpwnam("`, `getgrnam("`, "= "} {
-			rules = append(rules, accountRule{regexp.MustCompile(regexp.QuoteMeta(prefix+old) + `([^A-Za-z0-9_-]|$)`), prefix, old == "cage-browser"})
+			rules = append(rules, accountRule{regexp.MustCompile(regexp.QuoteMeta(prefix+old) + `([^A-Za-z0-9_-]|$)`), prefix, old == "orvo-browser"})
 		}
 	}
 	return rules
@@ -114,13 +114,13 @@ var linuxAccountRules = func() []accountRule {
 
 func (p *Profile) WorkUser() string {
 	if p == nil {
-		return "cage"
+		return "orvo"
 	}
 	return p.Username
 }
 func (p *Profile) BrowserUser() string {
 	if p == nil {
-		return "cage-browser"
+		return "orvo-browser"
 	}
 	return p.BrowserUsername
 }

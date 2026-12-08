@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 )
 
 func queuedJob(s *Server) Job {

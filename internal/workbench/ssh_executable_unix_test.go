@@ -123,7 +123,7 @@ func plantSSH(t *testing.T) string {
 	t.Chdir(planted)
 	t.Setenv("PATH", planted+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("SSH_AUTH_SOCK", filepath.Join(planted, "agent.sock"))
-	t.Setenv("CAGE_PLANTED_SECRET", "fixture-secret")
+	t.Setenv("ORVO_PLANTED_SECRET", "fixture-secret")
 	return marker
 }
 
@@ -153,7 +153,7 @@ func runThroughWorkbench(t *testing.T, h *fakeSSHHost, want string) {
 		if strings.HasPrefix(value, "PATH=") && value != "PATH=/usr/bin:/bin:/usr/sbin:/sbin" {
 			t.Fatalf("SSH environment PATH was not sanitized: %s", value)
 		}
-		for _, leaked := range []string{"SSH_AUTH_SOCK=", "CAGE_PLANTED_SECRET="} {
+		for _, leaked := range []string{"SSH_AUTH_SOCK=", "ORVO_PLANTED_SECRET="} {
 			if strings.HasPrefix(value, leaked) {
 				t.Fatalf("SSH inherited %s", value)
 			}

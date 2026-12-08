@@ -4,14 +4,14 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { spawn, execFileSync } from "node:child_process";
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.CAGE_PLAYWRIGHT_MODULE || "playwright");
+const { chromium } = require(process.env.ORVO_PLAYWRIGHT_MODULE || "playwright");
 const bundle = process.argv[2];
-for (const key of ["CAGE_CONFIG", "CAGE_SSH_CONFIG", "CAGE_SSH_TARGET"]) assert.ok(process.env[key], `set ${key}`);
+for (const key of ["ORVO_CONFIG", "ORVO_SSH_CONFIG", "ORVO_SSH_TARGET"]) assert.ok(process.env[key], `set ${key}`);
 assert.ok(bundle?.startsWith("/") && bundle.endsWith(".app"));
-const ssh = ["-q", "-F", process.env.CAGE_SSH_CONFIG, "-o", "BatchMode=yes", "-o", "ClearAllForwardings=yes", "-o", "ControlPath=none", "-o", "ConnectTimeout=3", process.env.CAGE_SSH_TARGET, "--"];
+const ssh = ["-q", "-F", process.env.ORVO_SSH_CONFIG, "-o", "BatchMode=yes", "-o", "ClearAllForwardings=yes", "-o", "ControlPath=none", "-o", "ConnectTimeout=3", process.env.ORVO_SSH_TARGET, "--"];
 const capturePIDs = () => execFileSync("ssh", [...ssh, "pgrep -x parec || true"], { encoding: "utf8" }).trim().split(/\s+/).filter(Boolean);
 const before = new Set(capturePIDs());
-const entry = JSON.parse(execFileSync(bundle + "/Contents/Resources/cage", ["desktop", "--json", "--existing"], { encoding: "utf8", env: { ...process.env, CAGE_AGENTS_CONFIG: process.env.CAGE_CONFIG } }));
+const entry = JSON.parse(execFileSync(bundle + "/Contents/Resources/orvo", ["desktop", "--json", "--existing"], { encoding: "utf8", env: { ...process.env, ORVO_CONFIG: process.env.ORVO_CONFIG } }));
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 850 } });
 let play;
@@ -40,7 +40,7 @@ try {
     const value = Math.round(Math.sin(i * 2 * Math.PI * 880 / 48000) * 8000);
     packet.writeInt16LE(value, i * 4); packet.writeInt16LE(value, i * 4 + 2);
   }
-  play = spawn("ssh", [...ssh, "sudo -u cage-browser /usr/bin/pacat --server=unix:/run/audio-output/native --playback --raw --format=s16le --rate=48000 --channels=2 --latency-msec=20"]);
+  play = spawn("ssh", [...ssh, "sudo -u orvo-browser /usr/bin/pacat --server=unix:/run/audio-output/native --playback --raw --format=s16le --rate=48000 --channels=2 --latency-msec=20"]);
   const completed = new Promise((resolve, reject) => { play.on("error", reject); play.on("close", code => code === 0 ? resolve() : reject(new Error(`guest playback exited ${code}`))); });
   play.stdin.end(packet);
   const measured = await page.waitForFunction(() => {

@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 )
 
 func TestDNSSettingsPersistBesideConfigAndSurviveLegacyClients(t *testing.T) {
@@ -23,7 +23,7 @@ func TestDNSSettingsPersistBesideConfigAndSurviveLegacyClients(t *testing.T) {
 	if !strings.HasPrefix(s.configPath, os.TempDir()) {
 		t.Fatalf("config %q outside the test temp dir", s.configPath)
 	}
-	cfg, err := cage.Load(s.configPath)
+	cfg, err := orvo.Load(s.configPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,11 +42,11 @@ func TestDNSSettingsPersistBesideConfigAndSurviveLegacyClients(t *testing.T) {
 	if err := s.apply(savedProfile{Config: next, Preferences: prefs}, false); err != nil {
 		t.Fatal(err)
 	}
-	loaded, err := cage.Load(s.configPath)
+	loaded, err := orvo.Load(s.configPath)
 	if err != nil || loaded.DNS != next.DNS {
 		t.Fatalf("options not saved: %+v %v", loaded.DNS, err)
 	}
-	if got := loaded.DNSEndpoints(); len(got) != 3 || got[2] != cage.PublicDNSFallback {
+	if got := loaded.DNSEndpoints(); len(got) != 3 || got[2] != orvo.PublicDNSFallback {
 		t.Fatalf("endpoints: %v", got)
 	}
 	raw, _ := os.ReadFile(s.configPath)
@@ -68,7 +68,7 @@ func TestDNSSettingsPersistBesideConfigAndSurviveLegacyClients(t *testing.T) {
 	if !ok || v.Config.DNS != next.DNS {
 		t.Fatalf("legacy client erased DNS options: ok=%v %+v %s", ok, v.Config.DNS, w.Body.String())
 	}
-	if _, err := os.Stat(filepath.Join(s.profile, cage.DNSOptionsFile)); err != nil {
+	if _, err := os.Stat(filepath.Join(s.profile, orvo.DNSOptionsFile)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -100,14 +100,14 @@ func TestSettingsDNSCheckRouteAndAgentCapabilityAreReadOnly(t *testing.T) {
 	oldCheck := checkDNSFunc
 	t.Cleanup(func() { checkDNSFunc = oldCheck })
 	var probedEndpoints []string
-	checkDNSFunc = func(_ context.Context, c cage.Config) (cage.DNSCheckResult, error) {
+	checkDNSFunc = func(_ context.Context, c orvo.Config) (orvo.DNSCheckResult, error) {
 		probedEndpoints = append([]string(nil), c.DNSEndpoints()...)
-		return cage.DNSCheckResult{
-			Target: cage.DefaultDNSCheckTarget,
+		return orvo.DNSCheckResult{
+			Target: orvo.DefaultDNSCheckTarget,
 			OK:     true,
-			Endpoints: []cage.DNSEndpointCheck{
-				{Host: "dns.quad9.net", Role: "primary", Status: cage.DNSCheckOK, Addresses: []string{"151.101.2.132"}},
-				{Host: "8.8.8.8", Role: "public_fallback", Status: cage.DNSCheckConnection, Detail: "tls"},
+			Endpoints: []orvo.DNSEndpointCheck{
+				{Host: "dns.quad9.net", Role: "primary", Status: orvo.DNSCheckOK, Addresses: []string{"151.101.2.132"}},
+				{Host: "8.8.8.8", Role: "public_fallback", Status: orvo.DNSCheckConnection, Detail: "tls"},
 			},
 		}, nil
 	}
@@ -122,14 +122,14 @@ func TestSettingsDNSCheckRouteAndAgentCapabilityAreReadOnly(t *testing.T) {
 	if w.Code != 200 {
 		t.Fatalf("POST /api/settings/dns-check status=%d body=%s", w.Code, w.Body.String())
 	}
-	var got cage.DNSCheckResult
+	var got orvo.DNSCheckResult
 	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if !got.OK || got.Target != cage.DefaultDNSCheckTarget || len(got.Endpoints) != 2 {
+	if !got.OK || got.Target != orvo.DefaultDNSCheckTarget || len(got.Endpoints) != 2 {
 		t.Fatalf("unexpected DNS check response: %+v", got)
 	}
-	wantEndpoints := []string{"https://dns.quad9.net/dns-query", "https://dns.adguard-dns.com/dns-query", cage.PublicDNSFallback}
+	wantEndpoints := []string{"https://dns.quad9.net/dns-query", "https://dns.adguard-dns.com/dns-query", orvo.PublicDNSFallback}
 	if !slices.Equal(probedEndpoints, wantEndpoints) {
 		t.Fatalf("probed endpoints=%v want=%v", probedEndpoints, wantEndpoints)
 	}
@@ -161,7 +161,7 @@ func TestSettingsDNSCheckRouteAndAgentCapabilityAreReadOnly(t *testing.T) {
 }
 
 func TestBootstrapDNSReplacementPreflightsCandidateCoreAndPreservesIsolation(t *testing.T) {
-	setupManaged := func(t *testing.T, s *Server) (cage.Config, managedproxy.Store) {
+	setupManaged := func(t *testing.T, s *Server) (orvo.Config, managedproxy.Store) {
 		t.Helper()
 		store, err := managedproxy.Load(s.profile)
 		if err != nil {
@@ -183,12 +183,12 @@ func TestBootstrapDNSReplacementPreflightsCandidateCoreAndPreservesIsolation(t *
 		}
 		cfg.ProxyURL = store.Endpoint()
 		cfg.ProxyRevision = store.Revision
-		cfg.DNS = cage.NewDNSOptions(nil, []string{"https://1.1.1.1/dns-query"}, false)
-		cfg.ExitPolicy = cage.ExitPolicy{Mode: "dynamic", Scope: "country", CountryCode: "US"}
+		cfg.DNS = orvo.NewDNSOptions(nil, []string{"https://1.1.1.1/dns-query"}, false)
+		cfg.ExitPolicy = orvo.ExitPolicy{Mode: "dynamic", Scope: "country", CountryCode: "US"}
 		if err := writePrivate(s.configPath, cfg); err != nil {
 			t.Fatal(err)
 		}
-		if err := cage.SaveDNSOptions(s.configPath, cfg.DNS); err != nil {
+		if err := orvo.SaveDNSOptions(s.configPath, cfg.DNS); err != nil {
 			t.Fatal(err)
 		}
 		if err := cfg.RequireManagedProxy(s.profile); err != nil {
@@ -197,7 +197,7 @@ func TestBootstrapDNSReplacementPreflightsCandidateCoreAndPreservesIsolation(t *
 		return cfg, store
 	}
 
-	const candidateEndpoint = "socks5://cage:onetime-secret@127.0.0.1:19876"
+	const candidateEndpoint = "socks5://orvo:onetime-secret@127.0.0.1:19876"
 
 	t.Run("working candidate bootstrap DNS recovers when active proxy fails and reloads running core", func(t *testing.T) {
 		s := testServer(t)
@@ -220,7 +220,7 @@ func TestBootstrapDNSReplacementPreflightsCandidateCoreAndPreservesIsolation(t *
 			// instead track probe endpoint and close via wrapper test below.
 			return &managedproxy.PreflightProxy{Endpoint: candidateEndpoint}, nil
 		}
-		probeEnvironmentLocation = func(_ context.Context, c cage.Config, _ Preferences) (Location, error) {
+		probeEnvironmentLocation = func(_ context.Context, c orvo.Config, _ Preferences) (Location, error) {
 			if c.ProxyURL == baseCfg.ProxyURL {
 				return Location{}, errors.New("old bootstrap DNS failed TLS handshake")
 			}
@@ -239,7 +239,7 @@ func TestBootstrapDNSReplacementPreflightsCandidateCoreAndPreservesIsolation(t *
 		}
 
 		next := baseCfg
-		next.DNS = cage.NewDNSOptions(nil, []string{"https://223.6.6.6/dns-query"}, false)
+		next.DNS = orvo.NewDNSOptions(nil, []string{"https://223.6.6.6/dns-query"}, false)
 		if err := s.applyWithOptions(savedProfile{Config: next, Preferences: s.preferences}, true, false); err != nil {
 			t.Fatalf("applyWithOptions failed to recover with candidate bootstrap DNS: %v", err)
 		}
@@ -288,12 +288,12 @@ func TestBootstrapDNSReplacementPreflightsCandidateCoreAndPreservesIsolation(t *
 				}
 				baseCfg.ProxyURL = store.Endpoint()
 				baseCfg.ProxyRevision = store.Revision
-				baseCfg.DNS = cage.NewDNSOptions(nil, []string{"https://1.1.1.1/dns-query"}, false)
-				baseCfg.ExitPolicy = cage.ExitPolicy{Mode: "dynamic", Scope: "country", CountryCode: "US"}
+				baseCfg.DNS = orvo.NewDNSOptions(nil, []string{"https://1.1.1.1/dns-query"}, false)
+				baseCfg.ExitPolicy = orvo.ExitPolicy{Mode: "dynamic", Scope: "country", CountryCode: "US"}
 				if err := writePrivate(s.configPath, baseCfg); err != nil {
 					t.Fatal(err)
 				}
-				if err := cage.SaveDNSOptions(s.configPath, baseCfg.DNS); err != nil {
+				if err := orvo.SaveDNSOptions(s.configPath, baseCfg.DNS); err != nil {
 					t.Fatal(err)
 				}
 				existingLoc := Location{IP: "8.8.8.8", CountryCode: "US", CheckedAt: time.Now()}
@@ -305,7 +305,7 @@ func TestBootstrapDNSReplacementPreflightsCandidateCoreAndPreservesIsolation(t *
 				startPreflightProxy = func(_ context.Context, _ string, _ managedproxy.Store) (*managedproxy.PreflightProxy, error) {
 					return &managedproxy.PreflightProxy{Endpoint: candidateEndpoint}, nil
 				}
-				probeEnvironmentLocation = func(_ context.Context, c cage.Config, _ Preferences) (Location, error) {
+				probeEnvironmentLocation = func(_ context.Context, c orvo.Config, _ Preferences) (Location, error) {
 					if c.ProxyURL != candidateEndpoint {
 						t.Fatalf("probe used active proxy %q instead of preflight", c.ProxyURL)
 					}
@@ -313,7 +313,7 @@ func TestBootstrapDNSReplacementPreflightsCandidateCoreAndPreservesIsolation(t *
 				}
 
 				next := baseCfg
-				next.DNS = cage.NewDNSOptions(nil, []string{"https://9.9.9.9/dns-query"}, false)
+				next.DNS = orvo.NewDNSOptions(nil, []string{"https://9.9.9.9/dns-query"}, false)
 				if err := s.applyWithOptions(savedProfile{Config: next, Preferences: s.preferences}, true, false); err == nil {
 					t.Fatal("expected failed candidate preflight to reject save")
 				}
@@ -321,7 +321,7 @@ func TestBootstrapDNSReplacementPreflightsCandidateCoreAndPreservesIsolation(t *
 				if err != nil || !slices.Equal(saved.BootstrapEndpoints(), []string{"https://1.1.1.1/dns-query"}) {
 					t.Fatalf("failed preflight mutated saved bootstrap DNS: %v %v", saved.BootstrapEndpoints(), err)
 				}
-				if gate.Status().Mode != cage.GateOpen {
+				if gate.Status().Mode != orvo.GateOpen {
 					t.Fatalf("failed candidate preflight closed active guest gate: %s", gate.Status().Mode)
 				}
 				if s.location == nil || s.location.IP != "8.8.8.8" {
@@ -343,7 +343,7 @@ func TestBootstrapDNSReplacementPreflightsCandidateCoreAndPreservesIsolation(t *
 			preflightCalls.Add(1)
 			return &managedproxy.PreflightProxy{Endpoint: candidateEndpoint}, nil
 		}
-		probeEnvironmentLocation = func(_ context.Context, c cage.Config, _ Preferences) (Location, error) {
+		probeEnvironmentLocation = func(_ context.Context, c orvo.Config, _ Preferences) (Location, error) {
 			if c.ProxyURL == candidateEndpoint {
 				return Location{IP: "8.8.8.8", CountryCode: "US", Country: "United States", Timezone: "America/Los_Angeles", CheckedAt: time.Now()}, nil
 			}

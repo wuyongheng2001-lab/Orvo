@@ -15,12 +15,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestprofile"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestprofile"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 )
 
-func interfaceMonitorServer(t *testing.T) (*Server, *cage.EgressGate) {
+func interfaceMonitorServer(t *testing.T) (*Server, *orvo.EgressGate) {
 	t.Helper()
 	s := testServer(t)
 	if _, err := guestprofile.Create(s.profile, guestprofile.Options{}); err != nil {
@@ -49,15 +49,15 @@ func interfaceMonitorServer(t *testing.T) (*Server, *cage.EgressGate) {
 	if err := os.WriteFile(filepath.Join(s.profile, "proxy", "config.yaml"), data, 0600); err != nil {
 		t.Fatal(err)
 	}
-	dir := filepath.Join(s.profile, "state", "lima", cage.InstanceName(s.profile, s.environmentDir()))
-	if err := writePrivate(filepath.Join(dir, "cage-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
+	dir := filepath.Join(s.profile, "state", "lima", orvo.InstanceName(s.profile, s.environmentDir()))
+	if err := writePrivate(filepath.Join(dir, "orvo-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
 		t.Fatal(err)
 	}
-	gate, err := cage.NewEgressGate(cfg)
+	gate, err := orvo.NewEgressGate(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	stop, err := cage.StartGateControl(s.configPath, dir, gate)
+	stop, err := orvo.StartGateControl(s.configPath, dir, gate)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestInterfaceRecoveryRevokesGateAndPreservesManualPause(t *testing.T) {
 			s.mu.Lock()
 			queued, paused := s.jobs.snapshot().Kind == "proxy-network" && s.jobs.snapshot().Running, s.networkPaused
 			s.mu.Unlock()
-			closed := gate.Status().Mode == cage.GateClosed
+			closed := gate.Status().Mode == orvo.GateClosed
 			finished := make(chan struct{})
 			s.launch(httptest.NewRecorder(), "stop", func() error { close(finished); return nil })
 			s.op.Unlock()
@@ -114,7 +114,7 @@ func TestMissingPhysicalInterfaceClosesGateWithoutUnboundFallback(t *testing.T) 
 	grantTestGate(t, gate)
 	before := gate.Status()
 	destination := netip.MustParseAddrPort("8.8.8.8:443")
-	if before.Mode != cage.GateOpen || !gate.Allows("tcp", destination) {
+	if before.Mode != orvo.GateOpen || !gate.Allows("tcp", destination) {
 		t.Fatal("fixture did not grant public egress before the network failure")
 	}
 	previous := physicalProxyInterface
@@ -126,7 +126,7 @@ func TestMissingPhysicalInterfaceClosesGateWithoutUnboundFallback(t *testing.T) 
 	s.applyProxyInterfaceObservation(observed)
 	s.op.Unlock()
 	after := gate.Status()
-	if after.Mode != cage.GateClosed || after.Reason != disconnected || after.Epoch <= before.Epoch ||
+	if after.Mode != orvo.GateClosed || after.Reason != disconnected || after.Epoch <= before.Epoch ||
 		gate.Allows("tcp", destination) || s.networkPaused || !s.proxyNetworkLost || s.jobs.snapshot().Running {
 		t.Fatalf("physical network failure did not revoke public egress: %+v", after)
 	}
@@ -153,7 +153,7 @@ func TestInterfaceRecoveryRetainsFailureForRetry(t *testing.T) {
 		t.Fatal("rebind failure did not finish", failed)
 	}
 	s.mu.Lock()
-	if !s.proxyNetworkLost || !strings.Contains(s.safety.monitorError, "代理配置验证失败") || gate.Status().Mode != cage.GateClosed {
+	if !s.proxyNetworkLost || !strings.Contains(s.safety.monitorError, "代理配置验证失败") || gate.Status().Mode != orvo.GateClosed {
 		t.Fatal("failed rebind lost its pending state or retained a stale error", s.proxyNetworkLost, s.safety.monitorError)
 	}
 	s.mu.Unlock()
@@ -172,7 +172,7 @@ func TestInterfaceRecoveryRetainsFailureForRetry(t *testing.T) {
 	}
 	s.op.Lock()
 	defer s.op.Unlock()
-	path := filepath.Join(s.instanceDir(), "cage-running.json")
+	path := filepath.Join(s.instanceDir(), "orvo-running.json")
 	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +204,7 @@ func TestInterfaceRecoveryClearsPendingOnlyAfterSuccessfulApply(t *testing.T) {
 	if err != nil || gate.Status().Configuration != cfg.Fingerprint() || gate.Status().RunID != before.RunID || !s.vmRunning() {
 		t.Fatal("rebind did not preserve the running environment", err)
 	}
-	if !s.networkPaused || gate.Status().Mode != cage.GateClosed {
+	if !s.networkPaused || gate.Status().Mode != orvo.GateClosed {
 		t.Fatal("rebind overrode the manual pause")
 	}
 }
@@ -233,7 +233,7 @@ func TestPhysicalInterfaceObservationIsDiscardedAfterNetworkChange(t *testing.T)
 			s.op.Lock()
 			s.applyProxyInterfaceObservation(observed)
 			s.op.Unlock()
-			if gate.Status().Mode != cage.GateOpen || s.proxyNetworkLost || s.safety.monitorError != "" {
+			if gate.Status().Mode != orvo.GateOpen || s.proxyNetworkLost || s.safety.monitorError != "" {
 				t.Fatal("a stale interface result revoked the current network state")
 			}
 		})
@@ -243,7 +243,7 @@ func TestPhysicalInterfaceObservationIsDiscardedAfterNetworkChange(t *testing.T)
 // markTestVMRunning records this test process as the local VM's owner.
 func markTestVMRunning(t *testing.T, s *Server) {
 	t.Helper()
-	if err := writePrivate(filepath.Join(s.instanceDir(), "cage-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
+	if err := writePrivate(filepath.Join(s.instanceDir(), "orvo-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
 		t.Fatal(err)
 	}
 	if !s.vmRunning() {
@@ -298,14 +298,14 @@ func TestNodeRouteInterfaceDriftRevokesGateAndRebinds(t *testing.T) {
 	}
 	s.op.Lock()
 	s.op.Unlock()
-	if !queued || status.Mode != cage.GateClosed || !strings.Contains(status.Reason, "路由接口") {
+	if !queued || status.Mode != orvo.GateClosed || !strings.Contains(status.Reason, "路由接口") {
 		t.Fatalf("queued=%v gate=%+v", queued, status)
 	}
 }
 
 func TestStoppedVMDeadInterfaceAutoRebindsRunningCore(t *testing.T) {
 	s, _ := interfaceMonitorServer(t)
-	if err := os.Remove(filepath.Join(s.instanceDir(), "cage-running.json")); err != nil {
+	if err := os.Remove(filepath.Join(s.instanceDir(), "orvo-running.json")); err != nil {
 		t.Fatal(err)
 	}
 	prevPhysical, prevAvailable, prevRunning, prevValidate, prevStart :=
@@ -377,7 +377,7 @@ func TestEnsureProxyInterfaceBeforeUseRebindsStoppedAndReportsRunningVM(t *testi
 	}
 
 	// With VM stopped, explicit probe/delay use automatically rebinds the core.
-	if err := os.Remove(filepath.Join(s.instanceDir(), "cage-running.json")); err != nil {
+	if err := os.Remove(filepath.Join(s.instanceDir(), "orvo-running.json")); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.ensureProxyInterfaceBeforeUse(context.Background()); err != nil || restarts != 1 {
@@ -391,7 +391,7 @@ func TestEnsureProxyInterfaceBeforeUseRebindsStoppedAndReportsRunningVM(t *testi
 
 func TestSettingsProbeRebindsActiveCoreOnlyWithoutBootstrapPreflight(t *testing.T) {
 	s, _ := interfaceMonitorServer(t)
-	if err := os.Remove(filepath.Join(s.instanceDir(), "cage-running.json")); err != nil {
+	if err := os.Remove(filepath.Join(s.instanceDir(), "orvo-running.json")); err != nil {
 		t.Fatal(err)
 	}
 	p, err := managedproxy.Load(s.profile)
@@ -414,11 +414,11 @@ func TestSettingsProbeRebindsActiveCoreOnlyWithoutBootstrapPreflight(t *testing.
 	}
 	cfg.ProxyURL = p.Endpoint()
 	cfg.ProxyRevision = p.Revision
-	cfg.DNS = cage.NewDNSOptions(nil, []string{"https://1.1.1.1/dns-query"}, false)
+	cfg.DNS = orvo.NewDNSOptions(nil, []string{"https://1.1.1.1/dns-query"}, false)
 	if err := writePrivate(s.configPath, cfg); err != nil {
 		t.Fatal(err)
 	}
-	if err := cage.SaveDNSOptions(s.configPath, cfg.DNS); err != nil {
+	if err := orvo.SaveDNSOptions(s.configPath, cfg.DNS); err != nil {
 		t.Fatal(err)
 	}
 
@@ -429,7 +429,7 @@ func TestSettingsProbeRebindsActiveCoreOnlyWithoutBootstrapPreflight(t *testing.
 		startPreflightProxy, probeEnvironmentLocation = prevPreflight, prevProbe
 	})
 
-	const preflightEndpoint = "socks5://cage:preflight@127.0.0.1:19877"
+	const preflightEndpoint = "socks5://orvo:preflight@127.0.0.1:19877"
 	restarts := 0
 	preflights := 0
 	activeProbes := 0
@@ -442,7 +442,7 @@ func TestSettingsProbeRebindsActiveCoreOnlyWithoutBootstrapPreflight(t *testing.
 		preflights++
 		return &managedproxy.PreflightProxy{Endpoint: preflightEndpoint}, nil
 	}
-	probeEnvironmentLocation = func(_ context.Context, c cage.Config, _ Preferences) (Location, error) {
+	probeEnvironmentLocation = func(_ context.Context, c orvo.Config, _ Preferences) (Location, error) {
 		if c.ProxyURL == preflightEndpoint {
 			return Location{IP: "8.8.8.8", CountryCode: "US", CheckedAt: time.Now()}, nil
 		}
@@ -488,7 +488,7 @@ func TestStoppedVMClearsMissingUplinkWhenBoundInterfaceReturns(t *testing.T) {
 	}{{"own error", ""}, {"other error", "出口检测暂时超时，正在重试；现有联网许可未延长"}} {
 		t.Run(tc.name, func(t *testing.T) {
 			s, _ := interfaceMonitorServer(t)
-			if err := os.Remove(filepath.Join(s.instanceDir(), "cage-running.json")); err != nil {
+			if err := os.Remove(filepath.Join(s.instanceDir(), "orvo-running.json")); err != nil {
 				t.Fatal(err)
 			}
 			probes := 0
@@ -515,7 +515,7 @@ func TestStoppedVMClearsMissingUplinkWhenBoundInterfaceReturns(t *testing.T) {
 	}
 	t.Run("other cause", func(t *testing.T) {
 		s, _ := interfaceMonitorServer(t)
-		if err := os.Remove(filepath.Join(s.instanceDir(), "cage-running.json")); err != nil {
+		if err := os.Remove(filepath.Join(s.instanceDir(), "orvo-running.json")); err != nil {
 			t.Fatal(err)
 		}
 		proxyInterfaceAvailable = func(string) bool { return true }
@@ -591,7 +591,7 @@ func TestEnsureProxyInterfaceBeforeUseCoalescesConcurrentChecks(t *testing.T) {
 
 func TestProxyInterfaceRebindInvalidatesBindingCheck(t *testing.T) {
 	s, _ := interfaceMonitorServer(t)
-	if err := os.Remove(filepath.Join(s.instanceDir(), "cage-running.json")); err != nil {
+	if err := os.Remove(filepath.Join(s.instanceDir(), "orvo-running.json")); err != nil {
 		t.Fatal(err)
 	}
 	calls, release := stubCountedPhysicalInterface(t, "en0")
@@ -624,7 +624,7 @@ func TestProxyInterfaceRebindInvalidatesBindingCheck(t *testing.T) {
 // restart nor makes the others fail.
 func TestEnsureProxyInterfaceRebindIsSharedAndDetachedFromRequest(t *testing.T) {
 	s, _ := interfaceMonitorServer(t)
-	if err := os.Remove(filepath.Join(s.instanceDir(), "cage-running.json")); err != nil {
+	if err := os.Remove(filepath.Join(s.instanceDir(), "orvo-running.json")); err != nil {
 		t.Fatal(err)
 	}
 	prevPhysical, prevRunning, prevStart := physicalProxyInterface, proxyInterfaceCoreRunning, startProxyCore
@@ -681,8 +681,8 @@ func TestSettingsProbeHTTPReportsTimeoutWithoutClosingGrant(t *testing.T) {
 	prevPhysical, prevProbe := physicalProxyInterface, probeEnvironmentLocation
 	t.Cleanup(func() { physicalProxyInterface, probeEnvironmentLocation = prevPhysical, prevProbe })
 	physicalProxyInterface = func(context.Context) (string, error) { return "en0", nil }
-	probeEnvironmentLocation = func(context.Context, cage.Config, Preferences) (Location, error) {
-		return Location{}, cage.ErrExitProbeTimeout
+	probeEnvironmentLocation = func(context.Context, orvo.Config, Preferences) (Location, error) {
+		return Location{}, orvo.ErrExitProbeTimeout
 	}
 	body, err := json.Marshal(settingsView(cfg, s.preferences))
 	if err != nil {

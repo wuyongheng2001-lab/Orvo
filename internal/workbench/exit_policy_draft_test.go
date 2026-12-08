@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 )
 
-func setupUnreachableManagedProxy(t *testing.T, s *Server) (cage.Config, string) {
+func setupUnreachableManagedProxy(t *testing.T, s *Server) (orvo.Config, string) {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -34,7 +34,7 @@ func setupUnreachableManagedProxy(t *testing.T, s *Server) (cage.Config, string)
 	}
 	cfg.ProxyURL = store.Endpoint()
 	cfg.ProxyRevision = store.Revision
-	cfg.ExitPolicy = cage.ExitPolicy{Mode: "dynamic", Scope: "country", CountryCode: "US"}
+	cfg.ExitPolicy = orvo.ExitPolicy{Mode: "dynamic", Scope: "country", CountryCode: "US"}
 	if err := writePrivate(s.configPath, cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func TestStaticIPDraftSaveAndFailClosedSecurity(t *testing.T) {
 
 	t.Run("default save rejects and exposes draft recovery without persisting", func(t *testing.T) {
 		next := baseCfg
-		next.ExitPolicy = cage.ExitPolicy{Mode: "static", Scope: "country", IP: "8.8.8.8"}
+		next.ExitPolicy = orvo.ExitPolicy{Mode: "static", Scope: "country", IP: "8.8.8.8"}
 		job, err := s.submitJob("settings", func() error {
 			return s.applyWithOptions(savedProfile{Config: next, Preferences: s.preferences}, true, false)
 		})
@@ -69,7 +69,7 @@ func TestStaticIPDraftSaveAndFailClosedSecurity(t *testing.T) {
 
 	t.Run("mainland static IP is never accepted even as offline draft", func(t *testing.T) {
 		next := baseCfg
-		next.ExitPolicy = cage.ExitPolicy{Mode: "static", Scope: "country", IP: "223.5.5.5"}
+		next.ExitPolicy = orvo.ExitPolicy{Mode: "static", Scope: "country", IP: "223.5.5.5"}
 		_, err := s.submitJob("settings", func() error {
 			return s.applyWithOptions(savedProfile{Config: next, Preferences: s.preferences}, true, true)
 		})
@@ -124,7 +124,7 @@ func TestStaticIPDraftSaveAndFailClosedSecurity(t *testing.T) {
 			t.Fatalf("manual static IP draft was falsely recorded as live observation evidence: loc=%+v cached=%d", loc, cachedCount)
 		}
 		// Subsequent exit check MUST still fail closed without live country verification.
-		if checkState, _ := s.checkExitPolicy(context.Background(), saved, "8.8.8.8"); checkState != cage.CheckUnknown {
+		if checkState, _ := s.checkExitPolicy(context.Background(), saved, "8.8.8.8"); checkState != orvo.CheckUnknown {
 			t.Fatalf("saved static draft bypassed live country verification: state=%v", checkState)
 		}
 	})

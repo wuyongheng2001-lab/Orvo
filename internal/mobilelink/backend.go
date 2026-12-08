@@ -31,13 +31,13 @@ func explicitPort(u *url.URL) bool {
 	return err == nil && port >= 1 && port <= 65535
 }
 
-// OpenWorkbench consumes a ticket issued by the trusted local cage server-entry
+// OpenWorkbench consumes a ticket issued by the trusted local orvo server-entry
 // command. Only the host process ever sees the ticket and the resulting cookie.
 func OpenWorkbench(ctx context.Context, origin, ticket string) (*Workbench, error) {
 	u, err := url.Parse(origin)
 	if err != nil || u.Scheme != "http" || !loopback(u.Hostname()) || !explicitPort(u) ||
 		u.User != nil || u.Path != "" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || len(ticket) < 32 || len(ticket) > 512 {
-		return nil, errors.New("invalid local Cage entry")
+		return nil, errors.New("invalid local Orvo entry")
 	}
 	hostname := u.Hostname()
 	if hostname == "localhost" {
@@ -64,7 +64,7 @@ func OpenWorkbench(ctx context.Context, origin, ticket string) (*Workbench, erro
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, origin+"/api/session", bytes.NewReader(payload))
 	if err != nil {
-		return nil, errors.New("invalid local Cage origin")
+		return nil, errors.New("invalid local Orvo origin")
 	}
 	req.GetBody = nil
 	req.Header.Set("Content-Type", "application/json")
@@ -72,19 +72,19 @@ func OpenWorkbench(ctx context.Context, origin, ticket string) (*Workbench, erro
 	response, err := transport.RoundTrip(req)
 	if err != nil {
 		b.Close()
-		return nil, errors.New("Cage entry ticket exchange failed")
+		return nil, errors.New("Orvo entry ticket exchange failed")
 	}
 	response.Body.Close()
 	if response.StatusCode == http.StatusOK {
 		for _, cookie := range response.Cookies() {
-			if cookie.Name == "cage_session_"+u.Port() && cookie.Value != "" {
+			if cookie.Name == "orvo_session_"+u.Port() && cookie.Value != "" {
 				jar.SetCookies(u, []*http.Cookie{cookie})
 			}
 		}
 	}
 	if len(jar.Cookies(u)) != 1 {
 		b.Close()
-		return nil, errors.New("Cage did not issue a valid local session cookie")
+		return nil, errors.New("Orvo did not issue a valid local session cookie")
 	}
 	return b, nil
 }
@@ -93,7 +93,7 @@ func OpenWorkbench(ctx context.Context, origin, ticket string) (*Workbench, erro
 // pairing. The room proof is never accepted from the phone or sent to it.
 func (b *Workbench) SetPhoneRoom(proof string) { b.phoneRoom = proof }
 
-const PhoneRoomHeader = "X-Cage-Phone-Room"
+const PhoneRoomHeader = "X-Orvo-Phone-Room"
 
 func (b *Workbench) Close() { b.transport.CloseIdleConnections() }
 

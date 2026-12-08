@@ -19,13 +19,13 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/containerenv"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/exitpolicy"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
-	"github.com/Lee-xeo/Claude-Cage/internal/usererror"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/exitpolicy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -36,8 +36,8 @@ type safetyState struct {
 	interruption *networkInterruption
 	pauseVersion uint64
 	monitorError string
-	Gate         *cage.GateStatus   `json:"gate,omitempty"`
-	Report       *cage.SafetyReport `json:"report,omitempty"`
+	Gate         *orvo.GateStatus   `json:"gate,omitempty"`
+	Report       *orvo.SafetyReport `json:"report,omitempty"`
 	Error        string             `json:"error,omitempty"`
 	ExitIP       string             `json:"exit_ip,omitempty"`
 	VerifiedAt   time.Time          `json:"verified_at,omitempty"`
@@ -98,11 +98,11 @@ type browserObservation struct {
 	Network          networkObservation `json:"network"`
 }
 
-func (s *Server) gateClient() (*cage.GateClient, error) {
-	return cage.OpenGateClient(s.instanceDir())
+func (s *Server) gateClient() (*orvo.GateClient, error) {
+	return orvo.OpenGateClient(s.instanceDir())
 }
 
-func (s *Server) publishGate(state cage.GateStatus) {
+func (s *Server) publishGate(state orvo.GateStatus) {
 	s.mu.Lock()
 	old := s.safety.Gate
 	if old != nil && old.RunID == state.RunID && old.Epoch > state.Epoch {
@@ -111,7 +111,7 @@ func (s *Server) publishGate(state cage.GateStatus) {
 	}
 	event := s.observeInterruptionLocked(old, state)
 	s.safety.Gate = &state
-	if state.Mode == cage.GateOpen && state.Report != nil {
+	if state.Mode == orvo.GateOpen && state.Report != nil {
 		s.safety.Report = state.Report
 		// A repeated status poll of the old grant is not a new authorization.
 		if old == nil || old.RunID != state.RunID || old.Epoch != state.Epoch {
@@ -133,7 +133,7 @@ func (s *Server) publishGate(state cage.GateStatus) {
 // guest has not yet observed the revocation.
 func (s *Server) networkOpenLocked(now time.Time) bool {
 	gate := s.safety.Gate
-	return !s.networkPaused && !s.proxyNetworkLost && gate != nil && gate.Mode == cage.GateOpen && gate.PolicyVerified &&
+	return !s.networkPaused && !s.proxyNetworkLost && gate != nil && gate.Mode == orvo.GateOpen && gate.PolicyVerified &&
 		!gate.Fault && gate.Until.After(now) && gate.Report != nil && gate.Report.Authorizes(gate.RunID, gate.Configuration, now) == nil
 }
 
@@ -183,9 +183,9 @@ func (s *Server) recordLocationProbeLocked(loc Location, err error) {
 
 // Capture the gate before issuing the first network request. A zero status
 // represents an offline settings query which cannot affect a later grant.
-func (s *Server) locationProbeGate(ctx context.Context) (*cage.GateStatus, error) {
+func (s *Server) locationProbeGate(ctx context.Context) (*orvo.GateStatus, error) {
 	if !s.vmRunning() {
-		return &cage.GateStatus{}, nil
+		return &orvo.GateStatus{}, nil
 	}
 	client, err := s.gateClient()
 	if err != nil {
@@ -198,7 +198,7 @@ func (s *Server) locationProbeGate(ctx context.Context) (*cage.GateStatus, error
 	return &state, nil
 }
 
-func (s *Server) finishLocationProbe(ctx context.Context, observed *cage.GateStatus, cfg cage.Config, loc Location, probeErr error) error {
+func (s *Server) finishLocationProbe(ctx context.Context, observed *orvo.GateStatus, cfg orvo.Config, loc Location, probeErr error) error {
 	s.safetyOp.Lock()
 	defer s.safetyOp.Unlock()
 	if err := ctx.Err(); err != nil {
@@ -218,7 +218,7 @@ func (s *Server) finishLocationProbe(ctx context.Context, observed *cage.GateSta
 		return nil
 	}
 
-	var client *cage.GateClient
+	var client *orvo.GateClient
 	if observed.RunID != "" {
 		client, err = s.gateClient()
 		if err != nil {
@@ -243,7 +243,7 @@ func (s *Server) finishLocationProbe(ctx context.Context, observed *cage.GateSta
 	if probeErr != nil && loc.IP == "" {
 		reason = diagnostics.Redact(usererror.Display("读取代理出口", probeErr, "请重新检测。").Error())
 	}
-	if client != nil && observed.Mode == cage.GateOpen && loc.IP == "" && cage.ExitProbeTransient(probeErr) {
+	if client != nil && observed.Mode == orvo.GateOpen && loc.IP == "" && orvo.ExitProbeTransient(probeErr) {
 		// Existing monitor owns retries. This read neither cancels a monitor nor
 		// grants more time. Closed and checking gates cannot enter this path.
 		s.mu.Lock()
@@ -251,10 +251,10 @@ func (s *Server) finishLocationProbe(ctx context.Context, observed *cage.GateSta
 		s.mu.Unlock()
 		return nil
 	}
-	unsafe := probeErr != nil || state != cage.CheckPassed
-	if unsafe && client != nil && observed.Mode != cage.GateClosed {
+	unsafe := probeErr != nil || state != orvo.CheckPassed
+	if unsafe && client != nil && observed.Mode != orvo.GateClosed {
 		closed, e := client.CloseObserved(ctx, *observed, reason)
-		if errors.Is(e, cage.ErrObservationSuperseded) {
+		if errors.Is(e, orvo.ErrObservationSuperseded) {
 			return nil
 		}
 		if e != nil {
@@ -269,7 +269,7 @@ func (s *Server) finishLocationProbe(ctx context.Context, observed *cage.GateSta
 			s.monitorCancel()
 		}
 		s.mu.Unlock()
-		if state == cage.CheckUnknown {
+		if state == orvo.CheckUnknown {
 			s.scheduleNetworkRecovery(closed)
 		}
 	}
@@ -287,9 +287,9 @@ func (s *Server) finishLocationProbe(ctx context.Context, observed *cage.GateSta
 	return nil
 }
 
-func (s *Server) publishReport(report cage.SafetyReport) {
+func (s *Server) publishReport(report orvo.SafetyReport) {
 	copy := report
-	copy.Checks = append([]cage.SafetyCheck(nil), report.Checks...)
+	copy.Checks = append([]orvo.SafetyCheck(nil), report.Checks...)
 	s.mu.Lock()
 	s.safety.Report = &copy
 	s.mu.Unlock()
@@ -442,7 +442,7 @@ func guestProbeTransportLost(err error) bool {
 	return errors.As(err, &probe) && probe.kind == "transport"
 }
 
-func (s *Server) browserObservation(ctx context.Context, cfg cage.Config, network bool) (browserObservation, error) {
+func (s *Server) browserObservation(ctx context.Context, cfg orvo.Config, network bool) (browserObservation, error) {
 	var observation browserObservation
 	s.mu.Lock()
 	token := s.credentials.Token
@@ -504,7 +504,7 @@ func (s *Server) waitExitRetry(ctx context.Context, source string, first network
 	}
 }
 
-func (s *Server) browserExitObservation(ctx context.Context, cfg cage.Config) (browserObservation, error) {
+func (s *Server) browserExitObservation(ctx context.Context, cfg orvo.Config) (browserObservation, error) {
 	observation, err := s.browserObservation(ctx, cfg, true)
 	if err != nil {
 		return observation, err
@@ -528,7 +528,7 @@ type terminalNetworkSample struct {
 
 // Only /egress is repeated. DNS keeps the reading and counter from this same
 // check. A successful retry needs its own counter increment in the same epoch.
-func (s *Server) terminalNetworkObservation(ctx context.Context, before cage.GateStatus, status func(context.Context) (cage.GateStatus, error)) (terminalNetworkSample, error) {
+func (s *Server) terminalNetworkObservation(ctx context.Context, before orvo.GateStatus, status func(context.Context) (orvo.GateStatus, error)) (terminalNetworkSample, error) {
 	var sample terminalNetworkSample
 	stage := "network"
 	for {
@@ -538,8 +538,8 @@ func (s *Server) terminalNetworkObservation(ctx context.Context, before cage.Gat
 		if err != nil {
 			return sample, err
 		}
-		if after.Mode != cage.GateChecking || after.Fault || after.RunID != before.RunID || after.Epoch != before.Epoch || after.CheckID != before.CheckID {
-			return sample, cage.ErrObservationSuperseded
+		if after.Mode != orvo.GateChecking || after.Fault || after.RunID != before.RunID || after.Epoch != before.Epoch || after.CheckID != before.CheckID {
+			return sample, orvo.ErrObservationSuperseded
 		}
 		sample.Egress, sample.err = network.Egress, probeErr
 		sample.proxyVerified = probeErr == nil && network.Egress.Status == 200 && network.Egress.IP != "" && after.Counters.ProbeTCP > before.Counters.ProbeTCP
@@ -581,7 +581,7 @@ func (sample terminalNetworkSample) dnsFailureEvidence() string {
 	}
 }
 
-func guestSettingsMatch(v guestObservation, cfg cage.Config) bool {
+func guestSettingsMatch(v guestObservation, cfg orvo.Config) bool {
 	return linuxGuestSettingsMismatch(v, cfg) == ""
 }
 
@@ -589,7 +589,7 @@ func guestSettingsMatch(v guestObservation, cfg cage.Config) bool {
 // not read back. Besides the variables and /etc/timezone it requires the UTC
 // offset programs actually observe, so a stale /etc/localtime or missing
 // tzdata cannot hide behind a correct TZ variable.
-func linuxGuestSettingsMismatch(v guestObservation, cfg cage.Config) string {
+func linuxGuestSettingsMismatch(v guestObservation, cfg orvo.Config) string {
 	var mismatches []string
 	if issue := guestLocaleIssue(v, cfg); issue != "" {
 		mismatches = append(mismatches, issue)
@@ -650,7 +650,7 @@ func sameLocale(a, b string) bool {
 // guest and loadable by its configured name, besides the environment loading
 // its own LANG/LC_ALL. Missing evidence fails closed: a guest that did not
 // report generation is not taken to have generated it.
-func guestLocaleIssue(v guestObservation, cfg cage.Config) string {
+func guestLocaleIssue(v guestObservation, cfg orvo.Config) string {
 	var issues []string
 	if v.LocaleExpected != "" && !sameLocale(v.LocaleExpected, cfg.Locale) {
 		issues = append(issues, fmt.Sprintf("语言环境检测对象不一致（期望 %q，实际 %q）", cfg.Locale, v.LocaleExpected))
@@ -677,7 +677,7 @@ func guestLocaleIssue(v guestObservation, cfg cage.Config) string {
 	return strings.Join(issues, "；")
 }
 
-func effectiveTimezoneIssue(v guestObservation, cfg cage.Config) string {
+func effectiveTimezoneIssue(v guestObservation, cfg orvo.Config) string {
 	if v.UTCOffsetExpected == nil || v.UTCOffsetActual == nil {
 		return "未读到客机的实际 UTC 偏移"
 	}
@@ -697,14 +697,14 @@ func effectiveTimezoneIssue(v guestObservation, cfg cage.Config) string {
 	}
 	return ""
 }
-func browserSettingsMatch(v browserObservation, cfg cage.Config) bool {
+func browserSettingsMatch(v browserObservation, cfg orvo.Config) bool {
 	return browserSettingsMismatch(v, cfg) == ""
 }
 
 // guestProxyEndpoint is the user's proxy as the guest would have to address
 // it: a proxy bound on the host is reached through the VM gateway address.
 // The guest must never reach it directly, only through the host network layer.
-func guestProxyEndpoint(cfg cage.Config, managementHost string) (string, int) {
+func guestProxyEndpoint(cfg orvo.Config, managementHost string) (string, int) {
 	u, err := url.Parse(cfg.ProxyURL)
 	if err != nil {
 		return "", 0
@@ -757,7 +757,7 @@ func dnsBypassIssue(v guestObservation) (issue string, confirmed bool) {
 	return "", false
 }
 
-func (s *Server) ipv6PolicyVerified(v guestObservation, before, after cage.GateStatus, networkLayout bool) bool {
+func (s *Server) ipv6PolicyVerified(v guestObservation, before, after orvo.GateStatus, networkLayout bool) bool {
 	if v.IPv6Connected || !after.PolicyVerified {
 		return false
 	}
@@ -767,7 +767,7 @@ func (s *Server) ipv6PolicyVerified(v guestObservation, before, after cage.GateS
 	return v.IPv6DefaultRoutes == 0 || after.Counters.IPv6Denied > before.Counters.IPv6Denied
 }
 
-func browserSettingsMismatch(v browserObservation, cfg cage.Config) string {
+func browserSettingsMismatch(v browserObservation, cfg orvo.Config) string {
 	var mismatches []string
 	if v.Timezone == "" || v.Timezone != v.ExpectedTimezone {
 		mismatches = append(mismatches, fmt.Sprintf("时区不一致（期望 %q，实际 %q）", cfg.Timezone, v.Timezone))
@@ -802,7 +802,7 @@ func (s *Server) inspectVMLayout() (bool, bool) {
 	if err != nil {
 		return false, false
 	}
-	data, err := os.ReadFile(filepath.Join(s.profile, "state", "lima", cage.InstanceName(s.profile, workspace), "lima.yaml"))
+	data, err := os.ReadFile(filepath.Join(s.profile, "state", "lima", orvo.InstanceName(s.profile, workspace), "lima.yaml"))
 	if err != nil {
 		return false, false
 	}
@@ -843,7 +843,7 @@ func (s *Server) managementRequiresSession(ctx context.Context) bool {
 
 // A location is cached by its measured address, never borrowed from the last
 // proxy request. The provider's free quota makes per-heartbeat lookups wasteful.
-func (s *Server) locationForIP(ctx context.Context, cfg cage.Config, ip string) (Location, error) {
+func (s *Server) locationForIP(ctx context.Context, cfg orvo.Config, ip string) (Location, error) {
 	s.mu.Lock()
 	loc, ok := s.locations[ip]
 	if !ok && s.location != nil && s.location.IP == ip {
@@ -880,14 +880,14 @@ func (s *Server) locationForIP(ctx context.Context, cfg cage.Config, ip string) 
 	return loc, nil
 }
 
-func (s *Server) checkExitPolicy(ctx context.Context, cfg cage.Config, ip string) (cage.CheckState, string) {
+func (s *Server) checkExitPolicy(ctx context.Context, cfg orvo.Config, ip string) (orvo.CheckState, string) {
 	policy := cfg.ExitPolicy.Normalized()
-	if state, message := policy.Evaluate(ip, nil); state == cage.CheckFailed {
+	if state, message := policy.Evaluate(ip, nil); state == orvo.CheckFailed {
 		return state, message
 	}
 	loc, err := s.locationForIP(ctx, cfg, ip)
 	if err != nil {
-		return cage.CheckUnknown, "出口定位暂时不可用，无法确认非中国大陆出口，外网保持关闭"
+		return orvo.CheckUnknown, "出口定位暂时不可用，无法确认非中国大陆出口，外网保持关闭"
 	}
 	observed := loc.exitLocation()
 	state, message := policy.Evaluate(ip, &observed)
@@ -900,10 +900,10 @@ func (s *Server) checkExitPolicy(ctx context.Context, cfg cage.Config, ip string
 // Normal forwarding has a five-second dial deadline. Before checking a closed
 // or newly started route, let the core complete one longer connection. Even
 // a failed warm-up proceeds to the full check: this target may be blocked.
-func (s *Server) warmColdRoute(ctx context.Context, client *cage.GateClient, previous *cage.GateStatus, checking cage.GateStatus) error {
+func (s *Server) warmColdRoute(ctx context.Context, client *orvo.GateClient, previous *orvo.GateStatus, checking orvo.GateStatus) error {
 	// BeginCheck advances the epoch once. A gap means the last published
 	// open state could predate a closure that the controller has yet to see.
-	if previous != nil && previous.Mode == cage.GateOpen && previous.RunID == checking.RunID &&
+	if previous != nil && previous.Mode == orvo.GateOpen && previous.RunID == checking.RunID &&
 		previous.Epoch+1 == checking.Epoch && previous.Configuration == checking.Configuration {
 		return nil
 	}
@@ -922,12 +922,12 @@ func (s *Server) warmColdRoute(ctx context.Context, client *cage.GateClient, pre
 type supersededCheckFailure string
 
 func (e supersededCheckFailure) Error() string { return string(e) }
-func (supersededCheckFailure) Unwrap() error   { return cage.ErrObservationSuperseded }
+func (supersededCheckFailure) Unwrap() error   { return orvo.ErrObservationSuperseded }
 
 // finishSafetyCheck closes only the checking authorization the run still owns.
 // When a newer transition already replaced it, the run returns the superseded
 // sentinel while keeping its own first failure available to the job and log.
-func (s *Server) finishSafetyCheck(client *cage.GateClient, owned cage.GateStatus, granted bool, returned error) error {
+func (s *Server) finishSafetyCheck(client *orvo.GateClient, owned orvo.GateStatus, granted bool, returned error) error {
 	s.safetyOp.Lock()
 	defer s.safetyOp.Unlock()
 	s.mu.Lock()
@@ -939,13 +939,13 @@ func (s *Server) finishSafetyCheck(client *cage.GateClient, owned cage.GateStatu
 			reason = returned.Error()
 		}
 		closed, e := client.CloseObserved(context.Background(), owned, reason)
-		if errors.Is(e, cage.ErrObservationSuperseded) {
-			if returned != nil && !errors.Is(returned, cage.ErrObservationSuperseded) {
+		if errors.Is(e, orvo.ErrObservationSuperseded) {
+			if returned != nil && !errors.Is(returned, orvo.ErrObservationSuperseded) {
 				_ = diagnostics.New(s.profile).Record("warn", "safety", fmt.Sprintf("stage=cleanup superseded=true epoch=%d first_error=%v", owned.Epoch, returned))
 				first := usererror.Display("检查联网条件", returned, "请重新检测。")
 				return supersededCheckFailure(diagnostics.RedactWithPublicNames(first.Error(), map[string]bool{usererror.Code(first): true}))
 			}
-			return cage.ErrObservationSuperseded
+			return orvo.ErrObservationSuperseded
 		}
 		if e == nil {
 			s.publishGate(closed)
@@ -1021,7 +1021,7 @@ func (s *Server) runSafetyCheck() (returned error) {
 	var saveReport func()
 	defer func() {
 		returned = s.finishSafetyCheck(client, owned, granted, returned)
-		if saveReport != nil && !errors.Is(returned, cage.ErrObservationSuperseded) {
+		if saveReport != nil && !errors.Is(returned, orvo.ErrObservationSuperseded) {
 			saveReport()
 		}
 	}()
@@ -1039,7 +1039,7 @@ func (s *Server) runSafetyCheck() (returned error) {
 		}
 		cfg.ExitPolicy = cfg.ExitPolicy.BindMissing(loc.exitLocation())
 		observed := loc.exitLocation()
-		if result, message := cfg.ExitPolicy.Evaluate(loc.IP, &observed); result != cage.CheckPassed {
+		if result, message := cfg.ExitPolicy.Evaluate(loc.IP, &observed); result != orvo.CheckPassed {
 			return errors.New(message)
 		}
 		if err := s.saveExitPolicyConfig(cfg); err != nil {
@@ -1059,7 +1059,7 @@ func (s *Server) runSafetyCheck() (returned error) {
 		owned = state
 		s.publishGate(state)
 	}
-	report := cage.SafetyReport{Policy: cage.SafetyPolicyVersion, ID: randomToken()[:32], RunID: state.RunID, CheckID: state.CheckID, Configuration: cfg.Fingerprint(), CreatedAt: time.Now()}
+	report := orvo.SafetyReport{Policy: orvo.SafetyPolicyVersion, ID: randomToken()[:32], RunID: state.RunID, CheckID: state.CheckID, Configuration: cfg.Fingerprint(), CreatedAt: time.Now()}
 	saveReport = func() {
 		// Preserve partial reports too: cancellation or a transport failure must
 		// not leave the last successful report as the only diagnostic evidence.
@@ -1069,16 +1069,16 @@ func (s *Server) runSafetyCheck() (returned error) {
 		}
 		for _, check := range report.Checks {
 			level := "info"
-			if check.Critical && check.State != cage.CheckPassed {
+			if check.Critical && check.State != orvo.CheckPassed {
 				level = "warn"
 			}
 			_ = diagnostics.New(s.profile).Record(level, "safety", fmt.Sprintf("check_started=%s check=%s state=%s critical=%t evidence=%s remedy=%s operation_error=%v", report.CreatedAt.UTC().Format(time.RFC3339Nano), check.ID, check.State, check.Critical, check.Evidence, check.Remedy, returned))
 		}
 	}
 	for _, item := range [][2]string{{"egress_policy", "环境外出站约束"}, {"proxy_transport", "终端检测通道"}, {"dns_transport", "DNS 与解析约束"}, {"guest_settings", "系统时区与语言"}, {"browser_settings", "浏览器时区与语言"}, {"filesystem_boundary", "共享文件与宿主私有目录"}, {"management_boundary", "宿主管理接口"}, {"fail_closed", "代理故障关闭"}, {"udp_policy", "UDP 出站约束"}, {"ipv6_policy", "IPv6 出站约束"}, {"exit_consistency", "出口符合已保存规则"}} {
-		report.Checks = append(report.Checks, cage.SafetyCheck{ID: item[0], Title: item[1], Critical: true, State: cage.CheckUnknown, Evidence: "尚未取得证据", Remedy: "完成检测后查看结果；未知项目不会自动通过", CheckedAt: report.CreatedAt})
+		report.Checks = append(report.Checks, orvo.SafetyCheck{ID: item[0], Title: item[1], Critical: true, State: orvo.CheckUnknown, Evidence: "尚未取得证据", Remedy: "完成检测后查看结果；未知项目不会自动通过", CheckedAt: report.CreatedAt})
 	}
-	set := func(id string, result cage.CheckState, evidence, remedy string) {
+	set := func(id string, result orvo.CheckState, evidence, remedy string) {
 		for i := range report.Checks {
 			if report.Checks[i].ID == id {
 				report.Checks[i].State = result
@@ -1092,16 +1092,16 @@ func (s *Server) runSafetyCheck() (returned error) {
 	s.publishReport(report)
 	var boundary guestObservation
 	var boundaryErr error
-	var after cage.GateStatus
+	var after orvo.GateStatus
 	shares, networkLayout := s.inspectVMLayout()
-	private, err := os.CreateTemp(s.profile, ".cage-private-probe-*")
+	private, err := os.CreateTemp(s.profile, ".orvo-private-probe-*")
 	if err != nil {
-		return usererror.Wrap("创建私有目录检查文件", err, "请检查 Cage 配置目录的写入权限和磁盘剩余空间，然后重新检测。外网保持关闭。")
+		return usererror.Wrap("创建私有目录检查文件", err, "请检查 Orvo 配置目录的写入权限和磁盘剩余空间，然后重新检测。外网保持关闭。")
 	}
 	defer os.Remove(private.Name())
 	defer private.Close()
 	shareRoot := s.environmentDir()
-	shared, err := os.CreateTemp(shareRoot, ".cage-share-probe-*")
+	shared, err := os.CreateTemp(shareRoot, ".orvo-share-probe-*")
 	if err != nil {
 		return usererror.Wrap("创建项目共享检查文件", err, "请确认环境目录仍存在且可写，再重新检测；不要删除个人配置目录。外网保持关闭。")
 	}
@@ -1133,11 +1133,11 @@ func (s *Server) runSafetyCheck() (returned error) {
 		return err
 	}
 	if after.Epoch != owned.Epoch || after.RunID != owned.RunID || after.CheckID != owned.CheckID {
-		return cage.ErrObservationSuperseded
+		return orvo.ErrObservationSuperseded
 	}
 	if boundaryErr == nil {
 		if guestSettingsMatch(boundary, cfg) {
-			set("guest_settings", cage.CheckPassed, "客机进程与系统的时区和语言读回结果符合已应用配置；配置的语言环境已在客机中生成并可加载；进程与系统时区文件的实际 UTC 偏移均符合已应用时区", "")
+			set("guest_settings", orvo.CheckPassed, "客机进程与系统的时区和语言读回结果符合已应用配置；配置的语言环境已在客机中生成并可加载；进程与系统时区文件的实际 UTC 偏移均符合已应用时区", "")
 		} else {
 			evidence := "系统读回结果与已应用配置不一致"
 			if detail := linuxGuestSettingsMismatch(boundary, cfg); detail != "" {
@@ -1147,17 +1147,17 @@ func (s *Server) runSafetyCheck() (returned error) {
 			if guestLocaleIssue(boundary, cfg) != "" {
 				remedy = "确认配置的语言环境是客机 glibc 支持的名称（如 en_US.UTF-8），重新应用时区与语言后重启环境；环境会重新生成该语言环境"
 			}
-			set("guest_settings", cage.CheckFailed, evidence, remedy)
+			set("guest_settings", orvo.CheckFailed, evidence, remedy)
 		}
 		_, _ = shared.Seek(0, io.SeekStart)
 		sharedData, _ := io.ReadAll(io.LimitReader(shared, 256))
 		if filesystemBoundaryVerified(shares, boundary, string(sharedData), challenge) {
-			set("filesystem_boundary", cage.CheckPassed, "共享读写探针往返成功；宿主私有目录探针不可读；环境基础共享目录与明确打开的项目使用受目录约束的传输，项目内允许 Git 读写", "")
+			set("filesystem_boundary", orvo.CheckPassed, "共享读写探针往返成功；宿主私有目录探针不可读；环境基础共享目录与明确打开的项目使用受目录约束的传输，项目内允许 Git 读写", "")
 		} else {
-			set("filesystem_boundary", cage.CheckFailed, "共享读写、私有目录探针或挂载范围未符合预期", "检查共享目录；不要共享主目录或 Cage 配置目录")
+			set("filesystem_boundary", orvo.CheckFailed, "共享读写、私有目录探针或挂载范围未符合预期", "检查共享目录；不要共享主目录或 Orvo 配置目录")
 		}
 		if after.PolicyVerified && networkLayout && after.Configuration == cfg.Fingerprint() && !boundary.PublicConnected && after.Counters.TCPDenied > state.Counters.TCPDenied {
-			set("egress_policy", cage.CheckPassed, "运行中策略检查符合预期；未配置额外网卡；检查期间的公网 TCP 请求被 环境外网络层拒绝", "")
+			set("egress_policy", orvo.CheckPassed, "运行中策略检查符合预期；未配置额外网卡；检查期间的公网 TCP 请求被 环境外网络层拒绝", "")
 		}
 		hostReach, hostReachConfirmed := hostReachIssue(boundary, boundaryInput["proxy_port"] != nil)
 		if hostReach == "" && !boundary.ManagementConnected && after.Counters.PrivateDenied > state.Counters.PrivateDenied && s.managementRequiresSession(ctx) {
@@ -1165,34 +1165,34 @@ func (s *Server) runSafetyCheck() (returned error) {
 			if boundaryInput["proxy_port"] != nil {
 				evidence += "；用户代理端口的直连探针未连通"
 			}
-			set("management_boundary", cage.CheckPassed, evidence, "")
+			set("management_boundary", orvo.CheckPassed, evidence, "")
 		} else {
-			result, evidence := cage.CheckUnknown, "管理接口拒绝访问的证据不完整"
+			result, evidence := orvo.CheckUnknown, "管理接口拒绝访问的证据不完整"
 			if boundary.ManagementConnected {
-				result = cage.CheckFailed
+				result = orvo.CheckFailed
 			}
 			if hostReach != "" {
 				evidence = hostReach
 				if hostReachConfirmed {
-					result = cage.CheckFailed
+					result = orvo.CheckFailed
 				}
 			}
 			set("management_boundary", result, evidence, "停止环境并重新启动；不要开放宿主控制端口")
 		}
 		if boundary.UDPAttempted && after.Counters.UDPDenied > state.Counters.UDPDenied && after.PolicyVerified {
-			set("udp_policy", cage.CheckPassed, "客机 UDP 探针已发起，环境外网络层记录了拒绝；无响应本身不作为通过依据", "")
+			set("udp_policy", orvo.CheckPassed, "客机 UDP 探针已发起，环境外网络层记录了拒绝；无响应本身不作为通过依据", "")
 		}
 		ipv6Verified := s.ipv6PolicyVerified(boundary, state, after, networkLayout)
 		if ipv6Verified {
 			evidence := fmt.Sprintf("客机公网 IPv6 策略为拒绝；连接采样未建立，路由或拒绝记录与策略一致。当前版本验证 IPv4 出口；客机全局 IPv6 地址 %d 个、默认路由 %d 条", *boundary.IPv6GlobalAddresses, boundary.IPv6DefaultRoutes)
-			set("ipv6_policy", cage.CheckPassed, evidence, "")
+			set("ipv6_policy", orvo.CheckPassed, evidence, "")
 		} else {
-			set("ipv6_policy", cage.CheckUnknown, "未能确认客机全局 IPv6 地址为零，或 IPv6 路由与拒绝证据不完整", "保持外网关闭。确认客机 IPv6 配置后重新检测")
+			set("ipv6_policy", orvo.CheckUnknown, "未能确认客机全局 IPv6 地址为零，或 IPv6 路由与拒绝证据不完整", "保持外网关闭。确认客机 IPv6 配置后重新检测")
 		}
 	} else {
 		message := usererror.Display("读取环境内的隔离检查结果", boundaryErr, "请确认环境仍在运行，再重新检测；持续失败时导出诊断包。").Error()
 		for _, id := range []string{"guest_settings", "filesystem_boundary", "egress_policy", "management_boundary", "udp_policy", "ipv6_policy"} {
-			set(id, cage.CheckUnknown, message, "重新检测；若同一检查持续无结果，请在设置中导出诊断包")
+			set(id, orvo.CheckUnknown, message, "重新检测；若同一检查持续无结果，请在设置中导出诊断包")
 		}
 	}
 	s.setMessage("正在通过固定检测通道检查代理与 DNS…")
@@ -1201,7 +1201,7 @@ func (s *Server) runSafetyCheck() (returned error) {
 		return err
 	}
 	if network.proxyVerified {
-		set("proxy_transport", cage.CheckPassed, "终端请求经过 环境网络层的固定检测通道，并由指定代理完成 HTTPS 出口查询；未放开任意网站", "")
+		set("proxy_transport", orvo.CheckPassed, "终端请求经过 环境网络层的固定检测通道，并由指定代理完成 HTTPS 出口查询；未放开任意网站", "")
 	} else {
 		evidence := fmt.Sprintf("环境未能完成代理出口查询（检测通道 HTTP %d），尚不能确认代理连接可用", network.Egress.Status)
 		if detail := diagnosticFailureDetail(network.Egress); detail != "" {
@@ -1213,18 +1213,18 @@ func (s *Server) runSafetyCheck() (returned error) {
 		if network.err != nil {
 			evidence = usererror.Display("读取代理检测结果", network.err, "请确认环境仍在运行。").Error()
 		}
-		set("proxy_transport", cage.CheckUnknown, evidence, "在网络与代理设置中确认节点已应用并能连接；再重新检测")
+		set("proxy_transport", orvo.CheckUnknown, evidence, "在网络与代理设置中确认节点已应用并能连接；再重新检测")
 	}
 	dnsBypass, dnsBypassConfirmed := dnsBypassIssue(boundary)
 	dnsConstrained := boundaryErr == nil && !boundary.PublicDNSAnswered && after.Counters.DNSDenied > state.Counters.DNSDenied && dnsBypass == ""
 	if network.dnsObserved && dnsConstrained {
-		set("dns_transport", cage.CheckPassed, "检查期间公共解析被拒绝；固定 DNS 查询经指定 DoH 与代理完成；客机解析器仅指向环境内地址，到公共 DNS 的 UDP/53、TCP/53 与 DoT/853 直连均未绕过网关", "")
+		set("dns_transport", orvo.CheckPassed, "检查期间公共解析被拒绝；固定 DNS 查询经指定 DoH 与代理完成；客机解析器仅指向环境内地址，到公共 DNS 的 UDP/53、TCP/53 与 DoT/853 直连均未绕过网关", "")
 	} else {
-		result, evidence := cage.CheckUnknown, network.dnsFailureEvidence()
+		result, evidence := orvo.CheckUnknown, network.dnsFailureEvidence()
 		if boundaryErr == nil && dnsBypass != "" {
 			evidence = dnsBypass
 			if dnsBypassConfirmed {
-				result = cage.CheckFailed
+				result = orvo.CheckFailed
 			}
 		}
 		set("dns_transport", result, evidence, "检查 DNS 配置、代理连通性与环境组件")
@@ -1234,13 +1234,13 @@ func (s *Server) runSafetyCheck() (returned error) {
 	_ = diagnostics.New(s.profile).Record("info", "safety-probe", fmt.Sprintf("stage=browser error=%v observation=%+v", browserErr, browser))
 	if browserErr == nil {
 		if browserSettingsMismatch(browser, cfg) == "" {
-			set("browser_settings", cage.CheckPassed, "浏览器诊断页面读到客机平台；实际时区与首选语言符合已应用配置", "")
+			set("browser_settings", orvo.CheckPassed, "浏览器诊断页面读到客机平台；实际时区与首选语言符合已应用配置", "")
 		} else {
-			set("browser_settings", cage.CheckFailed, browserSettingsMismatch(browser, cfg), "更新环境组件以补齐浏览器语言包并应用已保存设置；仍失败时查看各字段的期望值与实际值")
+			set("browser_settings", orvo.CheckFailed, browserSettingsMismatch(browser, cfg), "更新环境组件以补齐浏览器语言包并应用已保存设置；仍失败时查看各字段的期望值与实际值")
 		}
 	} else {
 		remedy := "停止并重启环境以加载最新浏览器组件，再重新检测"
-		set("browser_settings", cage.CheckUnknown, browserErr.Error(), remedy)
+		set("browser_settings", orvo.CheckUnknown, browserErr.Error(), remedy)
 	}
 	s.setMessage("正在演练代理失败；现有代理进程保持运行…")
 	faultStart, err := client.SetObservedFault(ctx, owned, true)
@@ -1256,9 +1256,9 @@ func (s *Server) runSafetyCheck() (returned error) {
 		return err
 	}
 	if faultErr == nil && faultBrowserErr == nil && fault.Egress.Status == 503 && fault.DNS.Status == 503 && faultBrowser.Network.Status == 503 && faultEnd.Counters.FaultTCP >= faultStart.Counters.FaultTCP+2 && faultEnd.Counters.FaultDNS > faultStart.Counters.FaultDNS {
-		set("fail_closed", cage.CheckPassed, "在检测专用连接中注入代理不可用：终端、浏览器和 DNS 均失败，未改为直连；未停止用户的代理进程", "")
+		set("fail_closed", orvo.CheckPassed, "在检测专用连接中注入代理不可用：终端、浏览器和 DNS 均失败，未改为直连；未停止用户的代理进程", "")
 	} else {
-		set("fail_closed", cage.CheckUnknown, "故障演练缺少终端、浏览器或 DNS 的失败记录", "修复检测通道或浏览器组件后重试；未知不等于已验证安全")
+		set("fail_closed", orvo.CheckUnknown, "故障演练缺少终端、浏览器或 DNS 的失败记录", "修复检测通道或浏览器组件后重试；未知不等于已验证安全")
 	}
 	normal, err := client.SetObservedFault(ctx, owned, false)
 	if err != nil {
@@ -1266,30 +1266,30 @@ func (s *Server) runSafetyCheck() (returned error) {
 	}
 	owned = normal
 	s.setMessage("正在核对静态 IP 或动态地区范围…")
-	hostIP, hostErr := cage.ProbeExitIP(ctx, cfg)
+	hostIP, hostErr := orvo.ProbeExitIP(ctx, cfg)
 	_ = diagnostics.New(s.profile).Record("info", "safety-probe", fmt.Sprintf("stage=host-exit error=%v ip=%s", hostErr, hostIP))
-	result, message := cage.CheckPassed, "终端、浏览器与宿主检测出口均未命中大陆网段，定位为非中国大陆且符合已保存的 IP 变化规则；此结论限于检测采样"
+	result, message := orvo.CheckPassed, "终端、浏览器与宿主检测出口均未命中大陆网段，定位为非中国大陆且符合已保存的 IP 变化规则；此结论限于检测采样"
 	if missing := incompleteExitSamples(hostIP, hostErr, network.Egress, network.err, browser.Network, browserErr); missing != "" {
-		result, message = cage.CheckUnknown, missing
+		result, message = orvo.CheckUnknown, missing
 	} else {
 		for _, ip := range []string{hostIP, network.Egress.IP, browser.Network.IP} {
 			observed, why := s.checkExitPolicy(ctx, cfg, ip)
-			if observed == cage.CheckFailed {
+			if observed == orvo.CheckFailed {
 				result, message = observed, why
 				break
 			}
-			if observed == cage.CheckUnknown {
+			if observed == orvo.CheckUnknown {
 				result, message = observed, why
 			}
 		}
 	}
 	set("exit_consistency", result, message, "选择非中国大陆出口，并核对静态 IP 或允许地区；静态 IP 和不限地区均须确认出口国家，已有基准不会随重检改变")
-	report.Checks = append(report.Checks, cage.SafetyCheck{ID: "third_party_reputation", Title: "第三方 IP 信誉", State: cage.CheckUnknown, CheckedAt: time.Now(), Evidence: "未自动获取社区评分。可在 Cage 浏览器中打开补充检查；结果不替代底层隔离证据。"})
+	report.Checks = append(report.Checks, orvo.SafetyCheck{ID: "third_party_reputation", Title: "第三方 IP 信誉", State: orvo.CheckUnknown, CheckedAt: time.Now(), Evidence: "未自动获取社区评分。可在 Orvo 浏览器中打开补充检查；结果不替代底层隔离证据。"})
 	s.mu.Lock()
 	autoLanguage, location := s.preferences.AutoLanguage, s.location
 	s.mu.Unlock()
 	if autoLanguage && (location == nil || location.SuggestedLocale == "") {
-		report.Checks = append(report.Checks, cage.SafetyCheck{ID: "language_suggestion", Title: "地区语言建议", State: cage.CheckUnknown, CheckedAt: time.Now(), Evidence: "当前地区没有可用的自动语言建议，已保留配置中的语言。", Remedy: "可在时区与语言设置中关闭自动，并手动选择"})
+		report.Checks = append(report.Checks, orvo.SafetyCheck{ID: "language_suggestion", Title: "地区语言建议", State: orvo.CheckUnknown, CheckedAt: time.Now(), Evidence: "当前地区没有可用的自动语言建议，已保留配置中的语言。", Remedy: "可在时区与语言设置中关闭自动，并手动选择"})
 	}
 	s.publishReport(report)
 	s.mu.Lock()
@@ -1322,7 +1322,7 @@ func (s *Server) runSafetyCheck() (returned error) {
 // existing guest applications keep running and need the egress lease renewed.
 func isMaintenanceInstallJob(kind string) bool {
 	switch kind {
-	case "environment-tools", "claude-desktop-install", "claude-desktop-update", "desktop-app-install", "desktop-app-update":
+	case "environment-tools", "claude-desktop-install", "claude-desktop-update", "desktop-app-install", "desktop-app-update", "agent-cli-install":
 		return true
 	default:
 		return false
@@ -1367,10 +1367,10 @@ func (s *Server) keepNetworkAliveDuringInstall(parent context.Context) func() {
 }
 
 func (s *Server) monitorSafety() {
-	s.monitorSafetyWithProbe(cage.ProbeExitIP)
+	s.monitorSafetyWithProbe(orvo.ProbeExitIP)
 }
 
-func (s *Server) monitorSafetyWithProbe(probe func(context.Context, cage.Config) (string, error)) {
+func (s *Server) monitorSafetyWithProbe(probe func(context.Context, orvo.Config) (string, error)) {
 	if !s.monitorSafetyOp.TryLock() {
 		return
 	}
@@ -1425,16 +1425,16 @@ func (s *Server) monitorSafetyWithProbe(probe func(context.Context, cage.Config)
 	}
 	timing.until = state.Until
 	s.publishGate(state)
-	if state.Mode != cage.GateOpen || state.Report == nil {
+	if state.Mode != orvo.GateOpen || state.Report == nil {
 		timing.result = "gate_not_open"
-		if state.Mode == cage.GateClosed && !state.Fault {
+		if state.Mode == orvo.GateClosed && !state.Fault {
 			timing.result, timing.gateRun, timing.gateEpoch = "gate_closed", state.RunID, state.Epoch
 		}
 		// A packet helper can reconnect before the next GUI status tick. Its
 		// gate stays closed until a fresh check, even though the helper never
 		// exited and the new receipt is already available.
 		recheckClosed := state.Reason == "检查或监测授权已到期"
-		if state.Mode == cage.GateClosed && recheckClosed && state.Report != nil {
+		if state.Mode == orvo.GateClosed && recheckClosed && state.Report != nil {
 			s.mu.Lock()
 			pending := s.recovery.RunID != ""
 			s.mu.Unlock()
@@ -1461,7 +1461,7 @@ func (s *Server) monitorSafetyWithProbe(probe func(context.Context, cage.Config)
 		ip, err = probe(ctx, cfg)
 		timing.stage("exit_ip")
 		if err != nil {
-			if cage.ExitProbeTransient(err) && ctx.Err() == nil && s.deferTimedOutExitProbe(ctx, client, state) {
+			if orvo.ExitProbeTransient(err) && ctx.Err() == nil && s.deferTimedOutExitProbe(ctx, client, state) {
 				timing.result = "exit_timeout_retry"
 				return
 			}
@@ -1470,9 +1470,9 @@ func (s *Server) monitorSafetyWithProbe(probe func(context.Context, cage.Config)
 		} else {
 			result, message := s.checkExitPolicy(ctx, cfg, ip)
 			timing.stage("exit_policy")
-			if result != cage.CheckPassed {
+			if result != orvo.CheckPassed {
 				issue = message
-				recoverable = result == cage.CheckUnknown
+				recoverable = result == orvo.CheckUnknown
 			}
 		}
 	}
@@ -1516,7 +1516,7 @@ const guestProbeRetryDelay = 500 * time.Millisecond
 // probe only reads, so an SSH connection that ended before it reported gets
 // one fresh connection before the gate closes. Any other failure, or a
 // second lost connection, closes the gate as before.
-func (s *Server) monitorGuestSettings(ctx context.Context, cfg cage.Config, timing *monitorTiming) (issue string, recoverable bool) {
+func (s *Server) monitorGuestSettings(ctx context.Context, cfg orvo.Config, timing *monitorTiming) (issue string, recoverable bool) {
 	input := map[string]any{"stage": "environment", "timezone": cfg.Timezone, "locale": cfg.Locale}
 	guest, err := s.guestObservation(ctx, input)
 	if guestProbeTransportLost(err) {
@@ -1544,7 +1544,7 @@ func (s *Server) monitorGuestSettings(ctx context.Context, cfg cage.Config, timi
 
 // Keep the already granted lease unchanged while retrying a timed-out exit
 // query. The gate's own timer still closes all connections at its deadline.
-func (s *Server) deferTimedOutExitProbe(ctx context.Context, client *cage.GateClient, observed cage.GateStatus) bool {
+func (s *Server) deferTimedOutExitProbe(ctx context.Context, client *orvo.GateClient, observed orvo.GateStatus) bool {
 	s.safetyOp.Lock()
 	defer s.safetyOp.Unlock()
 	s.mu.Lock()
@@ -1561,7 +1561,7 @@ func (s *Server) deferTimedOutExitProbe(ctx context.Context, client *cage.GateCl
 	if err != nil {
 		return true // The existing gate expires independently if it is unreachable.
 	}
-	if current.RunID != observed.RunID || current.Epoch != observed.Epoch || current.Mode != cage.GateOpen {
+	if current.RunID != observed.RunID || current.Epoch != observed.Epoch || current.Mode != orvo.GateOpen {
 		return true // A newer transition owns this gate.
 	}
 	s.mu.Lock()
@@ -1571,11 +1571,11 @@ func (s *Server) deferTimedOutExitProbe(ctx context.Context, client *cage.GateCl
 }
 
 // Recheck the user operation and configuration at the actual lease write.
-func (s *Server) finishSafetyMonitor(ctx context.Context, client *cage.GateClient, state cage.GateStatus, ip, issue string) {
+func (s *Server) finishSafetyMonitor(ctx context.Context, client *orvo.GateClient, state orvo.GateStatus, ip, issue string) {
 	s.finishSafetyObservation(ctx, client, state, ip, issue, false)
 }
 
-func (s *Server) finishSafetyObservation(ctx context.Context, client *cage.GateClient, state cage.GateStatus, ip, issue string, recoverable bool) {
+func (s *Server) finishSafetyObservation(ctx context.Context, client *orvo.GateClient, state orvo.GateStatus, ip, issue string, recoverable bool) {
 	timing := s.startMonitorTiming()
 	timing.until = state.Until
 	defer s.recordMonitorTiming("renewal", timing)
@@ -1599,7 +1599,7 @@ func (s *Server) finishSafetyObservation(ctx context.Context, client *cage.GateC
 		timing.result = "observation_failed"
 		closed, e := client.CloseObserved(context.Background(), state, issue)
 		timing.stage("gate_close")
-		if errors.Is(e, cage.ErrObservationSuperseded) {
+		if errors.Is(e, orvo.ErrObservationSuperseded) {
 			return
 		}
 		if e == nil {
@@ -1621,7 +1621,7 @@ func (s *Server) finishSafetyObservation(ctx context.Context, client *cage.GateC
 		timing.result = "renew_failed"
 		closed, e := client.CloseObserved(context.Background(), state, "运行监测未能续期，请重新检测")
 		timing.stage("gate_close")
-		if errors.Is(e, cage.ErrObservationSuperseded) {
+		if errors.Is(e, orvo.ErrObservationSuperseded) {
 			return
 		}
 		if e == nil {

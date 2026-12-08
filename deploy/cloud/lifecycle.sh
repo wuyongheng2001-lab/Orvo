@@ -4,21 +4,21 @@ umask 077
 action=$1
 exe=$2
 # 自动部署留空时沿用原有的受管配置路径。
-config=${3:-"$HOME/.cage-agents/config.json"}
-export CAGE_AGENTS_CONFIG="$config"
+config=${3:-"$HOME/.orvo/config.json"}
+export ORVO_CONFIG="$config"
 profile=$(dirname -- "$config")
 root="$profile/cloud-host"
 key=$(printf %s "$config" | sha256sum | cut -c1-16)
-unit=cage-cloud-$key
+unit=orvo-cloud-$key
 engine=$unit-engine
 units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 owned() { [[ -f "$root/owner" && $(cat "$root/owner") == "$config" ]]; }
 exists() { [[ -e "$1" || -L "$1" ]]; }
 installed() { owned && [[ -e "$root/ready" ]]; }
 manual() {
-  if [[ "$exe" != cage ]]; then [[ -x "$exe" ]] && printf '%s' "$exe"
-  elif command -v cage >/dev/null; then command -v cage
-  elif [[ -x "$HOME/.local/lib/cage/cage" ]]; then printf '%s' "$HOME/.local/lib/cage/cage"
+  if [[ "$exe" != orvo ]]; then [[ -x "$exe" ]] && printf '%s' "$exe"
+  elif command -v orvo >/dev/null; then command -v orvo
+  elif [[ -x "$HOME/.local/lib/orvo/orvo" ]]; then printf '%s' "$HOME/.local/lib/orvo/orvo"
   else return 1
   fi
 }
@@ -79,30 +79,30 @@ extract_engine() {
 }
 case "$action" in
 probe)
-  if [[ "$exe" == cage ]] && owned; then
-    # Resume our incomplete installation even if another cage is on PATH.
+  if [[ "$exe" == orvo ]] && owned; then
+    # Resume our incomplete installation even if another orvo is on PATH.
     if [[ -e "$root/ready" ]]; then printf managed; else missing; fi
   elif binary=$(manual); then
     # Match the service's exact profile before starting a manual installation.
-    if [[ " $(systemctl --user show cage-server.service -p Environment --value) " == *" CAGE_AGENTS_CONFIG=$config "* ]] &&
-       [[ "$(systemctl --user show cage-server.service -p ExecStart --value)" == *"path=$binary ;"* ]]; then printf manual
+    if [[ " $(systemctl --user show orvo-server.service -p Environment --value) " == *" ORVO_CONFIG=$config "* ]] &&
+       [[ "$(systemctl --user show orvo-server.service -p ExecStart --value)" == *"path=$binary ;"* ]]; then printf manual
     # 控制服务可在同目录的配置文件名变动后继续运行。空目录则不要
     # 执行已有程序，未就绪的 server-entry 可能写诊断日志。
-    elif [[ "$exe" != cage ]] || exists "$config" || exists "$profile/control.json"; then
+    elif [[ "$exe" != orvo ]] || exists "$config" || exists "$profile/control.json"; then
       exec "$binary" server-entry --json
     else missing; fi
-  elif [[ "$exe" != cage ]]; then exit 66
+  elif [[ "$exe" != orvo ]]; then exit 66
   else missing
   fi ;;
 entry)
-  if [[ "$exe" == cage ]] && installed; then binary="$root/bin/cage"; else binary=$(manual); fi
+  if [[ "$exe" == orvo ]] && installed; then binary="$root/bin/orvo"; else binary=$(manual); fi
   exec "$binary" server-entry --json ;;
 start)
-  if [[ "$exe" == cage ]] && installed; then systemctl --user start "$unit.service"
-  else systemctl --user start cage-server.service; fi ;;
+  if [[ "$exe" == orvo ]] && installed; then systemctl --user start "$unit.service"
+  else systemctl --user start orvo-server.service; fi ;;
 install)
   preflight; vacant
-  [[ "$exe" == cage ]] || exit 66
+  [[ "$exe" == orvo ]] || exit 66
   digest=$4
   [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
   mkdir -p -- "$profile"
@@ -119,7 +119,7 @@ install)
   (cd "$stage"; printf '%s  payload.tar\n' "$digest" | sha256sum -c --status -) || exit 69
   tar -xf "$stage/payload.tar" -C "$stage"
   rm "$stage/payload.tar"
-  for name in cage mihomo; do
+  for name in orvo mihomo; do
     if [[ -f "$stage/engine-downloads" ]]; then
       gzip -dc "$stage/$name.gz" > "$stage/$name" || exit 69
     fi
@@ -169,7 +169,7 @@ install)
   # 二进制架构确认后再固定部署包；错包可用正确包直接重试。
   printf '%s' "$digest" > "$root/kit-id"
   mkdir -p "$root/bin" "$eng/tools" "$eng/client" "$units"
-  for name in cage mihomo; do
+  for name in orvo mihomo; do
     if ! cmp -s "$stage/$name" "$root/bin/$name"; then
       install -m 700 "$stage/$name" "$root/bin/$name.new"
       mv "$root/bin/$name.new" "$root/bin/$name"
@@ -183,14 +183,14 @@ install)
   # Install only our units. An existing independent service must never be replaced.
   write_unit() {
     local name=$1 src=$2
-    sed -e "s|%h/.cage-agents/container-engine|$eng|g" \
-        -e "s|%h/.cage-agents/config.json|$config|g" -e "s|%h/.local/lib/cage|$root/bin|g" \
-        -e "s|cage-container-engine|$engine|g" "$src" > "$stage/$name"
+    sed -e "s|%h/.orvo/container-engine|$eng|g" \
+        -e "s|%h/.orvo/config.json|$config|g" -e "s|%h/.local/lib/orvo|$root/bin|g" \
+        -e "s|orvo-container-engine|$engine|g" "$src" > "$stage/$name"
     if exists "$units/$name"; then cmp -s "$stage/$name" "$units/$name" || exit 65
     else ln "$stage/$name" "$units/$name" 2>/dev/null || ( set -C; cat "$stage/$name" > "$units/$name" ); fi
   }
-  write_unit "$engine.service" "$stage/cage-container-engine.service"
-  write_unit "$unit.service" "$stage/cage-server.service"
+  write_unit "$engine.service" "$stage/orvo-container-engine.service"
+  write_unit "$unit.service" "$stage/orvo-server.service"
   systemctl --user daemon-reload
   systemctl --user start "$engine.service" || exit 70
   export DOCKER_HOST="unix:///run/user/$(id -u)/$engine/docker.sock" DOCKER_CONFIG="$eng/client"
@@ -218,8 +218,8 @@ install)
         rate=${rate%%.*}
         if [[ "$rate" =~ ^[0-9]+$ ]] && ((rate > best)); then mirror=$site; best=$rate; fi
       done
-      CAGE_DEBIAN_MIRROR="$mirror" CAGE_CONTAINER_ENGINE="$docker" CAGE_SERVER_BINARY="$root/bin/cage" CAGE_GUEST_BASE_IMAGE="$base_id" \
-        CAGE_IMAGE_BUILD_DIR="$root/build" CAGE_IMAGE_ID_OUTPUT="$root/image-id.new" \
+      ORVO_DEBIAN_MIRROR="$mirror" ORVO_CONTAINER_ENGINE="$docker" ORVO_SERVER_BINARY="$root/bin/orvo" ORVO_GUEST_BASE_IMAGE="$base_id" \
+        ORVO_IMAGE_BUILD_DIR="$root/build" ORVO_IMAGE_ID_OUTPUT="$root/image-id.new" \
         bash "$stage/deploy/cloud/build-guest.sh" >> "$root/build.log" 2>&1 || exit 76
       image_file="$root/image-id.new"
     fi
@@ -236,10 +236,10 @@ install)
     exit 78
   fi
   if [[ "$image_file" == "$root/image-id.new" ]]; then mv "$image_file" "$root/image-id"; fi
-  cage="$root/bin/cage"
-  [[ -e "$config" ]] || "$cage" init >/dev/null
-  printf '{"engine":"docker","executable":"%s","socket":"%s","image":"%s","cpus":2,"memory_bytes":4294967296}\n' "$docker" "$DOCKER_HOST" "$image" | "$cage" container-configure --json >/dev/null
-  "$cage" setup >"$root/setup.log" 2>&1 || exit 72
+  orvo="$root/bin/orvo"
+  [[ -e "$config" ]] || "$orvo" init >/dev/null
+  printf '{"engine":"docker","executable":"%s","socket":"%s","image":"%s","cpus":2,"memory_bytes":4294967296}\n' "$docker" "$DOCKER_HOST" "$image" | "$orvo" container-configure --json >/dev/null
+  "$orvo" setup >"$root/setup.log" 2>&1 || exit 72
   systemctl --user enable --now "$unit.service" || exit 73
   touch "$root/ready" ;;
 *) exit 2 ;;

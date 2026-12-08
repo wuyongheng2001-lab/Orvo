@@ -13,12 +13,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
 )
 
 func TestDesktopInstallHostsRequireReviewedPluginContents(t *testing.T) {
 	dir := t.TempDir()
-	manifestJSON := `{"name":"antigravity-app","version":"0.1.1","description":"fixture","engines":{"cage":">=0.2.1"},"kind":"guest","permissions":[],"contributes":{"desktopApps":[{"id":"antigravity","title":"App","source":{"type":"archive","resolve":["resolve.py"],"hosts":["dl.example.org"]},"command":["app"]}]}}`
+	manifestJSON := `{"name":"antigravity-app","version":"0.1.1","description":"fixture","engines":{"orvo":">=0.2.1"},"kind":"guest","permissions":[],"contributes":{"desktopApps":[{"id":"antigravity","title":"App","source":{"type":"archive","resolve":["resolve.py"],"hosts":["dl.example.org"]},"command":["app"]}]}}`
 	program := "print('reviewed resolver')\n"
 	if err := os.WriteFile(filepath.Join(dir, "plugin.json"), []byte(manifestJSON), 0600); err != nil {
 		t.Fatal(err)
@@ -61,7 +61,7 @@ func TestDesktopInstallHostsRequireReviewedPluginContents(t *testing.T) {
 
 func TestDesktopInstallPlanAllowsOwnAPTSource(t *testing.T) {
 	dir := t.TempDir()
-	manifestJSON := `{"name":"codex-app","version":"0.1.1","description":"fixture","engines":{"cage":">=0.2.1"},"kind":"guest","permissions":[],"contributes":{"desktopApps":[{"id":"codex","title":"Codex","source":{"type":"apt","repository":"https://persistent.oaistatic.com/codex-app-prod/linux/deb","suite":"stable","components":["main"],"key":"https://persistent.oaistatic.com/codex-app-prod/linux/repository-signing-key.gpg","fingerprint":"3BFA0E4AE8B8CC16A2D9BA684A3B4A566C4660E4","package":"chatgpt"},"command":["/usr/bin/chatgpt"]}]}}`
+	manifestJSON := `{"name":"codex-app","version":"0.1.1","description":"fixture","engines":{"orvo":">=0.2.1"},"kind":"guest","permissions":[],"contributes":{"desktopApps":[{"id":"codex","title":"Codex","source":{"type":"apt","repository":"https://persistent.oaistatic.com/codex-app-prod/linux/deb","suite":"stable","components":["main"],"key":"https://persistent.oaistatic.com/codex-app-prod/linux/repository-signing-key.gpg","fingerprint":"3BFA0E4AE8B8CC16A2D9BA684A3B4A566C4660E4","package":"chatgpt"},"command":["/usr/bin/chatgpt"]}]}}`
 	if err := os.WriteFile(filepath.Join(dir, "plugin.json"), []byte(manifestJSON), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestDesktopMaintenanceProxyReportsBlockedDestinations(t *testing.T) {
 	}
 	cause := errors.New("exit status 22")
 	err := maintenanceProxyFailure("安装或更新环境软件", cause, p.blockedDestinations(), "codex-app", "curl: (22) The requested URL returned error: 403")
-	if err == nil || !strings.Contains(err.Error(), "未经当前版本 Cage 审核") || !strings.Contains(err.Error(), "persistent.oaistatic.com:443") {
+	if err == nil || !strings.Contains(err.Error(), "未经当前版本 Orvo 审核") || !strings.Contains(err.Error(), "persistent.oaistatic.com:443") {
 		t.Fatalf("unexpected unreviewed failure: %v", err)
 	}
 	err = maintenanceProxyFailure("安装或更新环境软件", cause, p.blockedDestinations(), "", "Tunnel connection failed: 403 Forbidden")

@@ -1,4 +1,4 @@
-// Build with node mobile/build-ui.mjs. Optional CAGE_MOBILE_BASELINE points
+// Build with node mobile/build-ui.mjs. Optional ORVO_MOBILE_BASELINE points
 // at the previous mobile-ui directory. Both builds use the same real remote
 // Chromium and page. Only the paired-host HTTP adapter and WAN delay are local.
 import assert from "node:assert/strict";
@@ -10,11 +10,11 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {setTimeout as delay} from "node:timers/promises";
 import {fileURLToPath} from "node:url";
-import {PhoneBrowser} from "../../internal/cage/browser-phone.mjs";
+import {PhoneBrowser} from "../../internal/orvo/browser-phone.mjs";
 
-const playwright = await import(process.env.CAGE_PLAYWRIGHT_MODULE || "playwright");
-const binary = process.env.CAGE_TEST_CHROMIUM || playwright.chromium.executablePath();
-const engine = process.env.CAGE_TEST_MOBILE_BROWSER || "webkit";
+const playwright = await import(process.env.ORVO_PLAYWRIGHT_MODULE || "playwright");
+const binary = process.env.ORVO_TEST_CHROMIUM || playwright.chromium.executablePath();
+const engine = process.env.ORVO_TEST_MOBILE_BROWSER || "webkit";
 const current = fileURLToPath(new URL("../../mobile/.build/resources/mobile-ui/",import.meta.url));
 const site = http.createServer((req,res) => {
   res.setHeader("Content-Type","text/html; charset=utf-8");
@@ -26,7 +26,7 @@ const site = http.createServer((req,res) => {
 await once(site,"listening");
 
 async function measure(directory, baseline) {
-  const profile = await mkdtemp(join(tmpdir(),"cage-phone-latency-"));
+  const profile = await mkdtemp(join(tmpdir(),"orvo-phone-latency-"));
   const guest = new PhoneBrowser({directory:profile,binary,connect:async (host,port) => {
     if (host !== "scroll.example" || port !== site.address().port) throw Error("Unexpected test destination");
     const socket = net.connect({host:"127.0.0.1",port}); await once(socket,"connect"); return socket;
@@ -66,7 +66,7 @@ async function measure(directory, baseline) {
   await once(host,"listening");
   const browser = await playwright[engine].launch();
   try {
-    const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,userAgent:"CageMobile/1"});
+    const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,userAgent:"OrvoMobile/1"});
     await page.goto("http://127.0.0.1:"+host.address().port);
     await page.getByRole("button",{name:"浏览器",exact:true}).click();
     const address = page.getByRole("textbox",{name:"远程网页地址"});
@@ -130,7 +130,7 @@ async function measure(directory, baseline) {
   }
 }
 try {
-  const before = process.env.CAGE_MOBILE_BASELINE ? await measure(process.env.CAGE_MOBILE_BASELINE,true) : null;
+  const before = process.env.ORVO_MOBILE_BASELINE ? await measure(process.env.ORVO_MOBILE_BASELINE,true) : null;
   const after = await measure(current,false);
   if (before) {
     assert.ok(after.tap.ms < before.tap.ms,"combined action feedback must remove one round trip");

@@ -11,11 +11,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/desktop"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotehost"
+	"github.com/wuyongheng2001-lab/Orvo/internal/desktop"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotehost"
 )
 
-const connectionHeader = "X-Cage-Connection"
+const connectionHeader = "X-Orvo-Connection"
 
 type remoteGateway struct {
 	mu             sync.Mutex
@@ -289,7 +289,7 @@ func (s *Server) routeRemote(w http.ResponseWriter, r *http.Request) bool {
 	// The local transport authenticates to its controller on behalf of the
 	// gateway. Check the requesting window before forwarding that credential.
 	if !remote && strings.HasPrefix(r.URL.Path, "/api/host-tools/approvals/") && r.URL.Path != "/api/host-tools/approvals/channel" && !s.approvalFromWindow(r) {
-		http.Error(w, "请在本机 Cage 窗口处理授权请求", http.StatusForbidden)
+		http.Error(w, "请在本机 Orvo 窗口处理授权请求", http.StatusForbidden)
 		return true
 	}
 	if remote && (r.URL.Path == "/api/projects/client-share" || r.URL.Path == "/api/host-tools/approvals/channel" || r.URL.Path == "/api/host-tools/approvals/events" || strings.HasPrefix(r.URL.Path, "/api/host-tools/approvals/") || r.URL.Path == "/api/host-tools/client-bridge") {
@@ -297,7 +297,7 @@ func (s *Server) routeRemote(w http.ResponseWriter, r *http.Request) bool {
 		return true
 	}
 	if remote && r.Method == http.MethodPost && (r.URL.Path == "/api/host-tools" || r.URL.Path == "/api/host-tools/sync" || r.URL.Path == "/api/host-tools/drafts/install" || r.URL.Path == "/api/host-tools/drafts/discard") && !s.hasTrustedView(r) {
-		http.Error(w, "请在本机 Cage 窗口管理远程插件", http.StatusForbidden)
+		http.Error(w, "请在本机 Orvo 窗口管理远程插件", http.StatusForbidden)
 		return true
 	}
 	if r.URL.Path == "/api/agent-awake" && (remote || r.Method == http.MethodPost && !s.hasTrustedView(r)) {
@@ -323,7 +323,7 @@ func (s *Server) routeRemote(w http.ResponseWriter, r *http.Request) bool {
 		defer s.diagnosticMu.Unlock()
 	}
 	if remote && strings.HasPrefix(r.URL.Path, "/api/mobile/") {
-		http.Error(w, "手机只连接当前电脑的 Cage 环境", http.StatusForbidden)
+		http.Error(w, "手机只连接当前电脑的 Orvo 环境", http.StatusForbidden)
 		return true
 	}
 	if remote && (r.URL.Path == "/api/mobile-pair" || strings.HasPrefix(r.URL.Path, "/api/mobile-pair/")) {

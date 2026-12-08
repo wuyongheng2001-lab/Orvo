@@ -216,17 +216,17 @@ func (f *deploySSHFixture) handleSession(channel ssh.Channel, requests <-chan *s
 
 		var code uint32
 		switch {
-		case strings.Contains(payload.Command, "'cage-cloud' 'probe'"):
+		case strings.Contains(payload.Command, "'orvo-cloud' 'probe'"):
 			_, _ = io.WriteString(channel, f.probeOutput)
 			code = 0
-		case strings.Contains(payload.Command, "'cage-cloud' 'install'"):
+		case strings.Contains(payload.Command, "'orvo-cloud' 'install'"):
 			data, _ := io.ReadAll(channel)
 			f.mu.Lock()
 			f.uploaded = data
 			f.installCmd = payload.Command
 			code = f.installExit
 			f.mu.Unlock()
-		case strings.Contains(payload.Command, "'cage-cloud' 'entry'"):
+		case strings.Contains(payload.Command, "'orvo-cloud' 'entry'"):
 			_, _ = channel.Write(f.manifestJSON)
 			code = 0
 		case strings.Contains(payload.Command, "server-entry --json"):
@@ -260,7 +260,7 @@ func writeFixtureKit(t *testing.T, dir, arch string, body []byte) string {
 }
 
 func TestCloudEntrySelectsMatchingArchPayloadOverSSH(t *testing.T) {
-	profile := HostProfile{Name: "arm64-vps", Host: "127.0.0.1", User: "ubuntu", Platform: "linux", Auth: AuthConfig{Kind: "agent"}, Executable: "cage"}
+	profile := HostProfile{Name: "arm64-vps", Host: "127.0.0.1", User: "ubuntu", Platform: "linux", Auth: AuthConfig{Kind: "agent"}, Executable: "orvo"}
 
 	t.Run("missing arm64 without deploy requests confirmation", func(t *testing.T) {
 		f := newDeploySSHFixture(t, "missing:arm64", 0)

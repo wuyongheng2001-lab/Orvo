@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Runtime.InteropServices;
 
-namespace Cage.Windows;
+namespace Orvo.Windows;
 
 internal static class Program
 {
@@ -19,7 +19,7 @@ internal static class Program
             try
             {
                 var profileKey = InstanceKey();
-                using var cliMutex = new Mutex(true, @"Local\Cage-" + profileKey, out bool ownsDesktop);
+                using var cliMutex = new Mutex(true, @"Local\Orvo-" + profileKey, out bool ownsDesktop);
                 return CliUpdatePipe.Start(profileKey, ownsDesktop).GetAwaiter().GetResult();
             }
             catch (Exception error) { return CliUpdate.Failure(Console.OpenStandardOutput(), error.Message).GetAwaiter().GetResult(); }
@@ -34,7 +34,7 @@ internal static class Program
         // that supplies translations: a dialog would also keep this image busy.
         // The update helper opens the installed version when it finishes.
         if (UpdateInstaller.InstallationInProgress(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar),
-                Guid.TryParse(Environment.GetEnvironmentVariable("CAGE_UPDATE_CONFIRMATION"), out _)))
+                Guid.TryParse(Environment.GetEnvironmentVariable("ORVO_UPDATE_CONFIRMATION"), out _)))
             return SmokeOutput == null ? 0 : 3;
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Backend.Report(e.ExceptionObject is Exception error ? error.ToString() : "Unhandled native exception").GetAwaiter().GetResult();
         Application.ThreadException += (_, e) => {
@@ -55,11 +55,11 @@ internal static class Program
         if (RuntimeInformation.ProcessArchitecture != architecture || Environment.OSVersion.Version.Build < minimumBuild)
         {
             if (SmokeOutput == null)
-                MessageBox.Show(InterfaceLanguage.Text("Cage 需要匹配的原生 Windows 架构。x64 需要 Windows 10 22H2 或更高版本，ARM64 需要 Windows 11 24H2 或更高版本。"), Branding.Name);
+                MessageBox.Show(InterfaceLanguage.Text("Orvo 需要匹配的原生 Windows 架构。x64 需要 Windows 10 22H2 或更高版本，ARM64 需要 Windows 11 24H2 或更高版本。"), Branding.Name);
             return 1;
         }
         var key = InstanceKey();
-        using var mutex = new Mutex(true, @"Local\Cage-" + key, out var owner);
+        using var mutex = new Mutex(true, @"Local\Orvo-" + key, out var owner);
         var desktopMarker = SingleInstance.DesktopMarker(key, SingleInstance.CurrentDesktop());
         if (!owner)
         {
@@ -75,16 +75,16 @@ internal static class Program
                     // mutex then passes to this launch, which opens here.
                     try { owner = mutex.WaitOne(TimeSpan.FromSeconds(15)); }
                     catch (AbandonedMutexException) { owner = true; }
-                    if (!owner) MessageBox.Show(InterfaceLanguage.Text("Cage 已在运行，但窗口暂时无法唤起。请从任务栏打开 Cage。"), Branding.Name);
+                    if (!owner) MessageBox.Show(InterfaceLanguage.Text("Orvo 已在运行，但窗口暂时无法唤起。请从任务栏打开 Orvo。"), Branding.Name);
                 }
             }
             // CurrentUserOnly rejects a pipe whose owner is the other elevation's
             // default owner (the user or Administrators) with UnauthorizedAccessException.
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                MessageBox.Show(InterfaceLanguage.Text("Cage 已在运行，但窗口暂时无法唤起。请从任务栏打开 Cage。"), Branding.Name);
+                MessageBox.Show(InterfaceLanguage.Text("Orvo 已在运行，但窗口暂时无法唤起。请从任务栏打开 Orvo。"), Branding.Name);
             }
-            catch (TimeoutException) { MessageBox.Show(InterfaceLanguage.Text("Cage 正在启动，请稍候。"), Branding.Name); }
+            catch (TimeoutException) { MessageBox.Show(InterfaceLanguage.Text("Orvo 正在启动，请稍候。"), Branding.Name); }
             if (!owner) return 0;
         }
         // Held, never locked: its existence tells a later launch that this

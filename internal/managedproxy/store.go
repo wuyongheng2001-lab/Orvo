@@ -1,4 +1,4 @@
-// Package managedproxy owns Cage's private proxy sources and generated core configuration.
+// Package managedproxy owns Orvo's private proxy sources and generated core configuration.
 package managedproxy
 
 import (
@@ -18,12 +18,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/exitpolicy"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/exitpolicy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 	"go.yaml.in/yaml/v3"
 )
 
-const Group = "CAGE"
+const Group = "ORVO"
 const MaxImport = 8 << 20
 const maxStoreSize = 32 << 20
 const legacyDefaultPort = 17896
@@ -59,7 +59,7 @@ type Store struct {
 	RouteHops    []RouteHop                   `json:"route_hops,omitempty"`
 	Sources      []Source                     `json:"sources"`
 	ExitPolicies map[string]exitpolicy.Policy `json:"exit_policies,omitempty"`
-	// GuestDNS and BootstrapDNS copy the Cage DNS settings when a route is
+	// GuestDNS and BootstrapDNS copy the Orvo DNS settings when a route is
 	// applied, so a core restarted from this store keeps using them.
 	GuestDNS     []string `json:"guest_dns,omitempty"`
 	BootstrapDNS []string `json:"bootstrap_dns,omitempty"`
@@ -112,7 +112,7 @@ func Socket(profile string) string {
 		return filepath.Join(Dir(profile), "control.sock")
 	}
 	h := sha256.Sum256([]byte(filepath.Clean(profile)))
-	return filepath.Join("/tmp", fmt.Sprintf("cage-proxy-%d-%x", os.Getuid(), h[:8]), "control.sock")
+	return filepath.Join("/tmp", fmt.Sprintf("orvo-proxy-%d-%x", os.Getuid(), h[:8]), "control.sock")
 }
 
 var windowsSockets sync.Map
@@ -140,7 +140,7 @@ func windowsSocket(profile string, create bool) (string, error) {
 // legacyWindowsSocket is where versions before #484 placed the socket.
 func legacyWindowsSocket(profile string) string {
 	h := sha256.Sum256([]byte(filepath.Clean(profile)))
-	return filepath.Join(os.TempDir(), fmt.Sprintf("cage-proxy-%x", h[:8]), "control.sock")
+	return filepath.Join(os.TempDir(), fmt.Sprintf("orvo-proxy-%x", h[:8]), "control.sock")
 }
 func Load(profile string) (Store, error) {
 	b, missing, err := readStore(profile)
@@ -173,7 +173,7 @@ func parseStore(b []byte, missing bool) (Store, error) {
 		AutoPort *bool `json:"auto_port"`
 	}
 	if len(b) > maxStoreSize || json.Unmarshal(b, &record) != nil || record.Version != 1 || record.Port < 1024 || record.Port > 65535 || len(record.Auth) != 48 {
-		return record.Store, errors.New("Cage 代理配置无效，请恢复私有配置备份")
+		return record.Store, errors.New("Orvo 代理配置无效，请恢复私有配置备份")
 	}
 	// A legacy profile with the former default keeps it while free. Newer
 	// records distinguish a manual selection of the same number from auto.
@@ -216,7 +216,7 @@ func (s Store) Save(profile string) error {
 	}
 	return Write(filepath.Join(Dir(profile), "sources.json"), b)
 }
-func (s Store) Endpoint() string { return fmt.Sprintf("socks5://cage:%s@127.0.0.1:%d", s.Auth, s.Port) }
+func (s Store) Endpoint() string { return fmt.Sprintf("socks5://orvo:%s@127.0.0.1:%d", s.Auth, s.Port) }
 func (s Store) Find(id string) (Node, bool) {
 	for _, src := range s.Sources {
 		for _, n := range src.Nodes {
@@ -510,13 +510,13 @@ func (s Store) runtimeWithSocket(socketPath string) ([]byte, error) {
 		}
 	}
 	// Infrastructure DNS bootstraps only the core's server domains. Guest DNS
-	// remains behind Cage Egress, and there is no host-system resolver fallback.
+	// remains behind Orvo Egress, and there is no host-system resolver fallback.
 	// Top-level ipv6 (mihomo v1.19.33: resolver.DisableIPv6 = !ipv6, global to
 	// the core) also makes every proxy server domain resolve AAAA and dial over
 	// IPv6. It is enabled only when a node on the selected route uses a
 	// literal IPv6 server address, so the core can dial that hop; other loaded
 	// nodes never turn it on. dns.ipv6 only controls AAAA answers of the core's
-	// own DNS listener (none is configured) and stays false. Cage Egress keeps
+	// own DNS listener (none is configured) and stays false. Orvo Egress keeps
 	// blocking all guest IPv6 and enforcing IPv4 exits.
 	dns := map[string]any{"enable": true, "ipv6": false, "use-hosts": false, "use-system-hosts": false, "default-nameserver": s.NodeResolvers(), "proxy-server-nameserver": s.NodeResolvers(), "nameserver": s.coreNameservers()}
 	policies, err := s.sourceDNSPolicies(blocked)
@@ -555,8 +555,8 @@ func (s Store) runtimeWithSocket(socketPath string) ([]byte, error) {
 		}
 		return targets[id]
 	}
-	auth := []string{"cage:" + s.Auth}
-	rules := []string{"IN-USER,cage," + Group}
+	auth := []string{"orvo:" + s.Auth}
+	rules := []string{"IN-USER,orvo," + Group}
 	for _, src := range s.Sources {
 		for _, n := range src.Nodes {
 			if blocked[n.ID] != "" || n.NeedsRelay() {

@@ -158,7 +158,7 @@ try {
       assert.deepEqual(await marker(betaSection), ["green", null]);
       const storedAppearances = await page.evaluate(async () => {
         const { readProjectAppearances } = await import("/src/workspace-state.mjs");
-        return readProjectAppearances("cage-sidebar-project-appearance");
+        return readProjectAppearances("orvo-sidebar-project-appearance");
       });
       const scopedAppearances = storedAppearances[state.status.environment_directory] || {};
       assert.equal(Object.hasOwn(scopedAppearances, projectA), false);
@@ -173,7 +173,7 @@ try {
       await page.getByRole("menuitem", { name: "普通终端" }).click();
       await page.waitForFunction(() => document.querySelector("header.terminal-chrome .current-title")?.textContent === "终端 2");
       assert.equal(state.terminals[1].workspace, projectB);
-      await page.evaluate(() => window.cageNativeAction("newTerminal"));
+      await page.evaluate(() => window.orvoNativeAction("newTerminal"));
       await page.getByRole("menuitem", { name: "Claude 终端" }).waitFor();
       await page.keyboard.press("Escape");
       assert.equal(await page.locator(":focus").getAttribute("title"), projectB);

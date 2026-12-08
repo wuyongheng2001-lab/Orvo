@@ -17,9 +17,9 @@ import (
 
 	"github.com/lima-vm/lima/v2/pkg/instance"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/state"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/state"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 )
 
 // agent-vm as a user runs it, on real VMs: setup, then a command in a

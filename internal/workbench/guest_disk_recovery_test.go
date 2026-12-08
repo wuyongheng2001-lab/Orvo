@@ -13,7 +13,7 @@ import (
 
 func TestDiskRecoveryWithGateClosedRequiresFreshPreview(t *testing.T) {
 	s := testServer(t)
-	if err := writePrivate(filepath.Join(s.instanceDir(), "cage-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
+	if err := writePrivate(filepath.Join(s.instanceDir(), "orvo-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
 		t.Fatal(err)
 	}
 	s.ready = false

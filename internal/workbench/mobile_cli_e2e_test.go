@@ -24,15 +24,15 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/mobilelink"
-	"github.com/Lee-xeo/Claude-Cage/internal/relay"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mobilelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/relay"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotelink"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/ssh"
 )
 
 // A temporary, public-key-authenticated SSH endpoint stands in for the guest.
-// It runs the exact command issued by Cage in an empty home. Only the synthetic
+// It runs the exact command issued by Orvo in an empty home. Only the synthetic
 // Messages service is reachable through the test CLI's provider configuration.
 func mobileTestSSH(t *testing.T, s *Server, home string, env []string) {
 	mobileTestSSHRewrite(t, s, home, env, nil)
@@ -73,7 +73,7 @@ func mobileTestSSHRewrite(t *testing.T, s *Server, home string, env []string, re
 		t.Fatal(err)
 	}
 	keyFile := filepath.Join(dir, "fixture-key")
-	block, err := ssh.MarshalPrivateKey(private, "cage-test")
+	block, err := ssh.MarshalPrivateKey(private, "orvo-test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,11 +86,11 @@ func mobileTestSSHRewrite(t *testing.T, s *Server, home string, env []string, re
 	if err = os.WriteFile(known, append([]byte(fmt.Sprintf("[127.0.0.1]:%d ", port)), ssh.MarshalAuthorizedKey(pub)...), 0600); err != nil {
 		t.Fatal(err)
 	}
-	settings := fmt.Sprintf("Host *\n HostName 127.0.0.1\n Port %d\n User cage\n StrictHostKeyChecking yes\n UserKnownHostsFile %q\n IdentityFile %q\n", port, known, keyFile)
+	settings := fmt.Sprintf("Host *\n HostName 127.0.0.1\n Port %d\n User orvo\n StrictHostKeyChecking yes\n UserKnownHostsFile %q\n IdentityFile %q\n", port, known, keyFile)
 	if err = os.WriteFile(filepath.Join(dir, "ssh.config"), []byte(settings), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err = writePrivate(filepath.Join(dir, "cage-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
+	if err = writePrivate(filepath.Join(dir, "orvo-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
 		t.Fatal(err)
 	}
 	go func() {
@@ -250,9 +250,9 @@ func mobileTestModel(t *testing.T, resumed *atomic.Bool) *httptest.Server {
 // loopback SSH test endpoint and a synthetic Messages provider in a fresh home.
 func newMobileCLIWorkbench(t *testing.T) (*Server, *mobilelink.Workbench, string, string, *atomic.Bool) {
 	t.Helper()
-	binary := os.Getenv("CAGE_TEST_CLAUDE_CLI")
+	binary := os.Getenv("ORVO_TEST_CLAUDE_CLI")
 	if !filepath.IsAbs(binary) {
-		t.Skip("set CAGE_TEST_CLAUDE_CLI to an isolated official executable")
+		t.Skip("set ORVO_TEST_CLAUDE_CLI to an isolated official executable")
 	}
 	s := testServer(t)
 	home := t.TempDir()
@@ -335,7 +335,7 @@ func TestMobileCLIThroughRelayAndSSH(t *testing.T) {
 	}
 	client := connect()
 	defer func() { client.Close() }()
-	if engine := os.Getenv("CAGE_TEST_MOBILE_BROWSER"); engine != "" {
+	if engine := os.Getenv("ORVO_TEST_MOBILE_BROWSER"); engine != "" {
 		legacy, err := s.mobileCLI.create(s.profile, project, uuid.NewString())
 		if err != nil {
 			t.Fatal(err)
@@ -358,7 +358,7 @@ func TestMobileCLIThroughRelayAndSSH(t *testing.T) {
 		defer web.Close()
 		driver := exec.CommandContext(ctx, "node", "../../ui/scripts/mobile-cli-live-smoke.mjs")
 		driver.Stdin = strings.NewReader(entry)
-		driver.Env = append(os.Environ(), "CAGE_TEST_MOBILE_MARKER="+filepath.Join(project, "mobile-approved.txt"), "CAGE_TEST_MOBILE_LEGACY_SESSION="+string(legacyJSON))
+		driver.Env = append(os.Environ(), "ORVO_TEST_MOBILE_MARKER="+filepath.Join(project, "mobile-approved.txt"), "ORVO_TEST_MOBILE_LEGACY_SESSION="+string(legacyJSON))
 		if output, err := driver.CombinedOutput(); err != nil {
 			t.Fatalf("browser: %v\n%s", err, output)
 		}

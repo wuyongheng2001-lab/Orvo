@@ -115,7 +115,7 @@ func runCodexConfirmationOutput(ctx context.Context, input []byte, args ...strin
 	}
 	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, filepath.Join(contents, "MacOS", "Cage"), args...)
+	cmd := exec.CommandContext(ctx, filepath.Join(contents, "MacOS", "Orvo"), args...)
 	cmd.Stdin = bytes.NewReader(input)
 	out, err := cmd.Output()
 	if err != nil || ctx.Err() != nil {

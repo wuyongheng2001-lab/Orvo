@@ -7,7 +7,7 @@ import { join, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { desktopTextInput } from "./desktop-text-input.mjs";
 
-// Applies internal/cage/novnc-patch.py to a private copy of the vendored noVNC
+// Applies internal/orvo/novnc-patch.py to a private copy of the vendored noVNC
 // and drives the patched RFB._handleMouse with the events a host WebView sends.
 const root = realpathSync(tmpdir());
 const work = mkdtempSync(join(root, "novnc-mouse-"));
@@ -19,7 +19,7 @@ function patchedNoVNC() {
   cpSync(new URL("../vendor/novnc", import.meta.url), target, { recursive: true });
   const python = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3");
   try {
-    execFileSync(python, [fileURLToPath(new URL("../../internal/cage/novnc-patch.py", import.meta.url)), target], { stdio: "pipe" });
+    execFileSync(python, [fileURLToPath(new URL("../../internal/orvo/novnc-patch.py", import.meta.url)), target], { stdio: "pipe" });
   } catch (error) {
     if (error.code === "ENOENT") return null;
     throw error;
@@ -103,8 +103,8 @@ function paste(RFB) {
     _rfbConnectionState: "connected", _viewOnly: false, _supportsFence: true,
     _clipboardServerCapabilitiesFormats: { 1: true },
     _clipboardServerCapabilitiesActions: { [1 << 27]: true, [1 << 28]: true },
-    _cageModifiers: new Map([["ShiftLeft", 0xffe1]]),
-    _cageSendKey: (sym, code, down) => keys.push([sym, down]),
+    _orvoModifiers: new Map([["ShiftLeft", 0xffe1]]),
+    _orvoSendKey: (sym, code, down) => keys.push([sym, down]),
     _sock: { rQwait: () => false, rQskipBytes() {}, rQshift32: () => queue.shift(), rQshift8: () => queue.shift(), rQshiftStr: () => queue.shift() },
   });
   const messages = RFB.messages, saved = {};
@@ -137,7 +137,7 @@ test("Windows Desktop commits to the current field with clipboard sync offline",
   }, committed => committed, () => false);
   const result = desktop.insert("中国", { committed: true });
   await new Promise(resolve => setImmediate(resolve));
-  p.fence("cage-input-1");
+  p.fence("orvo-input-1");
   await result;
   assert.deepEqual(requests.map(value => value.mode), ["status", "begin", "commit"]);
   assert.equal(requests[1].context, "current-field");
@@ -147,7 +147,7 @@ test("Windows Desktop commits to the current field with clipboard sync offline",
   editable = false;
   const missing = desktop.insert("中国", { committed: true });
   await new Promise(resolve => setImmediate(resolve));
-  p.fence("cage-input-2");
+  p.fence("orvo-input-2");
   await assert.rejects(missing, /失去焦点/);
   assert.equal(p.sent.some(([name]) => name === "extendedClipboardNotify"), false);
 });
@@ -161,15 +161,15 @@ test("Windows Desktop without an input bridge completes fallback paste before En
   const result = desktop.insert("中国", { committed: true });
   p.rfb.sendKey(0xff0d, "Enter", true);
   await new Promise(resolve => setImmediate(resolve));
-  p.fence("cage-input-1");
+  p.fence("orvo-input-1");
   await new Promise(resolve => setImmediate(resolve));
-  p.fence("cage-paste-1");
+  p.fence("orvo-paste-1");
   p.request();
   assert.deepEqual(p.keys, ctrlV);
   assert.deepEqual(p.sent.find(([name]) => name === "extendedClipboardProvide")[2], ["中国"]);
-  p.fence("cage-paste-1-keys");
+  p.fence("orvo-paste-1-keys");
   await result;
-  await p.rfb._cageInputChain;
+  await p.rfb._orvoInputChain;
   assert.deepEqual(p.keys.at(-1), [0xff0d, true]);
 });
 
@@ -179,17 +179,17 @@ test("a paste needs no clipboard reader in the guest before Ctrl+V", async (t) =
   const p = paste(RFB);
   t.after(p.restore);
   let done = false;
-  const result = p.rfb._cagePasteText("@").then(() => { done = true; });
-  assert.deepEqual(p.sent.map(([name, , value]) => [name, value]), [["extendedClipboardNotify", undefined], ["clientFence", "cage-paste-1"]]);
+  const result = p.rfb._orvoPasteText("@").then(() => { done = true; });
+  assert.deepEqual(p.sent.map(([name, , value]) => [name, value]), [["extendedClipboardNotify", undefined], ["clientFence", "orvo-paste-1"]]);
   // Xvnc only asks for the data when an application reads it: paste first.
-  p.fence("cage-paste-1");
+  p.fence("orvo-paste-1");
   assert.deepEqual(p.keys, ctrlV);
   p.request();
-  assert.deepEqual(p.sent.slice(2).map(([name, , value]) => [name, value]), [["extendedClipboardProvide", ["@"]], ["clientFence", "cage-paste-1-keys"]]);
-  p.fence("cage-paste-1-keys");
+  assert.deepEqual(p.sent.slice(2).map(([name, , value]) => [name, value]), [["extendedClipboardProvide", ["@"]], ["clientFence", "orvo-paste-1-keys"]]);
+  p.fence("orvo-paste-1-keys");
   assert.equal(done, false);
   await result;
-  assert.equal(p.rfb._cagePasteJob, null);
+  assert.equal(p.rfb._orvoPasteJob, null);
 });
 
 test("an early clipboard reader does not pre-empt the paste keys", async (t) => {
@@ -198,21 +198,21 @@ test("an early clipboard reader does not pre-empt the paste keys", async (t) => 
   const p = paste(RFB);
   t.after(p.restore);
   let done = false;
-  const result = p.rfb._cagePasteText("_").then(() => { done = true; });
+  const result = p.rfb._orvoPasteText("_").then(() => { done = true; });
   // A guest clipboard watcher reads as soon as the owner changes.
   p.request();
   assert.deepEqual(p.keys, []);
   assert.deepEqual(p.sent.at(-1).slice(0, 1), ["extendedClipboardProvide"]);
-  p.fence("cage-paste-1");
+  p.fence("orvo-paste-1");
   assert.deepEqual(p.keys, ctrlV);
   // Xvnc (SConnection::requestClipboard, vncSelection's cache) now holds the
   // text and answers the application's read itself: no second request comes.
   // The keys are confirmed at once instead of waiting for one.
-  assert.deepEqual(p.sent.at(-1).slice(2), ["cage-paste-1-keys"]);
-  p.fence("cage-paste-1-keys");
+  assert.deepEqual(p.sent.at(-1).slice(2), ["orvo-paste-1-keys"]);
+  p.fence("orvo-paste-1-keys");
   assert.equal(done, false);
   await result;
-  assert.equal(p.rfb._cagePasteJob, null);
+  assert.equal(p.rfb._orvoPasteJob, null);
 });
 
 test("queued input after an early-read paste is delivered, not dropped", async (t) => {
@@ -221,12 +221,12 @@ test("queued input after an early-read paste is delivered, not dropped", async (
   const p = paste(RFB);
   t.after(p.restore);
   const order = [];
-  const first = p.rfb.cagePasteText("a").then(() => order.push("paste"), e => order.push("fail " + e.message));
-  const enter = p.rfb._cageQueueInput(() => order.push("enter"));
+  const first = p.rfb.orvoPasteText("a").then(() => order.push("paste"), e => order.push("fail " + e.message));
+  const enter = p.rfb._orvoQueueInput(() => order.push("enter"));
   await new Promise(resolve => setImmediate(resolve));
   p.request();
-  p.fence("cage-paste-1");
-  p.fence("cage-paste-1-keys");
+  p.fence("orvo-paste-1");
+  p.fence("orvo-paste-1-keys");
   await first;
   await enter;
   assert.deepEqual(order, ["paste", "enter"]);
@@ -237,12 +237,12 @@ test("a reader racing the application's read still completes once", async (t) =>
   if (!RFB) return;
   const p = paste(RFB);
   t.after(p.restore);
-  const result = p.rfb._cagePasteText("z");
-  p.fence("cage-paste-1");
+  const result = p.rfb._orvoPasteText("z");
+  p.fence("orvo-paste-1");
   // Both reads arrive after Ctrl+V while Xvnc had no data yet.
   p.request();
   p.request();
-  assert.deepEqual(p.sent.filter(([name, , value]) => name === "clientFence" && value === "cage-paste-1-keys").length, 1);
-  p.fence("cage-paste-1-keys");
+  assert.deepEqual(p.sent.filter(([name, , value]) => name === "clientFence" && value === "orvo-paste-1-keys").length, 1);
+  p.fence("orvo-paste-1-keys");
   await result;
 });

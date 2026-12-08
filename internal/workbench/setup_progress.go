@@ -20,7 +20,7 @@ type SetupProgress struct {
 // continues through the existing redacted operation log.
 func parseSetupProgress(line string) *SetupProgress {
 	line = strings.TrimSpace(line)
-	if strings.HasPrefix(line, "CAGE_GUEST_BYTES ") {
+	if strings.HasPrefix(line, "ORVO_GUEST_BYTES ") {
 		fields := strings.Fields(line)
 		if len(fields) != 5 {
 			return nil
@@ -41,7 +41,7 @@ func parseSetupProgress(line string) *SetupProgress {
 		}
 		return &SetupProgress{Phase: "image", Label: label, Received: &received, Total: total, System: fields[1], Operation: fields[2]}
 	}
-	if strings.HasPrefix(line, "CAGE_IMAGE_BYTES ") {
+	if strings.HasPrefix(line, "ORVO_IMAGE_BYTES ") {
 		fields := strings.Fields(line)
 		if len(fields) != 3 {
 			return nil
@@ -53,7 +53,7 @@ func parseSetupProgress(line string) *SetupProgress {
 		}
 		return &SetupProgress{Phase: "image", Label: "正在下载 Debian 13 镜像", Received: &received, Total: max(total, 0)}
 	}
-	if strings.HasPrefix(line, "CAGE_TOOL_BYTES ") {
+	if strings.HasPrefix(line, "ORVO_TOOL_BYTES ") {
 		fields := strings.Fields(line)
 		if len(fields) != 3 && len(fields) != 4 {
 			return nil
@@ -89,9 +89,9 @@ func parseSetupProgress(line string) *SetupProgress {
 		return p
 	}
 	switch line {
-	case "CAGE_IMAGE_READY":
+	case "ORVO_IMAGE_READY":
 		return &SetupProgress{Phase: "image", Label: "正在启动 Linux 基础环境"}
-	case "CAGE_IMAGE_VERIFY":
+	case "ORVO_IMAGE_VERIFY":
 		return &SetupProgress{Phase: "image", Label: "正在校验 Debian 镜像"}
 	case "Installing packages inside VM...", "Installing base packages...":
 		return &SetupProgress{Phase: "packages", Label: "正在安装 Linux 基础软件包"}
@@ -141,7 +141,7 @@ func cloudInitLine(line string) (string, bool) {
 
 // cloudInitAPTLabel names the APT step of the base system's first boot from
 // a cloud-init output line that Lima relays as `[cloud-init] …`, either bare
-// or as a logrus `msg="…"` field. Cage's later setup script prints the same
+// or as a logrus `msg="…"` field. Orvo's later setup script prints the same
 // APT lines without that prefix and keeps its own labels. APT reports only
 // per-file sizes, never a total, so the step has no byte progress.
 func cloudInitAPTLabel(line string) string {

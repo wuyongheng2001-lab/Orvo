@@ -20,10 +20,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/keepawake"
-	"github.com/Lee-xeo/Claude-Cage/internal/mobilelink"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/keepawake"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mobilelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotelink"
 	qrcode "github.com/skip2/go-qrcode"
 )
 
@@ -91,7 +91,7 @@ func newPhoneID() string {
 
 func legacyPhoneID(seed []byte) string {
 	h := sha256.New()
-	h.Write([]byte("cage-phone-id:"))
+	h.Write([]byte("orvo-phone-id:"))
 	h.Write(seed)
 	return hex.EncodeToString(h.Sum(nil)[:12])
 }
@@ -418,7 +418,7 @@ func (s *Server) reportPhoneDevice(w http.ResponseWriter, r *http.Request) {
 	s.account.mu.Lock()
 	defer s.account.mu.Unlock()
 	if !s.mobileAuthorized(r.Context()) {
-		http.Error(w, "请先解锁 Cage", http.StatusLocked)
+		http.Error(w, "请先解锁 Orvo", http.StatusLocked)
 		return
 	}
 	p := &s.phones
@@ -543,7 +543,7 @@ func (s *Server) pairPhone(w http.ResponseWriter, r *http.Request) {
 	}
 	epoch, ok := s.account.access()
 	if !ok {
-		http.Error(w, "请先解锁 Cage", 423)
+		http.Error(w, "请先解锁 Orvo", 423)
 		return
 	}
 	s.mu.Lock()

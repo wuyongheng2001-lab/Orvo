@@ -17,11 +17,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestprofile"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestprofile"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 	"github.com/lima-vm/lima/v2/pkg/guestidentity"
 )
 
@@ -206,7 +206,7 @@ func seedFakeLimaEnvironment(t *testing.T, profileDir string, host string) (stri
 	}); err != nil {
 		t.Fatal(err)
 	}
-	instName := cage.InstanceName(profileDir, environmentWorkspace(profileDir))
+	instName := orvo.InstanceName(profileDir, environmentWorkspace(profileDir))
 	limaHome := filepath.Join(profileDir, "state", "lima")
 	instDir := filepath.Join(limaHome, instName)
 	baseDir := filepath.Join(limaHome, vmname.Template)

@@ -15,10 +15,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
-	"github.com/Lee-xeo/Claude-Cage/internal/version"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/version"
 )
 
 // hostToolsPort is where the environment reaches the tools, on its own
@@ -62,7 +62,7 @@ type hostTools struct {
 	// inside the environment still run, for their own pages, but there is
 	// no server, no forward and nothing on this computer is started.
 	serving bool
-	// awaitingUnlock says a plugin was stopped, or not started, because Cage
+	// awaitingUnlock says a plugin was stopped, or not started, because Orvo
 	// is locked and the plugin receives secrets; unlocking starts them again.
 	awaitingUnlock bool
 }
@@ -329,8 +329,8 @@ if test -S ` + hostToolsSocket + `; then rm -- ` + hostToolsSocket + `; fi
 	return cmd.Run()
 }
 
-// stopSecretPluginsOnLock stops, when Cage locks, the plugins whose programs
-// received secrets, as a secret is readable only while Cage is unlocked.
+// stopSecretPluginsOnLock stops, when Orvo locks, the plugins whose programs
+// received secrets, as a secret is readable only while Orvo is unlocked.
 // Unlocking again starts them; see restartPluginsAfterUnlock.
 func (s *Server) stopSecretPluginsOnLock(tools *hostTools) {
 	epoch, unlocked := s.account.access()
@@ -357,7 +357,7 @@ func (s *Server) stopSecretPluginsOnLock(tools *hostTools) {
 }
 
 // restartPluginsAfterUnlock starts again, in the background, the plugins
-// that stopped or could not start because Cage was locked.
+// that stopped or could not start because Orvo was locked.
 func (s *Server) restartPluginsAfterUnlock() {
 	s.mu.Lock()
 	tools := s.hostTools

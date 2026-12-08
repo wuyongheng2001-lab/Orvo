@@ -1,0 +1,17 @@
+[Unit]
+Description=Orvo cloud control service
+Requires=orvo-container-engine.service
+After=orvo-container-engine.service
+
+[Service]
+Environment=CLAUDE_ORVO_CONFIG=%h/.orvo/config.json
+Environment=PATH=%h/.local/lib/orvo:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+WorkingDirectory=%h
+ExecStart=%h/.local/lib/orvo/orvo serve
+KillMode=mixed
+TimeoutStopSec=120
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

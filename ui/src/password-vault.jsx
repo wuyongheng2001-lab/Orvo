@@ -198,7 +198,7 @@ export function PasswordVaultSettings({ onConfirm, onDirty }) {
           </div>
           {verifyingThis && <form className="vault-inline-verify" onSubmit={event => { event.preventDefault(); void run({ action: "reveal", id: verify.entry.id, account_password: accountPassword }); }}>
             {!account?.no_login && <label className="vault-inline-verify-field">
-              <span>{tr("Cage 账户密码")}</span>
+              <span>{tr("Orvo 账户密码")}</span>
               <input type="password" autoComplete="off" autoFocus required maxLength={1024} placeholder={tr("验证账户密码")} value={accountPassword} onChange={event => setAccountPassword(event.target.value)} />
             </label>}
             {account?.no_login && <p>{tr("确认在本机查看或复制此密码。")}</p>}

@@ -5,7 +5,7 @@ import { createWorkbench } from "./workbench-fixture.mjs";
 
 // The desktop and phone share a synthetic host. Hold both continue requests
 // until their UI states have been observed; neither client writes to the PTY.
-const url = process.env.CAGE_UI_URL || "http://127.0.0.1:5198";
+const url = process.env.ORVO_UI_URL || "http://127.0.0.1:5198";
 const workspace = "/projects/sample";
 const view = {
   id:"shared-session", title:"项目测试记录", workspace, account_label:"项目账号",
@@ -52,7 +52,7 @@ const fixture = await createWorkbench({
 });
 const { browser, page:desktop, errors } = fixture;
 try {
-  const phone = await browser.newPage({viewport:{width:390,height:844},userAgent:"CageMobile/1",isMobile:true,hasTouch:true});
+  const phone = await browser.newPage({viewport:{width:390,height:844},userAgent:"OrvoMobile/1",isMobile:true,hasTouch:true});
   phone.on("pageerror", error => errors.push(error.message));
   await phone.route("**/api/**", async route => {
     const endpoint = new URL(route.request().url()).pathname;
@@ -86,10 +86,10 @@ try {
   await desktop.locator(".xterm-helper-textarea").focus();
   await desktop.keyboard.type("paused text");
   assert.deepEqual(input, []);
-  if (process.env.CAGE_TEST_CAPTURE) {
-    await mkdir(process.env.CAGE_TEST_CAPTURE, {recursive:true});
-    await desktop.screenshot({path:path.join(process.env.CAGE_TEST_CAPTURE,"desktop-paused.png")});
-    await phone.screenshot({path:path.join(process.env.CAGE_TEST_CAPTURE,"mobile-paused.png")});
+  if (process.env.ORVO_TEST_CAPTURE) {
+    await mkdir(process.env.ORVO_TEST_CAPTURE, {recursive:true});
+    await desktop.screenshot({path:path.join(process.env.ORVO_TEST_CAPTURE,"desktop-paused.png")});
+    await phone.screenshot({path:path.join(process.env.ORVO_TEST_CAPTURE,"mobile-paused.png")});
   }
   await phone.getByRole("button",{name:/会话绑定/}).click();
   await phone.getByText("Claude 已暂停，原会话仍占用此账号，请先继续对话").waitFor();

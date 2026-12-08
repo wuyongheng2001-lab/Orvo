@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/usererror"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
 )
 
 const (
@@ -53,7 +53,7 @@ func parseAPTFailure(log string) *aptEvidence {
 	payload := ""
 	for i := len(lines) - 1; i >= 0; i-- {
 		// Older setup scripts may still report the former marker.
-		for _, marker := range []string{aptFailureMarker, "CAGE_APT_FAILED "} {
+		for _, marker := range []string{aptFailureMarker, "ORVO_APT_FAILED "} {
 			if rest, ok := strings.CutPrefix(strings.TrimSpace(lines[i]), marker); ok {
 				at, payload = i, rest
 				break

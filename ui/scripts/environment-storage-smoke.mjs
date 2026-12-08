@@ -1,28 +1,28 @@
 import assert from "node:assert/strict";
 import { createWorkbench } from "./workbench-fixture.mjs";
 
-const platform = process.env.CAGE_STORAGE_PLATFORM || "windows";
+const platform = process.env.ORVO_STORAGE_PLATFORM || "windows";
 const { browser, page, state, errors } = await createWorkbench({
   beforeNavigate: async (page, state) => {
     state.status.local_vm_storage = true;
     await page.route("**/api/host-tools", route => route.fulfill({ json: { plugins: [], catalog: [] } }));
   },
-  viewport: { width: Number(process.env.CAGE_STORAGE_WIDTH || 1280), height: 850 },
+  viewport: { width: Number(process.env.ORVO_STORAGE_WIDTH || 1280), height: 850 },
   clientContext: { mode: "local", connection_id: "local", client_platform: platform, server_platform: platform, connection: { state: "disconnected" } },
 });
 try {
   const windows = platform === "windows";
-  let location = { directory: windows ? "C:\\Users\\demo\\.cage-agents\\state" : "/home/demo/.cage-agents/state", has_environment: false };
+  let location = { directory: windows ? "C:\\Users\\demo\\.orvo\\state" : "/home/demo/.orvo/state", has_environment: false };
   const writes = [];
-  const destination = windows ? "D:\\开发工具\\Cage 环境" : "/Volumes/开发工具/Cage 环境";
+  const destination = windows ? "D:\\开发工具\\Orvo 环境" : "/Volumes/开发工具/Orvo 环境";
   const occupied = windows ? "E:\\occupied" : "/mnt/occupied";
-  const migrated = windows ? "E:\\Cage 环境" : "/mnt/Cage 环境";
+  const migrated = windows ? "E:\\Orvo 环境" : "/mnt/Orvo 环境";
   await page.route("**/api/environment/storage", (route) => {
     if (route.request().method() === "GET") return route.fulfill({ json: location });
     const input = route.request().postDataJSON();
     writes.push(input);
     const rejected = input.directory.endsWith("occupied");
-    const job = { kind: "storage", id: String(writes.length), running: !rejected && input.migrate, error: rejected ? "目录必须为空" : "", message: "正在复制并校验虚拟磁盘，请保持 Cage 开启。" };
+    const job = { kind: "storage", id: String(writes.length), running: !rejected && input.migrate, error: rejected ? "目录必须为空" : "", message: "正在复制并校验虚拟磁盘，请保持 Orvo 开启。" };
     state.status.job = job;
     if (!rejected && !job.running) location = { ...location, directory: input.directory, backup: location.has_environment ? location.directory : "" };
     return route.fulfill({ json: job });
@@ -67,9 +67,9 @@ try {
     const status = element.querySelector('[role="status"]').getBoundingClientRect();
     return { buttonsBottom: buttons.bottom, statusTop: status.top };
   });
-  if (process.env.CAGE_STORAGE_SCREENSHOT) {
+  if (process.env.ORVO_STORAGE_SCREENSHOT) {
     await panel.getByRole("heading", { name: "本机环境存储" }).scrollIntoViewIfNeeded();
-    await page.screenshot({ path: process.env.CAGE_STORAGE_SCREENSHOT });
+    await page.screenshot({ path: process.env.ORVO_STORAGE_SCREENSHOT });
   }
   assert.ok(geometry.statusTop >= geometry.buttonsBottom + 8, `Migration status overlaps actions: ${JSON.stringify(geometry)}`);
   for (const button of await actions.getByRole("button").all()) {
@@ -96,5 +96,5 @@ try {
   await page.waitForResponse(response => response.url().endsWith("/api/status"));
   assert.deepEqual(writes.at(-1), { directory: destination, previous: migrated, migrate: false, missing: true });
   assert.deepEqual(errors, []);
-  console.log(`Storage selection, picker cancellation, migration confirmation, running layout, failure and backup location passed (${platform}, ${process.env.CAGE_TEST_BROWSER || "chromium"}, ${page.viewportSize().width}px; status gap ${geometry.statusTop - geometry.buttonsBottom}px)`);
+  console.log(`Storage selection, picker cancellation, migration confirmation, running layout, failure and backup location passed (${platform}, ${process.env.ORVO_TEST_BROWSER || "chromium"}, ${page.viewportSize().width}px; status gap ${geometry.statusTop - geometry.buttonsBottom}px)`);
 } finally { await browser.close(); }

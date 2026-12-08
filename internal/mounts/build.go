@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	vm "github.com/Lee-xeo/Claude-Cage/internal/mounts/spec"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
+	vm "github.com/wuyongheng2001-lab/Orvo/internal/mounts/spec"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
 )
 
 // FileMount is a single file of ~/.agent-vm/volumes: hardlinked into a

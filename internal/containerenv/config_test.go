@@ -9,13 +9,13 @@ import (
 )
 
 func fixtureConfig() Config {
-	return Config{Engine: "docker", Executable: filepath.Join(os.TempDir(), "cage-test-bin", "docker"), Socket: "unix:///tmp/cage-test.sock", Image: "sha256:" + strings.Repeat("a", 64), CPUs: 2, MemoryBytes: 4 << 30}
+	return Config{Engine: "docker", Executable: filepath.Join(os.TempDir(), "orvo-test-bin", "docker"), Socket: "unix:///tmp/orvo-test.sock", Image: "sha256:" + strings.Repeat("a", 64), CPUs: 2, MemoryBytes: 4 << 30}
 }
 
 func TestConfigRequiresPinnedLocalRootlessEngine(t *testing.T) {
 	for _, change := range []func(*Config){
 		func(c *Config) { c.Socket = "tcp://127.0.0.1:2375" },
-		func(c *Config) { c.Socket = "unix:///tmp/cage.sock\n--privileged" },
+		func(c *Config) { c.Socket = "unix:///tmp/orvo.sock\n--privileged" },
 		func(c *Config) { c.Image = "debian:13" },
 		func(c *Config) { c.Executable = "docker" },
 	} {
@@ -58,7 +58,7 @@ func TestRejectContainerEscapeConfiguration(t *testing.T) {
 	if err := checkContainerConfiguration(valid); err != nil {
 		t.Fatal(err)
 	}
-	valid.HostConfig.ExtraHosts = []string{"cage:127.0.1.1"}
+	valid.HostConfig.ExtraHosts = []string{"orvo:127.0.1.1"}
 	if err := checkContainerConfiguration(valid); err != nil {
 		t.Fatal(err)
 	}
@@ -70,8 +70,8 @@ func TestRejectContainerEscapeConfiguration(t *testing.T) {
 		func(c *engineContainer) { c.HostConfig.PidMode = "container:other" },
 		func(c *engineContainer) { c.HostConfig.CgroupnsMode = "host" },
 		func(c *engineContainer) { c.HostConfig.Binds = []string{"/:/host"} },
-		func(c *engineContainer) { c.HostConfig.ExtraHosts = []string{"cage:host-gateway"} },
-		func(c *engineContainer) { c.HostConfig.ExtraHosts = []string{"cage:192.168.64.1"} },
+		func(c *engineContainer) { c.HostConfig.ExtraHosts = []string{"orvo:host-gateway"} },
+		func(c *engineContainer) { c.HostConfig.ExtraHosts = []string{"orvo:192.168.64.1"} },
 		func(c *engineContainer) { c.HostConfig.CapAdd = []string{"ALL"} },
 		func(c *engineContainer) {
 			c.Mounts = append(c.Mounts, struct{ Type, Source, Destination string }{"bind", "/var/run/docker.sock", "/run/docker.sock"})

@@ -294,7 +294,7 @@ export function buildAddressSuggestions({
     results.push(item);
   }
 
-  if (allowSearch && !/^https?:\/\//i.test(trimmed) && !/^cage:\/\//i.test(trimmed)) {
+  if (allowSearch && !/^https?:\/\//i.test(trimmed) && !/^orvo:\/\//i.test(trimmed)) {
     results.push({
       id: `search:${trimmed}`,
       kind: "search",

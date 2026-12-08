@@ -102,7 +102,7 @@ func Prepare(name string, src io.Reader, hint int64, options ...Options) (*Prepa
 	if err != nil {
 		return nil, err
 	}
-	out, err := os.CreateTemp("", "cage-transfer-output-*")
+	out, err := os.CreateTemp("", "orvo-transfer-output-*")
 	if err != nil {
 		_ = closeAndRemove(source)
 		return nil, err
@@ -228,7 +228,7 @@ func detectFormat(name string, head []byte) format {
 }
 
 func stageSource(src io.Reader) (*os.File, int64, error) {
-	file, err := os.CreateTemp("", "cage-transfer-source-*")
+	file, err := os.CreateTemp("", "orvo-transfer-source-*")
 	if err != nil {
 		return nil, 0, err
 	}

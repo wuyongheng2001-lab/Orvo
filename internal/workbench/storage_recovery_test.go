@@ -219,7 +219,7 @@ func TestStorageRecoveryDoesNotCaptureUnrelatedNetworkFailure(t *testing.T) {
 }
 
 func TestStorageRecoveryProductionStartupKeepsLoginAndDiagnostics(t *testing.T) {
-	const helper = "CAGE_TEST_STORAGE_RECOVERY_CONFIG"
+	const helper = "ORVO_TEST_STORAGE_RECOVERY_CONFIG"
 	if config := os.Getenv(helper); config != "" {
 		if err := Serve(config); err != nil {
 			t.Fatal(err)
@@ -250,7 +250,7 @@ func TestStorageRecoveryProductionStartupKeepsLoginAndDiagnostics(t *testing.T) 
 	command := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestStorageRecoveryProductionStartupKeepsLoginAndDiagnostics$", "-test.timeout=10m")
 	// The production startup must not see the developer's real home or caches.
 	home := t.TempDir()
-	command.Env = append(os.Environ(), "CAGE_TEST_STORAGE_RECOVERY_CONFIG="+s.configPath, "HOME="+home, "USERPROFILE="+home,
+	command.Env = append(os.Environ(), "ORVO_TEST_STORAGE_RECOVERY_CONFIG="+s.configPath, "HOME="+home, "USERPROFILE="+home,
 		"XDG_CONFIG_HOME="+filepath.Join(home, ".config"), "XDG_CACHE_HOME="+filepath.Join(home, ".cache"),
 		"XDG_DATA_HOME="+filepath.Join(home, ".local", "share"), "XDG_STATE_HOME="+filepath.Join(home, ".local", "state"),
 		"LOCALAPPDATA="+filepath.Join(home, "AppData", "Local"), "APPDATA="+filepath.Join(home, "AppData", "Roaming"))

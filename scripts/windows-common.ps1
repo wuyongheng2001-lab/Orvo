@@ -13,7 +13,7 @@ function Get-WindowsWorkbenchTestBase {
     param([switch]$WorkbenchProfile)
     if ($env:RUNNER_TEMP) { return [IO.Path]::GetFullPath($env:RUNNER_TEMP) }
     if ($WorkbenchProfile) {
-        # The smoke profile includes project storage, which Cage rejects inside AppData.
+        # The smoke profile includes project storage, which Orvo rejects inside AppData.
         return Join-Path (Split-Path $PSScriptRoot -Parent) '_output/workbench-smoke'
     }
     return [IO.Path]::GetTempPath()
@@ -54,15 +54,15 @@ function Assert-WindowsWorkbenchTestBase {
         if (-not $root -or -not [IO.Path]::IsPathFullyQualified($root)) { continue }
         $prefix = (Resolve-WindowsBuildDirectory $root).TrimEnd('\', '/') + '\'
         if ($path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
-            throw 'The workbench smoke test directory resolves inside AppData or another private configuration directory. Set RUNNER_TEMP to a writable local directory outside it, such as D:\CageBuildTemp.'
+            throw 'The workbench smoke test directory resolves inside AppData or another private configuration directory. Set RUNNER_TEMP to a writable local directory outside it, such as D:\OrvoBuildTemp.'
         }
     }
-    # Cage rejects private records that are not owned by the current user, and
+    # Orvo rejects private records that are not owned by the current user, and
     # FAT-family volumes store no owner or ACL, so the workbench never starts
     # and acceptance only ends at its timeout.
     $fileSystem = Get-WindowsBuildFileSystem $path
     if ($fileSystem -in @('exFAT', 'FAT', 'FAT32')) {
-        throw "The workbench smoke test directory is on a $fileSystem volume, which cannot keep the owner and permissions Cage requires for its private files. Set RUNNER_TEMP to a writable local directory on an NTFS volume outside AppData, such as C:\CageBuildTemp."
+        throw "The workbench smoke test directory is on a $fileSystem volume, which cannot keep the owner and permissions Orvo requires for its private files. Set RUNNER_TEMP to a writable local directory on an NTFS volume outside AppData, such as C:\OrvoBuildTemp."
     }
 }
 
@@ -114,7 +114,7 @@ function Assert-WindowsBuildDirectoryIntegrity {
         try {
             $lines = @(& $icacls $Directory 2>$null)
             if ($LASTEXITCODE -eq 0 -and (Test-WindowsLowIntegrityText $lines)) {
-                throw "Build directory '$Directory' carries Windows Low Mandatory Level (Low IL). Executables built here inherit Low IL and cannot write to %TEMP% (causing 'cage.exe verify-vm-assets' to fail with Access is denied). Copy the repository to a normal local directory without a Low Mandatory Level label (for example C:\src\Claude-Cage) and rebuild. See docs/windows.md#windows-源码构建."
+                throw "Build directory '$Directory' carries Windows Low Mandatory Level (Low IL). Executables built here inherit Low IL and cannot write to %TEMP% (causing 'orvo.exe verify-vm-assets' to fail with Access is denied). Copy the repository to a normal local directory without a Low Mandatory Level label (for example C:\src\Orvo) and rebuild. See docs/windows.md#windows-源码构建."
             }
         } finally { $PSNativeCommandUseErrorActionPreference = $savedNative }
     }
@@ -125,7 +125,7 @@ function Assert-WindowsBuildDirectoryIntegrity {
         try {
             $groups = @(& $whoami '/groups' 2>$null)
             if ($LASTEXITCODE -eq 0 -and (Test-WindowsLowIntegrityText $groups)) {
-                throw 'The current build shell runs at Windows Low Mandatory Level (Low IL), which prevents built executables from writing to %TEMP%. Run the build from a normal Medium-integrity shell in a standard local directory (for example C:\src\Claude-Cage). See docs/windows.md#windows-源码构建.'
+                throw 'The current build shell runs at Windows Low Mandatory Level (Low IL), which prevents built executables from writing to %TEMP%. Run the build from a normal Medium-integrity shell in a standard local directory (for example C:\src\Orvo). See docs/windows.md#windows-源码构建.'
             }
         } finally { $PSNativeCommandUseErrorActionPreference = $savedNative }
     }
@@ -165,10 +165,10 @@ function Get-WindowsWorkbenchStorageError {
     param([string]$Profile)
     if (-not $Profile) { return }
     # Only include the fixed sharing errors in public build diagnostics.
-    $storageErrors = @('请选择具体项目，不要共享主目录、Cage 配置或包含配置的上级目录',
+    $storageErrors = @('请选择具体项目，不要共享主目录、Orvo 配置或包含配置的上级目录',
         '请选择项目根目录，不要共享 Git 等版本控制元数据目录',
-        'Cage 配置、环境存储及备份不能共享',
-        'Cage 配置、环境存储、迁移备份及其上级目录不能共享给虚拟机')
+        'Orvo 配置、环境存储及备份不能共享',
+        'Orvo 配置、环境存储、迁移备份及其上级目录不能共享给虚拟机')
     foreach ($relative in @('logs/events.jsonl', 'desktop-entry/logs/events.jsonl')) {
         $log = Join-Path $Profile $relative
         foreach ($line in (Get-Content -LiteralPath $log -Tail 64 -ErrorAction SilentlyContinue)) {
@@ -193,15 +193,15 @@ function Assert-WindowsWorkbenchReport {
     param([int]$ExitCode, [string]$Report, [string]$ControllerProfile)
     $reportFile = Get-Item -LiteralPath $Report -ErrorAction SilentlyContinue
     if ($reportFile -isnot [IO.FileInfo]) {
-        Stop-WindowsWorkbenchAcceptance "Cage workbench acceptance failed ($ExitCode). No smoke report: $Report" $ControllerProfile
+        Stop-WindowsWorkbenchAcceptance "Orvo workbench acceptance failed ($ExitCode). No smoke report: $Report" $ControllerProfile
     }
     if ($reportFile.Length -gt 65536) {
-        Stop-WindowsWorkbenchAcceptance "Cage smoke report exceeds the bounded diagnostic size: $Report" $ControllerProfile
+        Stop-WindowsWorkbenchAcceptance "Orvo smoke report exceeds the bounded diagnostic size: $Report" $ControllerProfile
     }
     try { $result = Get-Content -LiteralPath $Report -Raw | ConvertFrom-Json -AsHashtable -NoEnumerate }
     catch { $result = $null }
     if ($result -isnot [System.Collections.IDictionary]) {
-        Stop-WindowsWorkbenchAcceptance "Cage workbench acceptance failed ($ExitCode). Invalid smoke report: $Report" $ControllerProfile
+        Stop-WindowsWorkbenchAcceptance "Orvo workbench acceptance failed ($ExitCode). Invalid smoke report: $Report" $ControllerProfile
     }
     $failed = $ExitCode -ne 0 -or $result['success'] -ne $true -or $result['nativeBridgeReady'] -ne $true
     $safe = @{ phase = ConvertTo-SmokeSafeText $result['phase']; nativeStatus = ConvertTo-SmokeSafeText $result['nativeStatus']; jsErrors = @() }
@@ -227,14 +227,14 @@ function Assert-WindowsWorkbenchReport {
     }
     # Log only these already-bounded fields, even when the process failed. Do
     # not print launch entries, page URLs, account data or the raw report.
-    Write-Host ('Cage smoke diagnostic: ' + ($safe | ConvertTo-Json -Depth 6 -Compress))
+    Write-Host ('Orvo smoke diagnostic: ' + ($safe | ConvertTo-Json -Depth 6 -Compress))
     if ($failed) {
         $reason = $safe['controllerError'] ?? $safe.nativeStatus
         $hint = ''
         if ($safe.nativeStatus -match '(?i)0x80070578') {
             $hint = ' 0x80070578 表示无法创建工作台窗口，常见于会话 0（SSH / 服务）等非交互会话；工作台自检需要已登录用户的交互式桌面。参见 docs/windows.md#windows-源码构建。'
         }
-        throw "Cage workbench/bridge acceptance failed ($ExitCode), phase $($safe.phase): $reason. Diagnostics: $Report$hint"
+        throw "Orvo workbench/bridge acceptance failed ($ExitCode), phase $($safe.phase): $reason. Diagnostics: $Report$hint"
     }
 }
 
@@ -243,7 +243,7 @@ function Wait-WindowsWorkbenchFiles {
     # The log relay can outlive the controller's profile lock. Wait for the
     # isolated build's executable images to be released before moving them.
     $deadline = [DateTime]::UtcNow.AddSeconds(20)
-    foreach ($relative in @('Cage.exe', 'resources/cage.exe')) {
+    foreach ($relative in @('Orvo.exe', 'resources/orvo.exe')) {
         $file = Join-Path $AppDirectory $relative
         while ($true) {
             try {
@@ -263,21 +263,21 @@ function Assert-WindowsWorkbench {
     if (-not $IsWindows) { throw 'Workbench acceptance requires Windows.' }
     $base = Get-WindowsWorkbenchTestBase -WorkbenchProfile
     Assert-WindowsWorkbenchTestBase $base
-    $testRoot = Join-Path $base ('cage-build-ui-' + [guid]::NewGuid().ToString('N'))
+    $testRoot = Join-Path $base ('orvo-build-ui-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $testRoot -Force | Out-Null
     $report = Join-Path $testRoot 'smoke.json'
     $profile = Join-Path $testRoot 'profile'
-    $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $AppDirectory 'Cage.exe'))
+    $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $AppDirectory 'Orvo.exe'))
     $start.UseShellExecute = $false
     $start.WorkingDirectory = $AppDirectory
-    $start.Environment['CAGE_AGENTS_CONFIG'] = Join-Path $profile 'config.json'
+    $start.Environment['ORVO_CONFIG'] = Join-Path $profile 'config.json'
     $start.ArgumentList.Add('--smoke-test')
     $start.ArgumentList.Add($report)
     $window = [Diagnostics.Process]::Start($start)
     $passed = $false
     try {
         if (-not $window.WaitForExit(180000)) {
-            Stop-WindowsWorkbenchAcceptance "Cage workbench acceptance timed out. Diagnostics retained at $testRoot" $profile
+            Stop-WindowsWorkbenchAcceptance "Orvo workbench acceptance timed out. Diagnostics retained at $testRoot" $profile
         }
         Assert-WindowsWorkbenchReport -ExitCode $window.ExitCode -Report $report -ControllerProfile $profile
         Wait-WindowsWorkbenchFiles -AppDirectory $AppDirectory
@@ -287,14 +287,14 @@ function Assert-WindowsWorkbench {
         $window.Dispose()
         if (-not $passed) {
             # Close only this test's authenticated controller. Killing every
-            # cage.exe could terminate another installed application or VM.
+            # orvo.exe could terminate another installed application or VM.
             try {
-                $cleanup = [Diagnostics.ProcessStartInfo]::new((Join-Path $AppDirectory 'resources/cage.exe'))
+                $cleanup = [Diagnostics.ProcessStartInfo]::new((Join-Path $AppDirectory 'resources/orvo.exe'))
                 $cleanup.UseShellExecute = $false
                 $cleanup.CreateNoWindow = $true
                 $cleanup.RedirectStandardOutput = $true
                 $cleanup.RedirectStandardError = $true
-                $cleanup.Environment['CAGE_AGENTS_CONFIG'] = Join-Path $profile 'config.json'
+                $cleanup.Environment['ORVO_CONFIG'] = Join-Path $profile 'config.json'
                 $cleanup.ArgumentList.Add('prepare-update'); $cleanup.ArgumentList.Add('--json')
                 $controller = [Diagnostics.Process]::Start($cleanup)
                 try {
@@ -311,7 +311,7 @@ function Assert-WindowsWorkbench {
     }
 }
 
-function Get-CageVersion {
+function Get-OrvoVersion {
     param([string]$Repository)
     $value = (Get-Content -LiteralPath (Join-Path $Repository 'VERSION') -Raw).Trim()
     if ($value -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') { throw 'Invalid VERSION.' }
@@ -421,7 +421,7 @@ function Publish-WindowsCacheFile {
 }
 
 function Resolve-GitHubMirrorUrl {
-    param([string]$Uri, [string]$Mirror = $env:CAGE_GITHUB_MIRROR)
+    param([string]$Uri, [string]$Mirror = $env:ORVO_GITHUB_MIRROR)
     # Same rule as resolveArtifactURL in fetch-build-artifact.mjs; callers still
     # verify the pinned checksum, so the mirror only changes where bytes come from.
     $parsed = [Uri]$Uri
@@ -431,7 +431,7 @@ function Resolve-GitHubMirrorUrl {
     $mirrorUri = $null
     if (-not [Uri]::TryCreate($prefix, [UriKind]::Absolute, [ref]$mirrorUri) -or $mirrorUri.Scheme -ne 'https' -or
         $mirrorUri.UserInfo -or $mirrorUri.Query -or $mirrorUri.Fragment) {
-        throw 'CAGE_GITHUB_MIRROR must be an HTTPS URL without credentials, query, or fragment.'
+        throw 'ORVO_GITHUB_MIRROR must be an HTTPS URL without credentials, query, or fragment.'
     }
     return $prefix.TrimEnd('/') + '/' + $Uri
 }
@@ -635,14 +635,14 @@ function Test-WindowsQemuBuildManifest {
             if ($file -isnot [IO.FileInfo] -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
             $files[$file.Name] = $file.FullName
         }
-        foreach ($name in @('cage-build.json', 'qemu-system-x86_64.exe', 'qemu-img.exe', 'build-packages.txt', 'build-source-packages.txt')) {
+        foreach ($name in @('orvo-build.json', 'qemu-system-x86_64.exe', 'qemu-img.exe', 'build-packages.txt', 'build-source-packages.txt')) {
             if (-not $files.ContainsKey($name)) { return $false }
         }
-        $manifest = Get-Content -LiteralPath $files['cage-build.json'] -Raw | ConvertFrom-Json -AsHashtable -NoEnumerate
+        $manifest = Get-Content -LiteralPath $files['orvo-build.json'] -Raw | ConvertFrom-Json -AsHashtable -NoEnumerate
         if ($manifest -isnot [System.Collections.IDictionary] -or $manifest['fingerprint'] -isnot [string] -or
             $manifest['fingerprint'] -notmatch '^[0-9a-fA-F]{64}$' -or
             ($Fingerprint -and $manifest['fingerprint'] -ne $Fingerprint) -or $manifest['files'] -isnot [array]) { return $false }
-        $files.Remove('cage-build.json')
+        $files.Remove('orvo-build.json')
         foreach ($entry in $manifest['files']) {
             if ($entry -isnot [System.Collections.IDictionary] -or $entry['name'] -isnot [string] -or $entry['sha256'] -isnot [string] -or
                 -not $files.ContainsKey($entry['name'])) { return $false }
@@ -665,10 +665,10 @@ function Publish-WindowsQemuRuntime {
             throw "Choose a normal directory for QEMU build output: $Directory"
         }
         $empty = -not (Get-ChildItem -LiteralPath $Directory -Force | Select-Object -First 1)
-        $marker = Get-Item -LiteralPath (Join-Path $Directory 'cage-build.json') -ErrorAction SilentlyContinue
+        $marker = Get-Item -LiteralPath (Join-Path $Directory 'orvo-build.json') -ErrorAction SilentlyContinue
         if (-not $ManagedCache -and -not $empty -and
             ($marker -isnot [IO.FileInfo] -or ($marker.Attributes -band [IO.FileAttributes]::ReparsePoint))) {
-            throw "Choose an empty directory or an existing Cage QEMU build output: $Directory"
+            throw "Choose an empty directory or an existing Orvo QEMU build output: $Directory"
         }
         $removePrevious = $empty -or (Test-WindowsQemuBuildManifest $Directory)
         $previous = "$Directory.previous-$([guid]::NewGuid().ToString('N'))"
@@ -711,11 +711,11 @@ function Get-WindowsQemuBinaries {
     return Get-ChildItem -LiteralPath $Directory -File -Recurse | Where-Object Extension -in @('.exe', '.dll')
 }
 
-function Assert-CageReleaseSignature {
+function Assert-OrvoReleaseSignature {
     param([string]$Path)
     $signature = Get-AuthenticodeSignature -LiteralPath $Path
     if ($signature.Status -ne 'Valid' -or -not $signature.TimeStamperCertificate -or
-        $signature.SignerCertificate.Thumbprint -ne $env:CAGE_WINDOWS_CERT_SHA1) {
+        $signature.SignerCertificate.Thumbprint -ne $env:ORVO_WINDOWS_CERT_SHA1) {
         throw "Invalid or missing timestamped release signature: $Path"
     }
 }
@@ -727,7 +727,7 @@ function Get-WindowsQemuSourceManifestHash {
     $start.UseShellExecute = $false
     $start.RedirectStandardOutput = $true
     $start.RedirectStandardError = $true
-    foreach ($arg in @('-xqOf', [IO.Path]::GetFullPath($Archive), 'source/cage/cage-build.json')) {
+    foreach ($arg in @('-xqOf', [IO.Path]::GetFullPath($Archive), 'source/orvo/orvo-build.json')) {
         $start.ArgumentList.Add($arg)
     }
     $process = [Diagnostics.Process]::Start($start)
@@ -756,40 +756,40 @@ function Get-SigningTool {
 function Assert-WindowsSigningConfiguration {
     if (-not $IsWindows) { throw 'Trusted Windows build verification requires Windows.' }
     $null = Get-SigningTool
-    if ($env:CAGE_WINDOWS_SIGNING_PROVIDER -eq 'esigner') {
-        if ($env:CAGE_ESIGNER_CREDENTIAL_ID -notmatch '^[0-9A-Fa-f-]{36}$' -or
-            $env:CAGE_ESIGNER_CERTIFICATE_SERIAL -notmatch '^[0-9A-Fa-f]{32,40}$') {
-            throw 'eSigner requires CAGE_ESIGNER_CREDENTIAL_ID and the expected CAGE_ESIGNER_CERTIFICATE_SERIAL.'
+    if ($env:ORVO_WINDOWS_SIGNING_PROVIDER -eq 'esigner') {
+        if ($env:ORVO_ESIGNER_CREDENTIAL_ID -notmatch '^[0-9A-Fa-f-]{36}$' -or
+            $env:ORVO_ESIGNER_CERTIFICATE_SERIAL -notmatch '^[0-9A-Fa-f]{32,40}$') {
+            throw 'eSigner requires ORVO_ESIGNER_CREDENTIAL_ID and the expected ORVO_ESIGNER_CERTIFICATE_SERIAL.'
         }
-    } elseif ($env:CAGE_WINDOWS_SIGNING_PROVIDER -and $env:CAGE_WINDOWS_SIGNING_PROVIDER -ne 'certificate-store') {
-        throw 'Unknown CAGE_WINDOWS_SIGNING_PROVIDER; use esigner or certificate-store.'
-    } elseif ($env:CAGE_WINDOWS_CERT_SHA1 -notmatch '^[0-9A-Fa-f]{40}$') {
-        throw 'Certificate-store signing requires CAGE_WINDOWS_CERT_SHA1.'
+    } elseif ($env:ORVO_WINDOWS_SIGNING_PROVIDER -and $env:ORVO_WINDOWS_SIGNING_PROVIDER -ne 'certificate-store') {
+        throw 'Unknown ORVO_WINDOWS_SIGNING_PROVIDER; use esigner or certificate-store.'
+    } elseif ($env:ORVO_WINDOWS_CERT_SHA1 -notmatch '^[0-9A-Fa-f]{40}$') {
+        throw 'Certificate-store signing requires ORVO_WINDOWS_CERT_SHA1.'
     }
 }
 
-function Sign-CageFile {
+function Sign-OrvoFile {
     param([string]$Path, [string]$SignTool)
     Assert-WindowsSigningConfiguration
-    if ($env:CAGE_WINDOWS_SIGNING_PROVIDER -eq 'esigner') {
+    if ($env:ORVO_WINDOWS_SIGNING_PROVIDER -eq 'esigner') {
         $Path = [IO.Path]::GetFullPath($Path)
-        $stage = Join-Path ([IO.Path]::GetTempPath()) ('cage-signed-' + [guid]::NewGuid().ToString('N'))
+        $stage = Join-Path ([IO.Path]::GetTempPath()) ('orvo-signed-' + [guid]::NewGuid().ToString('N'))
         try {
             Invoke-BuildTool (Get-BuildCommand @('node.exe', 'node')) @((Join-Path $PSScriptRoot 'esigner.mjs'), 'sign', $Path, '--output-dir', $stage)
             $signed = Join-Path $stage ([IO.Path]::GetFileName($Path))
             Invoke-BuildTool $SignTool @('verify', '/pa', '/all', '/tw', $signed)
             $signature = Get-AuthenticodeSignature -LiteralPath $signed
             if ($signature.Status -ne 'Valid' -or -not $signature.TimeStamperCertificate -or
-                $signature.SignerCertificate.SerialNumber -ne $env:CAGE_ESIGNER_CERTIFICATE_SERIAL -or
-                ($env:CAGE_WINDOWS_CERT_SHA1 -and $signature.SignerCertificate.Thumbprint -ne $env:CAGE_WINDOWS_CERT_SHA1)) {
+                $signature.SignerCertificate.SerialNumber -ne $env:ORVO_ESIGNER_CERTIFICATE_SERIAL -or
+                ($env:ORVO_WINDOWS_CERT_SHA1 -and $signature.SignerCertificate.Thumbprint -ne $env:ORVO_WINDOWS_CERT_SHA1)) {
                 throw 'eSigner output lacks the expected trusted publisher certificate or timestamp. Original file retained.'
             }
-            $env:CAGE_WINDOWS_CERT_SHA1 = $signature.SignerCertificate.Thumbprint
+            $env:ORVO_WINDOWS_CERT_SHA1 = $signature.SignerCertificate.Thumbprint
             Copy-Item -LiteralPath $signed -Destination $Path -Force
         } finally { if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force } }
     } else {
-        Invoke-BuildTool $SignTool @('sign', '/sha1', $env:CAGE_WINDOWS_CERT_SHA1, '/fd', 'SHA256',
-            '/tr', 'http://timestamp.digicert.com', '/td', 'SHA256', '/d', 'Cage', $Path)
+        Invoke-BuildTool $SignTool @('sign', '/sha1', $env:ORVO_WINDOWS_CERT_SHA1, '/fd', 'SHA256',
+            '/tr', 'http://timestamp.digicert.com', '/td', 'SHA256', '/d', 'Orvo', $Path)
         Invoke-BuildTool $SignTool @('verify', '/pa', '/all', $Path)
     }
 }

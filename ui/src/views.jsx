@@ -105,10 +105,10 @@ export const RemoteView = forwardRef(function RemoteView(
           container,
           runtimeSocketURL(`${desktopPrefix}/vnc`),
           {
-            credentials: { password }, cageBrowserDisplay: !desktop,
+            credentials: { password }, orvoBrowserDisplay: !desktop,
             // The Linux browser scrolls its page by the distance of a trackpad
             // gesture. A menu or a second pane declines it and gets wheel steps.
-            cageWheelSink: !desktop && pixel_wheel === true
+            orvoWheelSink: !desktop && pixel_wheel === true
               ? wheel => api("/browser/wheel", wheel).then(reply => reply?.handled === true)
               : undefined,
           },
@@ -137,7 +137,7 @@ export const RemoteView = forwardRef(function RemoteView(
           const desktopText = desktop && desktopTextInput(
             client, value => api("/input", { target: "desktop", id: "desktop", ...value }),
             committed => !disposed && (committed || current.current.visible),
-            () => window.cageSharedClipboardActive,
+            () => window.orvoSharedClipboardActive,
           );
           const preparePaste = () => {
             const id = current.current.tabId;
@@ -147,15 +147,15 @@ export const RemoteView = forwardRef(function RemoteView(
           };
           input.current = installRemoteInput({
             events: client,
-            setKeyboardTarget: target => client.cageSetKeyboardTarget(target),
+            setKeyboardTarget: target => client.orvoSetKeyboardTarget(target),
             sendKey: (...key) => client.sendKey(...key),
             focus: () => client.focus(),
             pasteText: text => {
-              if (desktop || current.current.systemClipboard) return client.cagePasteText(text);
+              if (desktop || current.current.systemClipboard) return client.orvoPasteText(text);
               const prepared = preparePaste();
-              return client.cageRunInput(() => prepared.send({ text })).finally(() => prepared.dispose());
+              return client.orvoRunInput(() => prepared.send({ text })).finally(() => prepared.dispose());
             },
-            runKeyAction: action => client.cageRunInput(action),
+            runKeyAction: action => client.orvoRunInput(action),
           }, container, {
             systemClipboard: () => current.current.systemClipboard,
             claudeDesktop: desktop,
@@ -166,7 +166,7 @@ export const RemoteView = forwardRef(function RemoteView(
                 return api("/browser/" + (key === "x" ? "cut" : "copy"), { id, context });
               }
               : undefined,
-            setCopyContext: desktop ? undefined : (context, valid) => client.cageRunInput(async () => {
+            setCopyContext: desktop ? undefined : (context, valid) => client.orvoRunInput(async () => {
               if (!valid()) return;
               try { await api("/browser/copy-context", { id: current.current.tabId, context }); }
               catch {
@@ -181,7 +181,7 @@ export const RemoteView = forwardRef(function RemoteView(
             pasteContent: (content, prepared) => {
               const id = current.current.tabId;
               const valid = () => !disposed && current.current.visible && current.current.tabId === id;
-              return client.cagePasteContent(content,
+              return client.orvoPasteContent(content,
                 (payload) => {
                   if (!valid()) throw new Error("输入目标已切换，请重新粘贴图片");
                   return payload.files || payload.fileSelection
@@ -191,13 +191,13 @@ export const RemoteView = forwardRef(function RemoteView(
             },
             insertText: desktop ? desktopText.insert : (text) => {
               const id = current.current.tabId;
-              return client.cageRunInput(() => {
+              return client.orvoRunInput(() => {
                 if (disposed || !current.current.visible || current.current.tabId !== id)
                   throw new Error("输入位置已切换，请重新输入");
                 return api("/browser/insert-text", { id, text });
               });
             },
-            insertComposition: (id, value) => client.cageRunInput(async () => {
+            insertComposition: (id, value) => client.orvoRunInput(async () => {
               if (value.mode !== "cancel" && (disposed || !current.current.visible ||
                   (desktop ? "desktop" : current.current.tabId) !== id))
                 throw new Error("输入位置已切换，请重新输入");
@@ -552,7 +552,7 @@ function OpenedTerminalView({ session, visible, focused = true, onStatus, onCont
         // Honor xterm's bracketed-paste mode without enqueuing behind this job.
         emittingPaste = true;
         try { terminal.paste(text); } finally { emittingPaste = false; }
-        onStatus(value.png || value.files || value.fileSelection ? "附件已保存到 Cage，路径已插入终端" : "已粘贴");
+        onStatus(value.png || value.files || value.fileSelection ? "附件已保存到 Orvo，路径已插入终端" : "已粘贴");
       }).catch((error) => { if (!disposed) onStatus(error.message); });
     };
     const host = box.current;

@@ -9,7 +9,7 @@ import { createWorkbench } from './workbench-fixture.mjs';
 import { createPrivacyController } from '../../scripts/browser-privacy-fixture.mjs';
 
 const output = pathToFileURL((await smokeCaptureDirectory('browser-privacy')) + '/');
-const engine = process.env.CAGE_TEST_BROWSER || 'chromium';
+const engine = process.env.ORVO_TEST_BROWSER || 'chromium';
 const controller = await createPrivacyController();
 let workbench;
 let failCookies = false;
@@ -29,8 +29,8 @@ try {
   const { page, errors } = workbench;
   page.setDefaultTimeout(10000);
   workbench.state.settings.browser_home_url = controller.origin + '/ui-home';
-  await page.getByRole('button', { name: '启动 Cage 环境', exact: true }).click();
-  await page.getByRole('heading', { name: 'Cage 环境已就绪', exact: true }).waitFor();
+  await page.getByRole('button', { name: '启动 Orvo 环境', exact: true }).click();
+  await page.getByRole('heading', { name: 'Orvo 环境已就绪', exact: true }).waitFor();
   await page.getByRole('button', { name: '打开浏览器', exact: true }).click();
   await page.getByRole('tab', { name: 'Privacy fixture', exact: true }).waitFor();
   const menu = page.getByRole('button', { name: '浏览器菜单', exact: true });

@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
-	"github.com/Lee-xeo/Claude-Cage/internal/usererror"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
 	"runtime/debug"
 	"strings"
 	"sync"
@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	jobInitiatorHeader  = "X-Cage-Initiator"
+	jobInitiatorHeader  = "X-Orvo-Initiator"
 	jobInitiatorAgent   = "agent"
 	jobInitiatorDesktop = "desktop"
 	jobInitiatorSetup   = "setup"
@@ -45,7 +45,7 @@ type Job struct {
 
 var (
 	errJobBusy    = errors.New("另一个操作仍在进行，请稍候")
-	errJobsClosed = errors.New("后台正在更新，请重新打开 Cage。")
+	errJobsClosed = errors.New("后台正在更新，请重新打开 Orvo。")
 )
 
 // jobManager owns accepted work independently of HTTP requests. The operation
@@ -135,7 +135,7 @@ func (m *jobManager) submitWithInitiatorTarget(operation sync.Locker, kind, targ
 					}
 					execution.progressUpdated = now
 					m.state.SetupProgress = p
-					if strings.HasPrefix(line, "CAGE_") {
+					if strings.HasPrefix(line, "ORVO_") {
 						return true
 					}
 				}
@@ -265,9 +265,10 @@ func (m *jobManager) finishLocked(execution *jobExecution, err error) {
 
 func jobName(kind string) string {
 	names := map[string]string{
-		guestHostnameJob: "修改主机名",
-		"rebuild":        "重建本机虚拟机",
-		"start":          "启动环境", "stop": "停止环境", "setup": "准备环境", "settings": "应用设置", "project": "连接项目目录", "storage": "迁移环境目录", "restore": "恢复配置", "resources": "应用资源配置", "safety": "检查联网条件", "network-recovery": "恢复联网", "proxy": "应用代理节点", "proxy-network": "恢复代理连接", "environment-update": "更新环境组件", "environment-tools": "更新环境工具", "claude-desktop-install": "安装 Claude Desktop", "claude-desktop-update": "更新 Claude Desktop", "claude-desktop-start": "打开 Claude Desktop", "claude-desktop-stop": "关闭 Claude Desktop", "desktop-app-install": "安装应用", "desktop-app-update": "更新应用", "desktop-app-remove": "卸载应用", "desktop-app-start": "打开应用", "desktop-app-stop": "关闭应用", "device-reset": "重置环境与换机", "device-reset-restore": "恢复旧环境",
+		"agent-cli-install": "安装 CLI",
+		guestHostnameJob:    "修改主机名",
+		"rebuild":           "重建本机虚拟机",
+		"start":             "启动环境", "stop": "停止环境", "setup": "准备环境", "settings": "应用设置", "project": "连接项目目录", "storage": "迁移环境目录", "restore": "恢复配置", "resources": "应用资源配置", "safety": "检查联网条件", "network-recovery": "恢复联网", "proxy": "应用代理节点", "proxy-network": "恢复代理连接", "environment-update": "更新环境组件", "environment-tools": "更新环境工具", "claude-desktop-install": "安装 Claude Desktop", "claude-desktop-update": "更新 Claude Desktop", "claude-desktop-start": "打开 Claude Desktop", "claude-desktop-stop": "关闭 Claude Desktop", "desktop-app-install": "安装应用", "desktop-app-update": "更新应用", "desktop-app-remove": "卸载应用", "desktop-app-start": "打开应用", "desktop-app-stop": "关闭应用", "device-reset": "重置环境与换机", "device-reset-restore": "恢复旧环境",
 	}
 	if name := names[kind]; name != "" {
 		return name

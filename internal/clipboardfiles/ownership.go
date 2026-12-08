@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 )
 
 // CachedSelection records a directory created by a successful receive or copy.
@@ -104,7 +104,7 @@ func (store CacheStore) register(paths []string, pending bool) (CachedSelection,
 		return empty, err
 	}
 	selection := CachedSelection{ID: hex.EncodeToString(token[:]), Paths: append([]string(nil), paths...)}
-	marker, err := os.CreateTemp(directory, ".cage-clipboard-owner-")
+	marker, err := os.CreateTemp(directory, ".orvo-clipboard-owner-")
 	if err != nil {
 		return empty, err
 	}
@@ -307,5 +307,5 @@ func (store CacheStore) Release(id string) error {
 
 func UserCacheStore() (CacheStore, error) {
 	directory, err := os.UserCacheDir()
-	return CacheStore{Directory: filepath.Join(directory, "cage", "clipboard-ownership")}, err
+	return CacheStore{Directory: filepath.Join(directory, "orvo", "clipboard-ownership")}, err
 }

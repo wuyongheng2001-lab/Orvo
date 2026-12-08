@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func TestMaintenanceRequiresAuthenticationAndSoftwareSource(t *testing.T) {
@@ -93,7 +93,7 @@ func TestMaintenanceRequiresAuthenticationAndSoftwareSource(t *testing.T) {
 	if calls.Load() != 2 {
 		t.Fatal("rejected request reached origin")
 	}
-	if gate.Status().Mode != cage.GateClosed {
+	if gate.Status().Mode != orvo.GateClosed {
 		t.Fatal("maintenance changed business gate")
 	}
 }
@@ -152,10 +152,10 @@ func TestMaintenanceScriptUsesPrivateTemporaryConfiguration(t *testing.T) {
 		t.Skip("bash not available")
 	}
 	command := exec.Command(shell, "-se")
-	command.Stdin = strings.NewReader(maintenanceScript(`test -s "$CAGE_APT_CONFIG"
-test "$http_proxy" = "$CAGE_INSTALL_PROXY"
+	command.Stdin = strings.NewReader(maintenanceScript(`test -s "$ORVO_APT_CONFIG"
+test "$http_proxy" = "$ORVO_INSTALL_PROXY"
 test "$(umask)" = 0022
-printf '%s' "$CAGE_APT_CONFIG"
+printf '%s' "$ORVO_APT_CONFIG"
 	`, "fixture-token", false))
 	output, err := command.Output()
 	if err != nil {
@@ -178,7 +178,7 @@ func TestContainerMaintenanceKeepsAPTArchivesOutsideDefaultCleanup(t *testing.T)
 	command.Stdin = strings.NewReader(`sudo() {
   test "$*" = "install -d -m 0755 /var/cache/apt/install-archives"
 }
-` + maintenanceScript(`sed -n '/^Dir::Cache::archives /p' "$CAGE_APT_CONFIG"
+` + maintenanceScript(`sed -n '/^Dir::Cache::archives /p' "$ORVO_APT_CONFIG"
 `, "fixture-token", true))
 	output, err := command.CombinedOutput()
 	if err != nil {
@@ -224,15 +224,15 @@ func TestMaintenanceScriptScopesThirdPartyDesktopAppAPTSources(t *testing.T) {
 	}
 
 	// Non-Codex maintenance excludes Codex's and other desktop apps' APT sources,
-	// and cage_refresh_apt_sources picks up newly created Claude Desktop sources.
-	script := fmt.Sprintf(`cage_apt_sources_dir=%q
-cage_desktop_apps_dir=%q
-cage_refresh_apt_sources
-dir=$(sed -n 's/^Dir::Etc::sourceparts "\(.*\)";$/\1/p' "$CAGE_APT_CONFIG")
+	// and orvo_refresh_apt_sources picks up newly created Claude Desktop sources.
+	script := fmt.Sprintf(`orvo_apt_sources_dir=%q
+orvo_desktop_apps_dir=%q
+orvo_refresh_apt_sources
+dir=$(sed -n 's/^Dir::Etc::sourceparts "\(.*\)";$/\1/p' "$ORVO_APT_CONFIG")
 ls -1 "$dir" | sort | tr '\n' ','
 printf '\n'
-printf 'deb https://downloads.claude.ai/claude-desktop/apt/stable stable main\n' > "$cage_apt_sources_dir/claude-desktop.list"
-cage_refresh_apt_sources
+printf 'deb https://downloads.claude.ai/claude-desktop/apt/stable stable main\n' > "$orvo_apt_sources_dir/claude-desktop.list"
+orvo_refresh_apt_sources
 ls -1 "$dir" | sort | tr '\n' ','
 printf '\n'
 `, sourcesDir, appsDir)
@@ -249,10 +249,10 @@ printf '\n'
 
 	// Codex's own maintenance keeps Codex's list and vendor source while still
 	// excluding other desktop applications' sources.
-	codexScript := fmt.Sprintf(`cage_apt_sources_dir=%q
-cage_desktop_apps_dir=%q
-cage_refresh_apt_sources
-dir=$(sed -n 's/^Dir::Etc::sourceparts "\(.*\)";$/\1/p' "$CAGE_APT_CONFIG")
+	codexScript := fmt.Sprintf(`orvo_apt_sources_dir=%q
+orvo_desktop_apps_dir=%q
+orvo_refresh_apt_sources
+dir=$(sed -n 's/^Dir::Etc::sourceparts "\(.*\)";$/\1/p' "$ORVO_APT_CONFIG")
 ls -1 "$dir" | sort | tr '\n' ','
 `, sourcesDir, appsDir)
 	cmd = exec.Command(shell, "-se")
@@ -310,13 +310,13 @@ func TestMaintenanceInstallersInheritNoProductIdentity(t *testing.T) {
 	command.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + home, "TMPDIR=" + home}
 	// Only the variables the script itself adds; the machine running the
 	// test may have the product name in its own paths.
-	command.Stdin = strings.NewReader(maintenanceScript("CAGE_DISPLAY_SCALE=2\nGUEST_THEME=dark\nenv | grep -v '^PATH='\n", "fixture-token", false))
+	command.Stdin = strings.NewReader(maintenanceScript("ORVO_DISPLAY_SCALE=2\nGUEST_THEME=dark\nenv | grep -v '^PATH='\n", "fixture-token", false))
 	output, err := command.Output()
 	if err != nil {
 		t.Fatal(err)
 	}
 	inherited := strings.ReplaceAll(string(output), home, "")
-	if strings.Contains(strings.ToLower(inherited), "cage") {
+	if strings.Contains(strings.ToLower(inherited), "orvo") {
 		t.Fatalf("an installer would see the product name:\n%s", inherited)
 	}
 	if !strings.Contains(inherited, "\nhttp_proxy=http://install:fixture-token@127.0.0.1:") {

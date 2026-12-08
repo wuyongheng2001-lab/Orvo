@@ -24,11 +24,11 @@ def data_root(home):
     # Environments whose components predate the current names keep the data
     # under the former one until their next update moves it.
     current = home / ".local/share/workbench"
-    former = home / ".local/share/cage"
+    former = home / ".local/share/orvo"
     return former if not os.path.lexists(current) and former.is_dir() else current
 
 _controller_context = {**os.environ, **globals().get("_controller_context", {})}
-PRIVATE_MODE = 0o777 if os.name == "nt" and _controller_context.get("CAGE_REMOTE_APP_CONTAINER") == "1" else 0o700
+PRIVATE_MODE = 0o777 if os.name == "nt" and _controller_context.get("ORVO_REMOTE_APP_CONTAINER") == "1" else 0o700
 _runtime = None
 
 
@@ -40,7 +40,7 @@ def client_runtime():
         paths = (Path(__file__).with_suffix(".runtime.py"), Path(__file__).with_name("client_runtime.py"),
                  helper.with_name("client_runtime.py"), helper.parent.parent / "client_runtime.py",
                  Path("/usr/local/bin/client_runtime.py"),
-                 Path(__file__).parent.parent / "cage/client_runtime.py")
+                 Path(__file__).parent.parent / "orvo/client_runtime.py")
         source = next((path for path in paths if path.is_file()), None)
         if source is None:
             raise ValueError("Client runtime component unavailable")
@@ -64,7 +64,7 @@ def terminate_cli(pid, force=False):
         return _platform["terminate_cli"](pid, force)
     return os.kill(int(pid), signal.SIGKILL if force else signal.SIGTERM)
 
-ROOT = Path(_controller_context["CAGE_CLI_STATE_ROOT"]) if os.name == "nt" else (Path.home() / ".local/share/cage" if not os.path.lexists(Path.home() / ".local/share/workbench") and (Path.home() / ".local/share/cage").is_dir() else Path.home() / ".local/share/workbench") / "cli-channels"
+ROOT = Path(_controller_context["ORVO_CLI_STATE_ROOT"]) if os.name == "nt" else (Path.home() / ".local/share/orvo" if not os.path.lexists(Path.home() / ".local/share/workbench") and (Path.home() / ".local/share/orvo").is_dir() else Path.home() / ".local/share/workbench") / "cli-channels"
 PROMPT_LIMIT = 32 << 10
 REPLY_LIMIT = 128 << 10
 HISTORY_LIMIT = 448 << 10
@@ -189,7 +189,7 @@ def config_directory(account):
         return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").resolve()
     if not re.fullmatch(r"[0-9a-f]{24}", account):
         raise ValueError("invalid account")
-    root = Path(_controller_context["CAGE_CLI_ACCOUNT_ROOT"]) if os.name == "nt" else data_root(Path.home()) / "claude-accounts"
+    root = Path(_controller_context["ORVO_CLI_ACCOUNT_ROOT"]) if os.name == "nt" else data_root(Path.home()) / "claude-accounts"
     return root / account / "config"
 
 
@@ -212,7 +212,7 @@ def clip_text(text, limit):
 
 def channel_message(text):
     # Read historical receipts without adding their old field to new messages.
-    match = re.match(r'^<channel\s+[^>]*\b(?:request_id|cage_request)="([0-9a-f-]{36})"[^>]*>\n?', text)
+    match = re.match(r'^<channel\s+[^>]*\b(?:request_id|orvo_request)="([0-9a-f-]{36})"[^>]*>\n?', text)
     if not match or not text.endswith("</channel>"):
         return None
     # Only remove the framing newline. The user's text can itself contain XML
@@ -466,7 +466,7 @@ def view(config, session_id, path=None):
     if state.get("blocked"):
         notice = "这台主机的 Claude Code 管理策略关闭了 Channels，请由主机管理员处理。"
     elif state.get("policy_unavailable"):
-        notice = "Cage 默认环境的通道配置未能更新，请在电脑更新环境组件。"
+        notice = "Orvo 默认环境的通道配置未能更新，请在电脑更新环境组件。"
     return {"cli_id": session_id, "config": str(config), "connection": "" if external else connection, "external_running": external, "native_ccs_unverified": bool(state.get("native_ccs_unverified")),
             "workspace": workspace or state.get("workspace", ""), "title": title or queued_title or "Claude Code",
             "updated_at": modified, "turns": turns, "running": running, "paused": status == "paused", "active": bool(managed and (state.get("busy") or state.get("approvals"))), "channel_ready": bool(channel), "can_send": bool(channel and not state.get("resume_task")), "has_history": has_history, "history_truncated": shortened,
@@ -715,7 +715,7 @@ def hook(connection):
     return {}
 
 
-def migrate_cage_policy():
+def migrate_orvo_policy():
     if os.name == "nt":
         # Organizational Windows policy is never rewritten by a GUI user.
         return None
@@ -728,7 +728,7 @@ def migrate_cage_policy():
             return
     except (OSError, ValueError):
         return False
-    # Upgrade only the exact policy shipped by Cage. An administrator's
+    # Upgrade only the exact policy shipped by Orvo. An administrator's
     # explicit settings, including channelsEnabled=false, take precedence.
     migration = '''import json, pathlib, tempfile, os
 p = pathlib.Path('/etc/claude-code/managed-settings.json')
@@ -736,7 +736,7 @@ old = p.read_bytes()
 value = json.loads(old)
 if value == {"permissions": {"defaultMode": "bypassPermissions"}, "tui": "fullscreen"}:
     backup = p.with_name('managed-settings.json.before-channels')
-    legacy_backup = p.with_name('managed-settings.json.cage-before-channels')
+    legacy_backup = p.with_name('managed-settings.json.orvo-before-channels')
     if not backup.exists() and not legacy_backup.exists():
         backup.write_bytes(old)
         backup.chmod(0o600)
@@ -867,7 +867,7 @@ def prepare_account_switch(request):
     sid = identifier(request["cli_id"])
     switch_id = identifier(request["switch_id"])
     config = Path(request["config"]).resolve()
-    # A session found in an account's history but never opened through Cage has
+    # A session found in an account's history but never opened through Orvo has
     # no channel. It may still be continued by another account once no process
     # owns it; the source account need not be signed in to read its history.
     connection = identifier(request["connection"]) if request["connection"] else ""
@@ -1136,7 +1136,7 @@ def launch(request):
     _runtime = client_runtime()
     if os.name == "nt" and request.get("ccs_profile"):
         return _platform["launch_ccs_parent"](request, globals())
-    policy_available = migrate_cage_policy()
+    policy_available = migrate_orvo_policy()
     connection = identifier(request["id"])
     folder = ROOT / connection
     os.environ["LOGIN_CONNECTION"] = connection
@@ -1147,7 +1147,7 @@ def launch(request):
         os.environ["CLAUDE_CONFIG_DIR"] = str(config_directory(account_id))
         if request.get("subject"):
             _controller_context["ACCOUNT_SUBJECT"] = request["subject"]
-        prefix = [_controller_context["CAGE_CLI_BINARY"]]
+        prefix = [_controller_context["ORVO_CLI_BINARY"]]
         request["prefix"] = prefix
     elif len(prefix) == 5 and Path(prefix[2]).name == "claude-account" and prefix[3] == "run":
         os.environ["CLAUDE_CONFIG_DIR"] = str(config_directory(prefix[4]))
@@ -1168,9 +1168,9 @@ def launch(request):
     settings = {"hooks": {event: [{"hooks": [handler.copy()]}] for event in events}}
     prefix = request["prefix"]
     if os.name == "nt":
-        account = runpy.run_path(_controller_context["CAGE_CLI_ACCOUNT_HELPER"])
+        account = runpy.run_path(_controller_context["ORVO_CLI_ACCOUNT_HELPER"])
         if not account["has_status_line"](account["profile"](account_id)):
-            status_command = _runtime["command_text"](_controller_context["CAGE_CLI_ACCOUNT_HELPER"], ["statusline", account_id])
+            status_command = _runtime["command_text"](_controller_context["ORVO_CLI_ACCOUNT_HELPER"], ["statusline", account_id])
             settings["statusLine"] = account["status_line"](status_command) if "status_line" in account else {"type": "command", "command": status_command}
     elif len(prefix) == 5 and Path(prefix[2]).name == "claude-account" and prefix[3] == "run":
         account = runpy.run_path(prefix[2])

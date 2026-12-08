@@ -24,7 +24,7 @@ func TestNativeClaimSkipsDisconnectedWindow(t *testing.T) {
 	cancel()
 	for _, wait := range []string{"5", "0"} {
 		r := httptest.NewRequestWithContext(ctx, "GET", "/api/agent/native?consumer=window&connection=local&wait="+wait, nil)
-		r.Header.Set("X-Cage-Agent-Window", "proof")
+		r.Header.Set("X-Orvo-Agent-Window", "proof")
 		s.claimAgentNative(httptest.NewRecorder(), r)
 		if item.Status != "pending" || item.Request == nil {
 			t.Fatalf("wait=%s: disconnected window claimed the request: %+v", wait, item)
@@ -32,7 +32,7 @@ func TestNativeClaimSkipsDisconnectedWindow(t *testing.T) {
 	}
 	// A live window still receives it.
 	r := httptest.NewRequest("GET", "/api/agent/native?consumer=window&connection=local", nil)
-	r.Header.Set("X-Cage-Agent-Window", "proof")
+	r.Header.Set("X-Orvo-Agent-Window", "proof")
 	w := httptest.NewRecorder()
 	s.claimAgentNative(w, r)
 	var got agentNativeItem
@@ -52,7 +52,7 @@ func TestNativeRunningRequestExpires(t *testing.T) {
 	item.claimed = time.Now().Add(-agentNativeRunTimeout - time.Second)
 	s := nativeClaimServer(item)
 	r := httptest.NewRequest("GET", "/api/agent/native?consumer=window&connection=local", nil)
-	r.Header.Set("X-Cage-Agent-Window", "proof")
+	r.Header.Set("X-Orvo-Agent-Window", "proof")
 	w := httptest.NewRecorder()
 	s.claimAgentNative(w, r)
 	if w.Body.String() != "{}\n" && w.Body.String() != "{}" {

@@ -718,6 +718,7 @@ button.large {
   gap: 3px 6px;
 }
 .sidebar-footer-actions > .sidebar-link { flex: 1; min-width: 0; }
+.sidebar-footer-actions > .sidebar-status { flex: 1; min-width: 0; width: auto; }
 .app-update-button {
   position: relative; flex: 0 0 32px; width: 32px; height: 32px; min-height: 32px; padding: 0;
   display: grid; place-items: center; border: 0; border-radius: 50%;
@@ -2505,6 +2506,7 @@ svg {
 }
 .sidebar-status {
   display: flex;
+  align-items: center;
   width: 100%;
   background: transparent;
   border: 0;
@@ -2515,6 +2517,12 @@ svg {
   font-size: 0.8571rem;
   color: var(--muted);
   justify-content: flex-start;
+}
+.sidebar-status > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sidebar-status:hover:not(:disabled) {
   background: var(--hover);

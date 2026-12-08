@@ -240,11 +240,11 @@ func TestMatchDiscoveredAccountSupportsDefaultAndManaged(t *testing.T) {
 		{ID: defID, Label: "Default", Source: "default", Email: "def@example.test"},
 		{ID: managedID, Label: "Managed", Source: "managed", Email: "m@example.test"},
 	}}
-	sel, label := matchDiscoveredAccount(list, "/home/cage/.claude")
+	sel, label := matchDiscoveredAccount(list, "/home/orvo/.claude")
 	if sel.ID != defID || sel.GuestID != "default" || label != "Default" || sel.Subject != claudeIdentityHash("def@example.test", "") {
 		t.Fatalf("default account did not match: %+v %q", sel, label)
 	}
-	sel, label = matchDiscoveredAccount(list, "/home/cage/.local/share/cage/claude-accounts/"+managedID+"/config")
+	sel, label = matchDiscoveredAccount(list, "/home/orvo/.local/share/orvo/claude-accounts/"+managedID+"/config")
 	if sel.ID != managedID || sel.GuestID != managedID || label != "Managed" || sel.Subject != claudeIdentityHash("m@example.test", "") {
 		t.Fatalf("managed account did not match: %+v %q", sel, label)
 	}

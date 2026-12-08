@@ -20,7 +20,7 @@ func TestNewIndependentIdentities(t *testing.T) {
 		if err := identity.Validate(); err != nil {
 			t.Fatal(err)
 		}
-		for _, prefix := range []string{"cage-", "claude-", "lima-", "agent-vm-"} {
+		for _, prefix := range []string{"orvo-", "claude-", "lima-", "agent-vm-"} {
 			if strings.HasPrefix(strings.ToLower(identity.Hostname), prefix) {
 				t.Fatal("project prefix in guest hostname")
 			}

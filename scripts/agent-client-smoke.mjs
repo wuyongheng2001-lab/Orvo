@@ -6,15 +6,15 @@ import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 const binary = process.argv[2];
-assert.ok(binary && isAbsolute(binary), "Pass an absolute cage-client binary.");
-const root = await mkdtemp(join(tmpdir(), "cage-agent-client-"));
+assert.ok(binary && isAbsolute(binary), "Pass an absolute orvo-client binary.");
+const root = await mkdtemp(join(tmpdir(), "orvo-agent-client-"));
 const config = join(root, "config.json");
 let pid;
 const invoke = (args) => {
   const result = spawnSync(binary, args, {
     encoding: "utf8",
     timeout: 30000,
-    env: { ...process.env, CAGE_AGENTS_CONFIG: config },
+    env: { ...process.env, ORVO_CONFIG: config },
   });
   assert.ifError(result.error);
   assert.equal(

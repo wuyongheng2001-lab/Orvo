@@ -8,7 +8,7 @@ import { checkFiles, classify } from "./check-script-syntax.mjs";
 
 test("classifies scripts and skips vendored sources", () => {
   assert.equal(classify("scripts/a.mjs"), "node");
-  assert.equal(classify("internal/cage/a.py"), "python");
+  assert.equal(classify("internal/orvo/a.py"), "python");
   assert.equal(classify("tests/a.sh"), "shell");
   assert.equal(classify("ui/vendor/novnc/core/rfb.js"), null);
   assert.equal(classify("third_party/x/a.sh"), null);

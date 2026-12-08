@@ -2,11 +2,11 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Security.Cryptography;
 
-namespace Cage.Windows;
+namespace Orvo.Windows;
 
 internal static class UpdateRecovery
 {
-    public static string BackendPath(string backup) => Path.Combine(backup, "resources", "cage.exe");
+    public static string BackendPath(string backup) => Path.Combine(backup, "resources", "orvo.exe");
 
     // NSIS may reject an update or restore its original directory before it
     // exits. A started installer alone does not mean the App was replaced.
@@ -14,9 +14,9 @@ internal static class UpdateRecovery
     {
         try
         {
-            if (File.Exists(target + ".cage-installation.json") || !Directory.Exists(target) || !Directory.Exists(backup)) return false;
+            if (File.Exists(target + ".orvo-installation.json") || !Directory.Exists(target) || !Directory.Exists(backup)) return false;
             UpdatePolicy.PlainPath(target); UpdatePolicy.PlainPath(backup);
-            if (!File.Exists(Path.Combine(backup, "Cage.exe")) || !File.Exists(Path.Combine(backup, "Cage.install-id"))) return false;
+            if (!File.Exists(Path.Combine(backup, "Orvo.exe")) || !File.Exists(Path.Combine(backup, "Orvo.install-id"))) return false;
             foreach (var source in Directory.EnumerateFiles(backup, "*", SearchOption.AllDirectories))
             {
                 var installed = Path.Combine(target, Path.GetRelativePath(backup, source));
@@ -44,10 +44,10 @@ internal static class UpdateRecovery
     // the launched process need not be the one showing the candidate. An App
     // left running from the installation restarts the controller that rollback
     // stopped and holds program files open. Only its exact launcher path is
-    // matched; other Cage installations keep running.
+    // matched; other Orvo installations keep running.
     public static async Task<bool> StopInstalledApps(string target)
     {
-        var launcher = Path.Combine(target, "Cage.exe");
+        var launcher = Path.Combine(target, "Orvo.exe");
         var stopped = false;
         foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(launcher)))
             using (process)
@@ -73,7 +73,7 @@ internal static class UpdateRecovery
         while (RunningFrom(prefix) is { } running)
         {
             if (DateTime.UtcNow >= deadline)
-                throw new IOException("新版 Cage 的 " + running + " 仍在运行，安装目录尚未改动。请退出 Cage 后重试恢复");
+                throw new IOException("新版 Orvo 的 " + running + " 仍在运行，安装目录尚未改动。请退出 Orvo 后重试恢复");
             await Task.Delay(250);
         }
     }
@@ -97,7 +97,7 @@ internal static class UpdateRecovery
     // only reports exit code 2, which hides why the update cannot proceed.
     public static void EnsureNoPendingTransaction(string target)
     {
-        var receipt = target + ".cage-installation.json";
+        var receipt = target + ".orvo-installation.json";
         if (File.Exists(receipt))
             throw new IOException("上一次安装或更新尚未完成恢复，本次更新未开始，原应用未改动。请先处理 " + receipt + " 中记录的目录");
     }

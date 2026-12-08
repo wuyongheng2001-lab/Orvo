@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
 )
 
 // Directory browsing lists names without granting a share. The existing
@@ -34,7 +34,7 @@ func (s *Server) projectDirectories(w http.ResponseWriter, r *http.Request) {
 		home, err = os.UserHomeDir()
 		if err == nil {
 			var other []string
-			other, err = privateProjectDirectories(filepath.Join(home, ".cage-agents"))
+			other, err = privateProjectDirectories(filepath.Join(home, ".orvo"))
 			reserved = append(reserved, other...)
 		}
 	}
@@ -44,14 +44,14 @@ func (s *Server) projectDirectories(w http.ResponseWriter, r *http.Request) {
 	}
 	private := func(path string) bool {
 		for _, dir := range reserved {
-			if cage.StorageContains(dir, path) {
+			if orvo.StorageContains(dir, path) {
 				return true
 			}
 		}
 		return false
 	}
 	if private(real) {
-		http.Error(w, "Cage 配置目录不能作为项目浏览", 403)
+		http.Error(w, "Orvo 配置目录不能作为项目浏览", 403)
 		return
 	}
 	directory, err := os.Open(real)

@@ -1,4 +1,4 @@
-using Cage.Windows;
+using Orvo.Windows;
 
 if (args is ["smoke-wait", var smokeRelease])
 {
@@ -11,7 +11,7 @@ if (args is ["app-update", "check" or "download"])
 {
     if (AppUpdaterTests.BackendFixture(args[1])) return;
     File.AppendAllText(Path.Combine(Backend.Root, "retry-invocations"), "x");
-    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { phase = "failed", message = "limited", retryable = true, retryAt = Environment.GetEnvironmentVariable("CAGE_UPDATE_RETRY_AT") }));
+    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { phase = "failed", message = "limited", retryable = true, retryAt = Environment.GetEnvironmentVariable("ORVO_UPDATE_RETRY_AT") }));
     Environment.Exit(1);
 }
 
@@ -20,7 +20,7 @@ if (args is ["app-update", "check" or "download"])
 if (args is ["prepare-update", "--json", "--stop"])
 {
     File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "controller-invoked"), Environment.ProcessId.ToString());
-    File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "profile-invoked"), Environment.GetEnvironmentVariable("CAGE_AGENTS_CONFIG") ?? "missing");
+    File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "profile-invoked"), Environment.GetEnvironmentVariable("ORVO_CONFIG") ?? "missing");
     if (File.Exists(Path.Combine(AppContext.BaseDirectory, "broken-backend")))
     {
         Console.WriteLine("{\"status\":\"failed\"}"); Environment.Exit(7);
@@ -85,17 +85,17 @@ Console.WriteLine($"Windows window layout: {assertions} assertions passed.");
 assertions = 0;
 if (OperatingSystem.IsWindows())
 {
-    var updateTarget = Path.Combine(Path.GetTempPath(), "cage-update-guard-" + Guid.NewGuid());
+    var updateTarget = Path.Combine(Path.GetTempPath(), "orvo-update-guard-" + Guid.NewGuid());
     Check(!UpdateInstaller.InstallationInProgress(updateTarget, false), "idle installation reported as updating");
     var updateKey = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(updateTarget.ToUpperInvariant())));
-    using (new Mutex(false, @"Global\Cage.Update-" + updateKey))
+    using (new Mutex(false, @"Global\Orvo.Update-" + updateKey))
     {
         Check(UpdateInstaller.InstallationInProgress(updateTarget, false), "App could start while its update transaction was open");
         Check(!UpdateInstaller.InstallationInProgress(updateTarget, true), "updated App was blocked by its own update transaction");
         Check(!UpdateInstaller.InstallationInProgress(updateTarget + "-other", false), "another installation folder was blocked");
     }
     Check(!UpdateInstaller.InstallationInProgress(updateTarget, false), "closed update transaction still blocked startup");
-    using (new Mutex(false, @"Global\Cage.Installation"))
+    using (new Mutex(false, @"Global\Orvo.Installation"))
         Check(!UpdateInstaller.InstallationInProgress(updateTarget, false), "an installer for another folder or account blocked startup");
     using (new Mutex(false, UpdateInstaller.FolderInstallationMutex(updateTarget)))
     {
@@ -106,8 +106,8 @@ if (OperatingSystem.IsWindows())
     using (new Mutex(false, UpdateInstaller.FolderInstallationMutex(Path.Combine(updateTarget, "resources", ".."))))
         Check(UpdateInstaller.InstallationInProgress(updateTarget, false), "a lock named through '..' did not block its folder");
     // NSIS is x86 and runs the helper with SysWOW64 Windows PowerShell 5.1.
-    var lockScript = Path.Combine(Path.GetTempPath(), "cage-lock-key-" + Guid.NewGuid().ToString("N") + ".ps1");
-    using (var resource = typeof(UpdateInstaller).Assembly.GetManifestResourceStream("Cage.InstallationFiles.ps1")!)
+    var lockScript = Path.Combine(Path.GetTempPath(), "orvo-lock-key-" + Guid.NewGuid().ToString("N") + ".ps1");
+    using (var resource = typeof(UpdateInstaller).Assembly.GetManifestResourceStream("Orvo.InstallationFiles.ps1")!)
     using (var output = File.Create(lockScript)) resource.CopyTo(output);
     try
     {
@@ -120,9 +120,9 @@ if (OperatingSystem.IsWindows())
             using var helper = System.Diagnostics.Process.Start(start)!;
             var folderKey = helper.StandardOutput.ReadToEnd();
             helper.WaitForExit();
-            return helper.ExitCode == 0 ? @"Global\Cage.Installation-" + folderKey : "helper exit " + helper.ExitCode;
+            return helper.ExitCode == 0 ? @"Global\Orvo.Installation-" + folderKey : "helper exit " + helper.ExitCode;
         };
-        var nsisTarget = Path.Combine(Path.GetTempPath(), "Cage 安装 " + Guid.NewGuid().ToString("N"));
+        var nsisTarget = Path.Combine(Path.GetTempPath(), "Orvo 安装 " + Guid.NewGuid().ToString("N"));
         var lockName = UpdateInstaller.FolderInstallationMutex(nsisTarget);
         var dotted = Path.Combine(nsisTarget, "resources", "..");
         var trailing = nsisTarget + Path.DirectorySeparatorChar;
@@ -161,20 +161,20 @@ Check(Organization("C=CN, O=Example Publisher") != Organization("C=US, O=Example
 Check(Organization("C=CN, O=Example Publisher") != Organization("C=CN, O=Example Publisher Ltd"), "different organization accepted");
 foreach (var subject in new[] { "CN=Example Publisher", "C=CN, CN=Example Publisher", "O=Example Publisher", "C=CN, O=First, O=Second" })
     Check(Organization(subject).Length == 0, "incomplete or ambiguous publisher accepted: " + subject);
-var root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "cage-update-policy-tests"));
-var good = Path.Combine(root, "download-abc", "Cage-setup.exe");
+var root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "orvo-update-policy-tests"));
+var good = Path.Combine(root, "download-abc", "Orvo-setup.exe");
 Check(UpdatePolicy.DownloadPath(good, root) == good, "private download rejected");
-foreach (var path in new[] { Path.Combine(root + "-other", "download-abc", "Cage-setup.exe"), Path.Combine(root, "verified-abc", "Cage-setup.exe"), Path.Combine(root, "download-abc", "nested", "Cage-setup.exe"), Path.Combine(root, "download-abc", "Cage.exe") })
+foreach (var path in new[] { Path.Combine(root + "-other", "download-abc", "Orvo-setup.exe"), Path.Combine(root, "verified-abc", "Orvo-setup.exe"), Path.Combine(root, "download-abc", "nested", "Orvo-setup.exe"), Path.Combine(root, "download-abc", "Orvo.exe") })
     Reject(() => UpdatePolicy.DownloadPath(path, root), "untrusted download path accepted: " + path);
 Console.WriteLine($"Windows update/bridge policy: {assertions} assertions passed.");
 
-var integration = Path.Combine(OperatingSystem.IsMacOS() ? "/private/tmp" : Path.GetTempPath(), "cage-recovery-" + Guid.NewGuid());
+var integration = Path.Combine(OperatingSystem.IsMacOS() ? "/private/tmp" : Path.GetTempPath(), "orvo-recovery-" + Guid.NewGuid());
 Directory.CreateDirectory(integration);
-var savedProfile = Environment.GetEnvironmentVariable("CAGE_AGENTS_CONFIG");
+var savedProfile = Environment.GetEnvironmentVariable("ORVO_CONFIG");
 try
 {
     var selectedProfile = Path.Combine(integration, "selected profile", "config.json");
-    Environment.SetEnvironmentVariable("CAGE_AGENTS_CONFIG", Path.GetRelativePath(Environment.CurrentDirectory, selectedProfile));
+    Environment.SetEnvironmentVariable("ORVO_CONFIG", Path.GetRelativePath(Environment.CurrentDirectory, selectedProfile));
     var backup = Path.Combine(integration, "old application");
     var candidate = Path.Combine(integration, "new application");
     void InstallFixture(string app, bool broken)
@@ -182,7 +182,7 @@ try
         var resources = Path.Combine(app, "resources"); Directory.CreateDirectory(resources);
         foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory))
             File.Copy(file, Path.Combine(resources, Path.GetFileName(file)));
-        var controller = Path.Combine(resources, "cage.exe");
+        var controller = Path.Combine(resources, "orvo.exe");
         File.Copy(Environment.ProcessPath!, controller, true);
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(controller, File.GetUnixFileMode(Environment.ProcessPath!));
         if (broken) File.WriteAllText(Path.Combine(resources, "broken-backend"), "cannot start");
@@ -193,7 +193,7 @@ try
     Directory.CreateDirectory(Path.Combine(snapshotSource, "my-project"));
     File.WriteAllText(Path.Combine(snapshotSource, "program.txt"), "program");
     File.WriteAllText(Path.Combine(snapshotSource, "my-project", "work.txt"), "personal data");
-    File.WriteAllText(Path.Combine(snapshotSource, "Cage.install-files.json"), System.Text.Json.JsonSerializer.Serialize(new {
+    File.WriteAllText(Path.Combine(snapshotSource, "Orvo.install-files.json"), System.Text.Json.JsonSerializer.Serialize(new {
         version = 1, files = new[] { new { path = "program.txt", sha256 = new string('a', 64) } },
     }));
     var copyTree = typeof(UpdateInstaller).GetMethod("CopyTree", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
@@ -212,25 +212,25 @@ try
     foreach (var directory in new[] { intactApp, intactBackup })
     {
         Directory.CreateDirectory(Path.Combine(directory, "resources"));
-        File.WriteAllText(Path.Combine(directory, "Cage.exe"), "original launcher");
-        File.WriteAllText(Path.Combine(directory, "Cage.install-id"), "io.github.lee-xeo.cage-agents");
-        File.WriteAllText(Path.Combine(directory, "resources", "cage.exe"), "original backend");
+        File.WriteAllText(Path.Combine(directory, "Orvo.exe"), "original launcher");
+        File.WriteAllText(Path.Combine(directory, "Orvo.install-id"), "io.github.wuyongheng2001-lab.orvo");
+        File.WriteAllText(Path.Combine(directory, "resources", "orvo.exe"), "original backend");
     }
     Directory.CreateDirectory(Path.Combine(intactApp, "my-project"));
     File.WriteAllText(Path.Combine(intactApp, "my-project", "work.txt"), "latest personal data");
     Check(UpdateRecovery.OriginalIntact(intactApp, intactBackup), "unchanged original was sent through replacement rollback");
-    File.WriteAllText(Path.Combine(intactApp, "resources", "cage.exe"), "modified backend");
+    File.WriteAllText(Path.Combine(intactApp, "resources", "orvo.exe"), "modified backend");
     Check(!UpdateRecovery.OriginalIntact(intactApp, intactBackup), "same launcher hid a changed backend");
-    File.Copy(Path.Combine(intactBackup, "resources", "cage.exe"), Path.Combine(intactApp, "resources", "cage.exe"), true);
-    File.WriteAllText(intactApp + ".cage-installation.json", "unresolved transaction");
+    File.Copy(Path.Combine(intactBackup, "resources", "orvo.exe"), Path.Combine(intactApp, "resources", "orvo.exe"), true);
+    File.WriteAllText(intactApp + ".orvo-installation.json", "unresolved transaction");
     Check(!UpdateRecovery.OriginalIntact(intactApp, intactBackup), "unfinished personal-file transfer was treated as intact");
-    File.Delete(intactApp + ".cage-installation.json");
-    File.Delete(Path.Combine(intactApp, "Cage.exe"));
+    File.Delete(intactApp + ".orvo-installation.json");
+    File.Delete(Path.Combine(intactApp, "Orvo.exe"));
     Check(!UpdateRecovery.OriginalIntact(intactApp, intactBackup), "missing launcher was treated as intact");
     Check(File.ReadAllText(Path.Combine(intactApp, "my-project", "work.txt")) == "latest personal data", "recovery classification changed personal data");
     var ensureComplete = typeof(UpdateInstaller).GetMethod("EnsureInstallationComplete", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
     ensureComplete.Invoke(null, [snapshotSource]);
-    var recoveryReceipt = snapshotSource + ".cage-installation.json";
+    var recoveryReceipt = snapshotSource + ".orvo-installation.json";
     File.WriteAllText(recoveryReceipt, System.Text.Json.JsonSerializer.Serialize(new { stagePath = candidate, backupPath = backup }));
     string? pendingRecovery = null;
     try { ensureComplete.Invoke(null, [snapshotSource]); }
@@ -251,7 +251,7 @@ try
     Check(rejectedMissingInstallation, "updater accepted a missing installation and could restore a program-only snapshot");
     if (!OperatingSystem.IsWindows())
     {
-        File.Delete(Path.Combine(snapshotSource, "Cage.install-files.json"));
+        File.Delete(Path.Combine(snapshotSource, "Orvo.install-files.json"));
         Directory.CreateSymbolicLink(Path.Combine(snapshotSource, "external-link"), Path.Combine(snapshotSource, "my-project"));
         var legacySnapshot = Path.Combine(integration, "legacy snapshot");
         copyTree.Invoke(null, [snapshotSource, legacySnapshot]);
@@ -274,10 +274,10 @@ try
         InstallFixture(running, false);
         foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory))
             File.Copy(file, Path.Combine(running, Path.GetFileName(file)));
-        File.Copy(Environment.ProcessPath!, Path.Combine(running, "Cage.exe"), true);
+        File.Copy(Environment.ProcessPath!, Path.Combine(running, "Orvo.exe"), true);
         var runningRelease = Path.Combine(integration, "running release");
-        using var runningApp = System.Diagnostics.Process.Start(Backend.StartInfo(Path.Combine(running, "Cage.exe"), "smoke-wait", runningRelease))!;
-        using var runningChild = System.Diagnostics.Process.Start(Backend.StartInfo(Path.Combine(running, "resources", "cage.exe"), "smoke-wait", runningRelease))!;
+        using var runningApp = System.Diagnostics.Process.Start(Backend.StartInfo(Path.Combine(running, "Orvo.exe"), "smoke-wait", runningRelease))!;
+        using var runningChild = System.Diagnostics.Process.Start(Backend.StartInfo(Path.Combine(running, "resources", "orvo.exe"), "smoke-wait", runningRelease))!;
         try
         {
             Check(!await UpdateRecovery.StopInstalledApps(backup), "rollback stopped an App of another installation");
@@ -286,7 +286,7 @@ try
             Check(runningApp.HasExited && !runningChild.HasExited, "rollback stopped more than the exact candidate launcher");
             var blocked = false;
             try { await UpdateRecovery.WaitForInstalledProcesses(running, TimeSpan.FromMilliseconds(500)); }
-            catch (IOException error) when (error.Message.Contains("cage.exe")) { blocked = true; }
+            catch (IOException error) when (error.Message.Contains("orvo.exe")) { blocked = true; }
             Check(blocked, "rollback continued while a candidate process still ran from the installation");
             File.WriteAllText(runningRelease, "release");
             await UpdateRecovery.WaitForInstalledProcesses(running, TimeSpan.FromSeconds(10));
@@ -305,8 +305,8 @@ try
         Directory.Move(running, detached);
         var detachedRelease = Path.Combine(integration, "detached release");
         var controllerInvoked = Path.Combine(backup, "resources", "controller-invoked");
-        using var detachedApp = System.Diagnostics.Process.Start(Backend.StartInfo(Path.Combine(detached, "Cage.exe"), "smoke-wait", detachedRelease))!;
-        using var detachedChild = System.Diagnostics.Process.Start(Backend.StartInfo(Path.Combine(detached, "resources", "cage.exe"), "smoke-wait", detachedRelease))!;
+        using var detachedApp = System.Diagnostics.Process.Start(Backend.StartInfo(Path.Combine(detached, "Orvo.exe"), "smoke-wait", detachedRelease))!;
+        using var detachedChild = System.Diagnostics.Process.Start(Backend.StartInfo(Path.Combine(detached, "resources", "orvo.exe"), "smoke-wait", detachedRelease))!;
         try
         {
             File.Delete(controllerInvoked);
@@ -333,7 +333,7 @@ try
     var lockedFile = Path.Combine(garbage, "old.dll"); File.WriteAllText(lockedFile, "old version");
     var download = Path.Combine(integration, "download"); Directory.CreateDirectory(download);
     var marker = Path.Combine(integration, "ack.json"); File.WriteAllText(marker, "confirmed");
-    var liveApp = Path.Combine(candidate, "Cage.exe"); File.WriteAllText(liveApp, "healthy new application");
+    var liveApp = Path.Combine(candidate, "Orvo.exe"); File.WriteAllText(liveApp, "healthy new application");
     FileStream? locked = null;
     if (OperatingSystem.IsWindows()) locked = new FileStream(lockedFile, FileMode.Open, FileAccess.Read, FileShare.Read);
     else File.SetUnixFileMode(garbage, UnixFileMode.UserRead | UnixFileMode.UserExecute);
@@ -355,11 +355,11 @@ try
     var nativeResources = Path.Combine(AppContext.BaseDirectory, "resources");
     if (Directory.Exists(nativeResources)) throw new IOException("retry fixture requires an unused test resources directory");
     Directory.CreateDirectory(nativeResources);
-    var savedRetry = Environment.GetEnvironmentVariable("CAGE_UPDATE_RETRY_AT");
+    var savedRetry = Environment.GetEnvironmentVariable("ORVO_UPDATE_RETRY_AT");
     try
     {
         foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory)) File.Copy(file, Path.Combine(nativeResources, Path.GetFileName(file)));
-        var executable = Path.Combine(nativeResources, "cage.exe");
+        var executable = Path.Combine(nativeResources, "orvo.exe");
         File.Copy(Environment.ProcessPath!, executable, true);
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(executable, File.GetUnixFileMode(Environment.ProcessPath!));
         async Task CheckSmokeShutdown(string release, bool throughJunction)
@@ -405,9 +405,9 @@ try
             Directory.Move(nativeResources, junctionTarget);
             try
             {
-                var other = Path.Combine(integration, "other-backend", "cage.exe");
+                var other = Path.Combine(integration, "other-backend", "orvo.exe");
                 Directory.CreateDirectory(Path.GetDirectoryName(other)!);
-                File.Copy(Path.Combine(junctionTarget, "cage.exe"), other);
+                File.Copy(Path.Combine(junctionTarget, "orvo.exe"), other);
                 var mklink = new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe")) {
                     UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
                     WorkingDirectory = AppContext.BaseDirectory,
@@ -434,9 +434,9 @@ try
         }
         var retryAt = DateTimeOffset.UtcNow.AddHours(1).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");
         Directory.CreateDirectory(Backend.Root);
-        Environment.SetEnvironmentVariable("CAGE_UPDATE_RETRY_AT", retryAt);
+        Environment.SetEnvironmentVariable("ORVO_UPDATE_RETRY_AT", retryAt);
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var updater = new AppUpdater(state => { if (state.GetValueOrDefault("phase") as string == "failed") completion.TrySetResult(); }, () => throw new Exception("unexpected installation"), () => {}, () => "fixture-publisher");
+        using var updater = new AppUpdater(state => { if (state.GetValueOrDefault("phase") as string == "failed") completion.TrySetResult(); }, () => throw new Exception("unexpected installation"), () => {}, () => "fixture-publisher", manualUpdatesOnly: false);
         updater.Handle("check");
         await completion.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Check(updater.Handle("status").GetValueOrDefault("retryAt") as string == retryAt, "process-exit path lost retry deadline");
@@ -447,11 +447,11 @@ try
     }
     finally
     {
-        Environment.SetEnvironmentVariable("CAGE_UPDATE_RETRY_AT", savedRetry);
+        Environment.SetEnvironmentVariable("ORVO_UPDATE_RETRY_AT", savedRetry);
         Directory.Delete(nativeResources, true);
     }
 }
 finally {
-    Environment.SetEnvironmentVariable("CAGE_AGENTS_CONFIG", savedProfile);
+    Environment.SetEnvironmentVariable("ORVO_CONFIG", savedProfile);
     Directory.Delete(integration, true);
 }

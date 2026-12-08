@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { createWorkbench } from "./workbench-fixture.mjs";
 
 // F2 on a focused sidebar terminal row opens the existing rename dialog.
-const engine = process.env.CAGE_TEST_BROWSER || "chromium";
+const engine = process.env.ORVO_TEST_BROWSER || "chromium";
 const { page, state, browser, errors } = await createWorkbench({
-  url: process.env.CAGE_UI_URL || "http://127.0.0.1:5217",
+  url: process.env.ORVO_UI_URL || "http://127.0.0.1:5217",
 });
 const workspace = state.settings.workspace;
 const dialog = page.getByRole("dialog", { name: "重命名标签", exact: true });

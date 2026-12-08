@@ -12,10 +12,10 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/env"
-	"github.com/Lee-xeo/Claude-Cage/internal/gitx"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/env"
+	"github.com/wuyongheng2001-lab/Orvo/internal/gitx"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 )
 
 var keyRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)

@@ -16,8 +16,8 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 	"github.com/google/uuid"
 )
 
@@ -44,7 +44,7 @@ func resumeChannelRequest(record *mobileRecord) map[string]any {
 // guest by digest. Command lines then stay small on every host: Windows limits
 // CreateProcessW to 32767 UTF-16 units, including the ssh.exe arguments.
 var cliChannelBundle = sync.OnceValue(func() []byte {
-	helper, _ := json.Marshal([]string{cliChannelHelper, terminalJobHelper, cage.ClientRuntimeHelper})
+	helper, _ := json.Marshal([]string{cliChannelHelper, terminalJobHelper, orvo.ClientRuntimeHelper})
 	var compressed bytes.Buffer
 	writer, _ := gzip.NewWriterLevel(&compressed, gzip.BestCompression)
 	_, _ = writer.Write(helper)
@@ -61,7 +61,7 @@ const cliChannelMissing = 75
 var cliChannelTimeout = 15 * time.Second
 
 func cliChannelDigest() string {
-	return fmt.Sprintf("%x", sha256.Sum256([]byte(cliChannelHelper+terminalJobHelper+cage.ClientRuntimeHelper+cliResumePrompt+claudeAccountResumePrompt)))
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(cliChannelHelper+terminalJobHelper+orvo.ClientRuntimeHelper+cliResumePrompt+claudeAccountResumePrompt)))
 }
 
 // Installs the compressed helper read from standard input. The file name is
@@ -71,7 +71,7 @@ func cliChannelInstallCommand() string {
 	script := fmt.Sprintf(`import gzip,hashlib,json,os,pathlib,sys,tempfile
 h=pathlib.Path.home()/".local/share"
 d=h/"workbench"
-if not os.path.lexists(d) and (h/"cage").is_dir():d=h/"cage"
+if not os.path.lexists(d) and (h/"orvo").is_dir():d=h/"orvo"
 d=d/"cli-channel-code"
 d.mkdir(parents=True,exist_ok=True,mode=0o700)
 p=d/"%s.py"
@@ -183,7 +183,7 @@ func cliChannelCommand(mode, argument string) string {
 	bootstrap := fmt.Sprintf(`import os,pathlib,sys
 h=pathlib.Path.home()/".local/share"
 d=h/"workbench"
-if not os.path.lexists(d) and (h/"cage").is_dir():d=h/"cage"
+if not os.path.lexists(d) and (h/"orvo").is_dir():d=h/"orvo"
 p=d/"cli-channel-code"/"%s.py"
 if not p.is_file():sys.exit(%d)
 os.execv(sys.executable,[sys.executable,"-I",str(p),*sys.argv[1:]])

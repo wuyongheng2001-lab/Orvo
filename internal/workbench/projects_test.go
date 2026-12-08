@@ -2,7 +2,7 @@ package workbench
 
 import (
 	"encoding/json"
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 	"io"
 	"net"
 	"net/http"
@@ -25,11 +25,11 @@ func TestProjectSelectionKeepsOneVMAndExistingSessionsOffline(t *testing.T) {
 	cfg, _ := loadConfig(s.configPath)
 	s.preferences.Workspace = s.environmentDir()
 	s.ready, s.networkPaused = true, true
-	marker := filepath.Join(s.profile, "state", "lima", cage.InstanceName(s.profile, s.environmentDir()), "cage-running.json")
+	marker := filepath.Join(s.profile, "state", "lima", orvo.InstanceName(s.profile, s.environmentDir()), "orvo-running.json")
 	if err := writePrivate(marker, map[string]int{"pid": os.Getpid()}); err != nil {
 		t.Fatal(err)
 	}
-	originalVM := cage.InstanceName(s.profile, s.environmentDir())
+	originalVM := orvo.InstanceName(s.profile, s.environmentDir())
 	terminal := &terminalSession{id: "keep", title: "existing terminal"}
 	s.terminals.sessions = map[string]*terminalSession{terminal.id: terminal}
 	a, _ := filepath.EvalSymlinks(t.TempDir())
@@ -42,7 +42,7 @@ func TestProjectSelectionKeepsOneVMAndExistingSessionsOffline(t *testing.T) {
 		if err := s.apply(savedProfile{cfg, next}, true); err != nil {
 			t.Fatal(err)
 		}
-		if !s.ready || !s.vmRunning() || !s.networkPaused || cage.InstanceName(s.profile, s.environmentDir()) != originalVM {
+		if !s.ready || !s.vmRunning() || !s.networkPaused || orvo.InstanceName(s.profile, s.environmentDir()) != originalVM {
 			t.Fatal("project selection changed environment lifecycle or networking")
 		}
 		if s.terminals.get(terminal.id) != terminal || terminal.closed {
@@ -255,7 +255,7 @@ func TestProjectActionsUseExplicitDirectoryWithoutSwitchingProject(t *testing.T)
 		t.Fatal(err)
 	}
 	s.projectShares = map[string]*projectShare{a: {done: make(chan struct{})}}
-	marker := filepath.Join(s.profile, "state", "lima", cage.InstanceName(s.profile, s.environmentDir()), "cage-running.json")
+	marker := filepath.Join(s.profile, "state", "lima", orvo.InstanceName(s.profile, s.environmentDir()), "orvo-running.json")
 	if err := writePrivate(marker, map[string]int{"pid": os.Getpid()}); err != nil {
 		t.Fatal(err)
 	}
@@ -304,7 +304,7 @@ func TestProjectActionsUseExplicitDirectoryWithoutSwitchingProject(t *testing.T)
 
 func TestPrepareEnvironmentRestoresCurrentProjectFromSavedProjects(t *testing.T) {
 	s := testServer(t)
-	t.Cleanup(func() { _ = os.RemoveAll(cage.DefaultEnvironmentDir(s.profile)) })
+	t.Cleanup(func() { _ = os.RemoveAll(orvo.DefaultEnvironmentDir(s.profile)) })
 	project, _ := filepath.EvalSymlinks(t.TempDir())
 	if err := writePrivate(filepath.Join(s.profile, "projects.json"), sharedProjects{Paths: []string{project}}); err != nil {
 		t.Fatal(err)

@@ -26,7 +26,7 @@ test('read-only credential diagnosis emits only fixed stage, exit and error clas
 });
 
 test('signing retries only declared server errors without output and remains bounded', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'cage-sign-retry-'));
+  const root = await mkdtemp(join(tmpdir(), 'orvo-sign-retry-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const outputPath = join(root, 'signed.exe'), delays = [];
   const failure = () => new Error('CodeSignTool failed (exit 11). Error: {"error":"server_error"}');
@@ -55,7 +55,7 @@ const javac = spawnSync('javac', ['-version'], { stdio: 'ignore' }).status === 0
 const needsJDK = !javac && !process.env.CI && 'javac is not installed (CI always runs this test)';
 
 test('a real JVM receives quoted Unicode arguments, no secrets in process arguments, and OTP through stdin', { skip: needsJDK }, async t => {
-  const temp = await mkdtemp(join(tmpdir(), 'cage-esigner-test-'));
+  const temp = await mkdtemp(join(tmpdir(), 'orvo-esigner-test-'));
   t.after(() => rm(temp, { recursive: true, force: true }));
   const source = join(temp, 'Signer.java');
   const config = join(temp, 'config.properties');
@@ -69,7 +69,7 @@ public class Signer {
     Files.writeString(Path.of(args[0]), temp);
     String command = ProcessHandle.current().info().commandLine().orElse("");
     if (!command.contains("@") || command.contains("password=") || command.contains("totp_secret=")) System.exit(13);
-    if (System.getenv("CAGE_ESIGNER_PASSWORD") != null || System.getenv("CAGE_ESIGNER_TOTP_SECRET") != null) System.exit(14);
+    if (System.getenv("ORVO_ESIGNER_PASSWORD") != null || System.getenv("ORVO_ESIGNER_TOTP_SECRET") != null) System.exit(14);
     if (!Files.readString(Path.of("conf", "code_sign_tool.properties")).contains("TEST=true")) System.exit(15);
     for (int i = 1; i < args.length; i++) System.out.println("ARG[" + i + "]=" + args[i]);
     Files.createDirectories(Path.of("logs"));
@@ -95,8 +95,8 @@ public class Signer {
   for (const fail of [false, true]) {
     const marker = join(temp, fail ? 'failure-marker' : 'success-marker');
     let calls = 0;
-    const previous = process.env.CAGE_ESIGNER_PASSWORD;
-    process.env.CAGE_ESIGNER_PASSWORD = 'dummy-password';
+    const previous = process.env.ORVO_ESIGNER_PASSWORD;
+    process.env.ORVO_ESIGNER_PASSWORD = 'dummy-password';
     try {
       const operation = invokeJava({ jar, config, arguments: [marker, ...values, ...(fail ? ['fail'] : [])],
         otp: async () => { calls++; return '123456'; }, secrets: ['dummy-password'] });
@@ -112,8 +112,8 @@ public class Signer {
       await assert.rejects(readFile(join(working, 'java.args')), { code: 'ENOENT' });
       await assert.rejects(readFile(join(working, 'logs/sensitive.log')), { code: 'ENOENT' });
     } finally {
-      if (previous === undefined) delete process.env.CAGE_ESIGNER_PASSWORD;
-      else process.env.CAGE_ESIGNER_PASSWORD = previous;
+      if (previous === undefined) delete process.env.ORVO_ESIGNER_PASSWORD;
+      else process.env.ORVO_ESIGNER_PASSWORD = previous;
     }
   }
   const quotaMarker = join(temp, 'quota-marker');
@@ -134,7 +134,7 @@ public class Signer {
 });
 
 test('modified vendor binaries are refused before executing Java', async t => {
-  const temp = await mkdtemp(join(tmpdir(), 'cage-esigner-tampered-'));
+  const temp = await mkdtemp(join(tmpdir(), 'orvo-esigner-tampered-'));
   t.after(() => rm(temp, { recursive: true, force: true }));
   const { mkdir } = await import('node:fs/promises');
   await mkdir(join(temp, 'jar'));
@@ -143,7 +143,7 @@ test('modified vendor binaries are refused before executing Java', async t => {
 });
 
 test('NSIS temporary executables without an extension are accepted, unrelated files are refused', async t => {
-  const temp = await mkdtemp(join(tmpdir(), 'cage-esigner-pe-'));
+  const temp = await mkdtemp(join(tmpdir(), 'orvo-esigner-pe-'));
   t.after(() => rm(temp, { recursive: true, force: true }));
   const path = join(temp, 'makensis123');
   const bytes = Buffer.alloc(132);
@@ -167,23 +167,23 @@ test('release readiness accepts eSigner without a PFX, requires all secrets and 
   const script = fileURLToPath(new URL('./check-release-readiness.mjs', import.meta.url));
   const env = {
     ...process.env,
-    CAGE_MACOS_P12_BASE64: 'fixture', CAGE_MACOS_P12_PASSWORD: 'fixture', CAGE_MACOS_SIGNING_IDENTITY: 'Developer ID Application: Fixture',
-    CAGE_MACOS_NOTARY_KEY_BASE64: 'fixture', CAGE_MACOS_NOTARY_KEY_ID: 'fixture', CAGE_MACOS_NOTARY_ISSUER_ID: 'fixture',
-    CAGE_WINDOWS_QEMU_SOURCE_URL: 'https://example.invalid/source.zip', CAGE_WINDOWS_QEMU_SOURCE_SHA256: 'a'.repeat(64),
-    CAGE_WINDOWS_SIGNING_PROVIDER: 'esigner', CAGE_ESIGNER_USERNAME: 'fixture', CAGE_ESIGNER_PASSWORD: 'private-fixture-password',
-    CAGE_ESIGNER_CREDENTIAL_ID: '11111111-2222-3333-4444-555555555555', CAGE_ESIGNER_TOTP_SECRET: 'private-fixture-seed',
-    CAGE_ESIGNER_CERTIFICATE_SERIAL: '7'.repeat(32), CAGE_WINDOWS_PFX_BASE64: '', CAGE_WINDOWS_PFX_PASSWORD: '',
+    ORVO_MACOS_P12_BASE64: 'fixture', ORVO_MACOS_P12_PASSWORD: 'fixture', ORVO_MACOS_SIGNING_IDENTITY: 'Developer ID Application: Fixture',
+    ORVO_MACOS_NOTARY_KEY_BASE64: 'fixture', ORVO_MACOS_NOTARY_KEY_ID: 'fixture', ORVO_MACOS_NOTARY_ISSUER_ID: 'fixture',
+    ORVO_WINDOWS_QEMU_SOURCE_URL: 'https://example.invalid/source.zip', ORVO_WINDOWS_QEMU_SOURCE_SHA256: 'a'.repeat(64),
+    ORVO_WINDOWS_SIGNING_PROVIDER: 'esigner', ORVO_ESIGNER_USERNAME: 'fixture', ORVO_ESIGNER_PASSWORD: 'private-fixture-password',
+    ORVO_ESIGNER_CREDENTIAL_ID: '11111111-2222-3333-4444-555555555555', ORVO_ESIGNER_TOTP_SECRET: 'private-fixture-seed',
+    ORVO_ESIGNER_CERTIFICATE_SERIAL: '7'.repeat(32), ORVO_WINDOWS_PFX_BASE64: '', ORVO_WINDOWS_PFX_PASSWORD: '',
   };
   const run = change => spawnSync(process.execPath, [script], { env: { ...env, ...change }, encoding: 'utf8' });
   assert.equal(run({}).status, 0);
-  for (const name of ['CAGE_ESIGNER_USERNAME', 'CAGE_ESIGNER_PASSWORD', 'CAGE_ESIGNER_CREDENTIAL_ID', 'CAGE_ESIGNER_TOTP_SECRET', 'CAGE_ESIGNER_CERTIFICATE_SERIAL']) {
+  for (const name of ['ORVO_ESIGNER_USERNAME', 'ORVO_ESIGNER_PASSWORD', 'ORVO_ESIGNER_CREDENTIAL_ID', 'ORVO_ESIGNER_TOTP_SECRET', 'ORVO_ESIGNER_CERTIFICATE_SERIAL']) {
     const result = run({ [name]: '' });
     assert.equal(result.status, 1);
     assert.ok(result.stderr.includes(name));
     assert.ok(!result.stderr.includes('private-fixture-password') && !result.stderr.includes('private-fixture-seed'));
   }
-  assert.equal(run({ CAGE_WINDOWS_SIGNING_PROVIDER: 'typo' }).status, 1);
-  assert.equal(run({ CAGE_ESIGNER_CERTIFICATE_SERIAL: 'bad' }).status, 1);
-  assert.equal(run({ CAGE_WINDOWS_SIGNING_PROVIDER: '', CAGE_WINDOWS_PFX_BASE64: 'fixture', CAGE_WINDOWS_PFX_PASSWORD: 'fixture' }).status, 0);
-  assert.equal(run({ CAGE_WINDOWS_SIGNING_PROVIDER: '' }).status, 1);
+  assert.equal(run({ ORVO_WINDOWS_SIGNING_PROVIDER: 'typo' }).status, 1);
+  assert.equal(run({ ORVO_ESIGNER_CERTIFICATE_SERIAL: 'bad' }).status, 1);
+  assert.equal(run({ ORVO_WINDOWS_SIGNING_PROVIDER: '', ORVO_WINDOWS_PFX_BASE64: 'fixture', ORVO_WINDOWS_PFX_PASSWORD: 'fixture' }).status, 0);
+  assert.equal(run({ ORVO_WINDOWS_SIGNING_PROVIDER: '' }).status, 1);
 });

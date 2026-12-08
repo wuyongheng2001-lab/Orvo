@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" data-tray-viewbox="34 35 184 197">
-  <title>Orvo · 序间</title>
+  <title>Orvo</title>
   <desc>Two independent, softly rounded workspace planes. The source for all application and tray icon sizes.</desc>
   <defs>
     <linearGradient id="blue" x1="48" y1="56" x2="130" y2="213" gradientUnits="userSpaceOnUse">

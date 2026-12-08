@@ -15,7 +15,7 @@ page.on("request", (request) => { if (request.url().includes("/api/")) requests.
 let directoryRequests = 0;
 await page.route("**/api/projects/directories?*", async (route) => {
   const request = route.request();
-  assert.equal(request.headers()["x-cage-connection"], connection);
+  assert.equal(request.headers()["x-orvo-connection"], connection);
   directoryRequests++;
   const path = new URL(request.url()).searchParams.get("path");
   await route.fulfill({ json: path === "/srv/projects/research" ? { path, parent: "/srv/projects", directories: [], selectable: true } : { path: "/srv/projects", parent: "/srv", directories: [{ name: "research", path: "/srv/projects/research" }], selectable: false } });
@@ -28,13 +28,13 @@ let resourceData = {
 };
 await page.route("**/api/environment/resources", (route) => route.fulfill({ json: resourceData }));
 try {
-  state.settings.workspace = "/srv/cage/workspace";
+  state.settings.workspace = "/srv/orvo/workspace";
   state.settings.keyboard = "native";
   Object.assign(state.status, { keyboard: "native", projects: [state.settings.workspace], environment_directory: state.settings.workspace });
   await page.reload();
-  await page.getByRole("heading", { name: "Claude Cage" }).waitFor();
-  await page.getByRole("button", { name: "启动 Cage 环境", exact: true }).click();
-  await page.getByRole("heading", { name: "Cage 环境已就绪", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Orvo" }).waitFor();
+  await page.getByRole("button", { name: "启动 Orvo 环境", exact: true }).click();
+  await page.getByRole("heading", { name: "Orvo 环境已就绪", exact: true }).waitFor();
   await page.getByRole("button", { name: "添加项目", exact: true }).click();
   await page.getByRole("button", { name: "添加云端项目…", exact: true }).click();
   const chooser = page.getByRole("region", { name: "云端文件夹" });
@@ -52,7 +52,7 @@ try {
   assert.equal(await macKeyboard.isChecked(), true, "Mac client defaults must not follow Linux server keyboard mode");
   const savesBefore = state.requests.filter((item) => item.path === "/settings" && item.method === "POST").length;
   await page.getByRole("radio", { name: /客机原生快捷键/ }).check();
-  assert.equal(await page.evaluate((instance) => localStorage.getItem(`cage-keyboard:remote:${instance}`), instance), "native");
+  assert.equal(await page.evaluate((instance) => localStorage.getItem(`orvo-keyboard:remote:${instance}`), instance), "native");
   assert.equal(state.requests.filter((item) => item.path === "/settings" && item.method === "POST").length, savesBefore, "client keyboard changes must not write cloud settings");
   await macKeyboard.check();
   await page.getByRole("navigation", { name: "设置分组" }).getByRole("button", { name: "环境与恢复", exact: true }).click();
@@ -72,14 +72,14 @@ try {
   assert.ok(nativeCalls.some((item) => item.action === "accountDevice"), "remote account must query native device capability");
   assert.ok(nativeCalls.filter((item) => item.action === "accountDevice").every((item) => item.connection_id === connection), "device operations must bind to the remote generation");
   assert.ok(requests.some((request) => request.url().includes("/api/browser/events?connection=" + connection)), "SSE must bind to the remote generation");
-  for (const request of requests.filter((request) => new URL(request.url()).pathname === "/api/projects/open")) assert.equal(request.headers()["x-cage-connection"], connection);
-  await page.evaluate(() => window.cageNativeAction("quit"));
+  for (const request of requests.filter((request) => new URL(request.url()).pathname === "/api/projects/open")) assert.equal(request.headers()["x-orvo-connection"], connection);
+  await page.evaluate(() => window.orvoNativeAction("quit"));
   assert.ok(nativeCalls.some((item) => item.action === "quitNow" && item.connection_id === connection));
   assert.equal(state.requests.some((item) => item.path === "/account/suspend"), false);
   assert.equal(state.requests.some((item) => item.path === "/stop"), false);
   const downloadID = "de30b5c6-5460-4ebe-bdc6-343cd850ce47";
   let saved = [];
-  await page.route("**/api/input/files/desktop/requests", (route) => route.fulfill({ json: { uploads: [], downloads: [{ id: downloadID, name: "report.pdf", path: "/srv/cage/Downloads/report.pdf", state: "saved", target: "desktop" }] } }));
+  await page.route("**/api/input/files/desktop/requests", (route) => route.fulfill({ json: { uploads: [], downloads: [{ id: downloadID, name: "report.pdf", path: "/srv/orvo/Downloads/report.pdf", state: "saved", target: "desktop" }] } }));
   await page.route("**/api/browser/files/saved", (route) => route.fulfill({ json: saved }));
   await page.reload();
   await page.getByRole("button", { name: "打开浏览器", exact: true }).click();
@@ -87,8 +87,8 @@ try {
   const downloads = page.getByRole("dialog", { name: "下载文件" });
   await downloads.getByText("已保存到云端", { exact: true }).waitFor();
   assert.equal(await downloads.getByRole("button", { name: "打开文件", exact: true }).count(), 0, "cloud path must not offer a local open action");
-  saved = [{ id: downloadID, name: "report.pdf", path: "/tmp/cage-ui/report.pdf", instance_id: instance }];
-  await page.evaluate(() => window.dispatchEvent(new Event("cage-download-saved")));
+  saved = [{ id: downloadID, name: "report.pdf", path: "/tmp/orvo-ui/report.pdf", instance_id: instance }];
+  await page.evaluate(() => window.dispatchEvent(new Event("orvo-download-saved")));
   await downloads.getByText("已保存到本机", { exact: true }).waitFor();
   await downloads.getByRole("button", { name: "打开文件", exact: true }).click();
   assert.ok(nativeCalls.some((item) => item.action === "browserDownloadAction" && item.connection_id === connection));

@@ -1,4 +1,4 @@
-From: Cage maintainers
+From: Orvo maintainers
 Subject: [PATCH] qemu: bind Windows AF_UNIX sockets under an ASCII spelling
 
 QEMU cannot bind a chardev socket whose path has non-ASCII characters on
@@ -201,7 +201,7 @@ index 00000000..2a63432b
 +)
 +
 +func TestSocketDirKeepsASCIIPaths(t *testing.T) {
-+	for _, dir := range []string{`C:\Users\dev\.claude-cage\state\lima\a`, "/home/dev/.lima/a"} {
++	for _, dir := range []string{`C:\Users\dev\.orvo\state\lima\a`, "/home/dev/.lima/a"} {
 +		if got := socketDir(dir); got != dir {
 +			t.Errorf("%q -> %q", dir, got)
 +		}

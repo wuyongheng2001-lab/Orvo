@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 )
 
 func localUpdateServer(t *testing.T) (*Server, string) {
@@ -45,7 +45,7 @@ func localUpdateServer(t *testing.T) (*Server, string) {
 	}
 	c, _ := loadConfig(s.configPath)
 	c.ExitPolicy.Mode = "static"
-	c.ExitPolicy = c.ExitPolicy.BindMissing(cage.ExitLocation{IP: "1.1.1.1", CountryCode: "US"})
+	c.ExitPolicy = c.ExitPolicy.BindMissing(orvo.ExitLocation{IP: "1.1.1.1", CountryCode: "US"})
 	if err := s.saveExitPolicyConfig(c); err != nil {
 		t.Fatal(err)
 	}

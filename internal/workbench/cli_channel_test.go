@@ -21,9 +21,9 @@ import (
 	"unicode/utf16"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/mobilelink"
-	"github.com/Lee-xeo/Claude-Cage/internal/relay"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mobilelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/relay"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotelink"
 	"github.com/google/uuid"
 )
 
@@ -367,7 +367,7 @@ func TestClearedCLISessionReleasesTerminalFromOldHistory(t *testing.T) {
 	}
 	// Keep the host bootstrap and SSH path; substitute the guest's answers.
 	observation, view := filepath.Join(home, "observation.json"), filepath.Join(home, "view.json")
-	helper := filepath.Join(home, ".local/share/cage/cli-channel-code", cliChannelDigest()+".py")
+	helper := filepath.Join(home, ".local/share/orvo/cli-channel-code", cliChannelDigest()+".py")
 	if err := os.MkdirAll(filepath.Dir(helper), 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -656,7 +656,7 @@ print(json.dumps(view))
 func installClaudeTestHelpers(t *testing.T, bin string) {
 	t.Helper()
 	for source, dest := range map[string]string{"claude-account.py": "claude-account", "client_runtime.py": "client_runtime.py"} {
-		body, err := os.ReadFile(filepath.Join("../cage", source))
+		body, err := os.ReadFile(filepath.Join("../orvo", source))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -668,9 +668,9 @@ func installClaudeTestHelpers(t *testing.T, bin string) {
 
 func sharedCLIWorkbench(t *testing.T) (*Server, string, *atomic.Bool) {
 	t.Helper()
-	binary, flags := os.Getenv("CAGE_TEST_CLAUDE_CLI"), os.Getenv("CAGE_TEST_CHANNEL_FEATURES")
+	binary, flags := os.Getenv("ORVO_TEST_CLAUDE_CLI"), os.Getenv("ORVO_TEST_CHANNEL_FEATURES")
 	if runtime.GOOS != "darwin" || !filepath.IsAbs(binary) || !filepath.IsAbs(flags) {
-		t.Skip("set CAGE_TEST_CLAUDE_CLI and CAGE_TEST_CHANNEL_FEATURES on macOS for the isolated interactive CLI test")
+		t.Skip("set ORVO_TEST_CLAUDE_CLI and ORVO_TEST_CHANNEL_FEATURES on macOS for the isolated interactive CLI test")
 	}
 	features, err := os.ReadFile(flags)
 	if err != nil {
@@ -715,10 +715,10 @@ func sharedCLIWorkbench(t *testing.T) (*Server, string, *atomic.Bool) {
 	if strings.Contains(t.Name(), "CCS") {
 		// Exercise the profile dispatch boundary with a deterministic dispatcher;
 		// the interactive process and Channels remain the genuine CLI.
-		if err := os.WriteFile(filepath.Join(bin, "ccs"), []byte("#!/bin/sh\n[ \"$1\" = cage-fixture ] || exit 1\nshift\nexec claude \"$@\"\n"), 0700); err != nil {
+		if err := os.WriteFile(filepath.Join(bin, "ccs"), []byte("#!/bin/sh\n[ \"$1\" = orvo-fixture ] || exit 1\nshift\nexec claude \"$@\"\n"), 0700); err != nil {
 			t.Fatal(err)
 		}
-		s.preferences.ClaudeTerminalCommand = "ccs cage-fixture"
+		s.preferences.ClaudeTerminalCommand = "ccs orvo-fixture"
 	}
 	if err := os.WriteFile(filepath.Join(home, ".bash_profile"), []byte("export PATH="+shellescape.Quote(bin)+":/usr/bin:/bin\n"), 0600); err != nil {
 		t.Fatal(err)
@@ -777,7 +777,7 @@ func TestSharedCCSTerminalConversation(t *testing.T) {
 func testSharedTerminalConversation(t *testing.T) {
 	s, project, resumed := sharedCLIWorkbench(t)
 	originalLauncher := claudeTerminalCommand(s.preferences)
-	if os.Getenv("CAGE_TEST_CHANNEL_BROWSER") != "" {
+	if os.Getenv("ORVO_TEST_CHANNEL_BROWSER") != "" {
 		runSharedConversationBrowser(t, s, project)
 		return
 	}
@@ -1183,7 +1183,7 @@ func TestImportAndResumeDesktopConversation(t *testing.T) {
 
 func TestSharedTerminalUntrustedProject(t *testing.T) {
 	s, project, _ := sharedCLIWorkbench(t)
-	// Start without a CLI trust entry; Cage's project grant is sufficient for
+	// Start without a CLI trust entry; Orvo's project grant is sufficient for
 	// its own startup, without granting any tools or external MCP servers.
 	id := uuid.NewString()
 	body, _ := json.Marshal(map[string]any{"id": id, "workspace": project, "shared": true})
@@ -1210,7 +1210,7 @@ func TestSharedTerminalUntrustedProject(t *testing.T) {
 }
 
 func TestSharedTerminalStartupBrowser(t *testing.T) {
-	if os.Getenv("CAGE_TEST_CHANNEL_BROWSER") == "" {
+	if os.Getenv("ORVO_TEST_CHANNEL_BROWSER") == "" {
 		t.Skip("set browser and isolated CLI fixture inputs")
 	}
 	s, project, _ := sharedCLIWorkbench(t)
@@ -1395,7 +1395,7 @@ func runSharedConversationBrowser(t *testing.T, s *Server, project string) {
 	defer func() { stopDesktop(); <-done }()
 	driver := exec.CommandContext(ctx, "node", "../../ui/scripts/shared-cli-live-smoke.mjs")
 	driver.Stdin = strings.NewReader(entry)
-	driver.Env = append(os.Environ(), "CAGE_TEST_MOBILE_MARKER="+filepath.Join(project, "mobile-approved.txt"))
+	driver.Env = append(os.Environ(), "ORVO_TEST_MOBILE_MARKER="+filepath.Join(project, "mobile-approved.txt"))
 	if output, err := driver.CombinedOutput(); err != nil {
 		for _, row := range s.terminals.snapshot() {
 			terminal := s.terminals.get(row["id"].(string))

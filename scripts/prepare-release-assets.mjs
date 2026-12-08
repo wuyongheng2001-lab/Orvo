@@ -27,17 +27,17 @@ async function releaseNames() {
   }
   return {
     version,
-    mac: `Cage-${version}-macos-arm64.dmg`,
-    macIntel: `Cage-${version}-macos-amd64.dmg`,
-    windows: `Cage-${version}-windows-amd64-setup.exe`,
-    linux: `Cage-${version}-linux-amd64.deb`,
+    mac: `Orvo-${version}-macos-arm64.dmg`,
+    macIntel: `Orvo-${version}-macos-amd64.dmg`,
+    windows: `Orvo-${version}-windows-amd64-setup.exe`,
+    linux: `Orvo-${version}-linux-amd64.deb`,
     linuxSource: linuxDependencies.mihomoSource.file,
     macSource: `mihomo-${macCore}-source.tar.gz`,
     windowsSource: `mihomo-${dependencies.mihomo.version}-source.tar.gz`,
     qemuPrefix: `qemu-${dependencies.qemu.version}-windows-full-source.`,
     qemuSource: `${dependencies.qemuSource.file}.gz`,
     qemuKeymap: `qemu-keycodemapdb-${dependencies.qemuKeycodemap.version}-source.tar.gz`,
-    qemuChanges: `qemu-${dependencies.qemu.version}-cage-changes-source.tar.gz`,
+    qemuChanges: `qemu-${dependencies.qemu.version}-orvo-changes-source.tar.gz`,
   };
 }
 
@@ -114,7 +114,7 @@ export async function prepareReleaseAssets({ inputs, output }) {
     const info = await lstat(directory);
     if (!info.isDirectory() || info.isSymbolicLink()) throw new Error(`Expected a platform release directory: ${directory}`);
     const files = await readdir(directory);
-    if (files.some(name => /^Cage-.*-windows-.*-unsigned\.exe$/i.test(name) || name === 'DEVELOPMENT-BUILD.txt')) {
+    if (files.some(name => /^Orvo-.*-windows-.*-unsigned\.exe$/i.test(name) || name === 'DEVELOPMENT-BUILD.txt')) {
       throw new Error(`Unsigned Windows development build cannot be prepared for release: ${directory}`);
     }
     const entries = await readManifest(directory);
@@ -145,7 +145,7 @@ export async function prepareReleaseAssets({ inputs, output }) {
   // only its DMG; its source must arrive from the Apple Silicon output.
   if (intelInputs && !all.has(names.macSource)) throw new Error('Intel macOS release requires the macOS Mihomo source from the Apple Silicon output');
 
-  const staging = await mkdtemp(join(tmpdir(), 'cage-release-assets-'));
+  const staging = await mkdtemp(join(tmpdir(), 'orvo-release-assets-'));
   const created = [];
   let ownsTarget = false;
   try {
@@ -188,7 +188,7 @@ async function main() {
     return;
   }
   const result = await prepareReleaseAssets({ inputs: positionals, output: values.output });
-  console.log(`Prepared Cage ${result.version}: ${result.assets.length} verified assets and one SHA256SUMS in ${result.directory}`);
+  console.log(`Prepared Orvo ${result.version}: ${result.assets.length} verified assets and one SHA256SUMS in ${result.directory}`);
 }
 
 if (isMainModule(import.meta.url)) {

@@ -7,9 +7,9 @@ import assert from "node:assert/strict";
 const chunks = [];
 for await (const chunk of process.stdin) chunks.push(chunk);
 const entry = Buffer.concat(chunks).toString("utf8").trim();
-const engine = process.env.CAGE_TEST_MOBILE_BROWSER;
+const engine = process.env.ORVO_TEST_MOBILE_BROWSER;
 if (!["chromium", "webkit"].includes(engine)) throw Error("Choose chromium or webkit");
-const playwright = await import(process.env.CAGE_PLAYWRIGHT_MODULE || "playwright");
+const playwright = await import(process.env.ORVO_PLAYWRIGHT_MODULE || "playwright");
 const browser = await playwright[engine].launch({headless:true});
 try {
   const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
@@ -26,7 +26,7 @@ try {
     if (route.request().method() !== "POST") return route.continue();
     // Existing headless history is seeded by Go; new production sessions use
     // the shared path covered by shared-cli-live-smoke.mjs.
-    await route.fulfill({status:200,contentType:"application/json",body:process.env.CAGE_TEST_MOBILE_LEGACY_SESSION});
+    await route.fulfill({status:200,contentType:"application/json",body:process.env.ORVO_TEST_MOBILE_LEGACY_SESSION});
   });
   await page.goto(entry);
   await page.getByRole("dialog", {name:"工作区侧栏"}).getByRole("button", {name:/ 新建会话$/}).first().click();
@@ -37,8 +37,8 @@ try {
   const approve = page.getByRole("button",{name:"允许一次"});
   await approve.waitFor();
   assert.match(await page.getByLabel("完整工具参数").innerText(), /mobile-approved\.txt/);
-  await assert.rejects(readFile(process.env.CAGE_TEST_MOBILE_MARKER), {code:"ENOENT"});
-  const out = process.env.CAGE_TEST_MOBILE_CAPTURE;
+  await assert.rejects(readFile(process.env.ORVO_TEST_MOBILE_MARKER), {code:"ENOENT"});
+  const out = process.env.ORVO_TEST_MOBILE_CAPTURE;
   if(out) {
     await mkdir(out,{recursive:true});
     await page.screenshot({path:path.join(out,engine+"-cli-approval.png")});
@@ -59,14 +59,14 @@ try {
   await page.getByRole("alert").getByRole("button", {name:"重新读取"}).waitFor();
   await page.unroute(sessionRequests);
   await page.getByText("主机仍在等待这次审批。请核对参数后再次选择。", {exact:true}).waitFor();
-  await assert.rejects(readFile(process.env.CAGE_TEST_MOBILE_MARKER), {code:"ENOENT"});
+  await assert.rejects(readFile(process.env.ORVO_TEST_MOBILE_MARKER), {code:"ENOENT"});
   await approve.click();
   await page.getByText("isolated tool completed", {exact:true}).waitFor();
   const tools = page.locator(".tool-history");
   await tools.locator("summary").click();
   await tools.getByText("Bash", {exact:true}).waitFor();
   await tools.getByText("已完成", {exact:true}).waitFor();
-  assert.equal(await readFile(process.env.CAGE_TEST_MOBILE_MARKER,"utf8"),"approved");
+  assert.equal(await readFile(process.env.ORVO_TEST_MOBILE_MARKER,"utf8"),"approved");
   await message.fill("follow-up");
   await page.getByRole("button", {name:"发送",exact:true}).click();
   await page.getByText("isolated continuation",{exact:true}).waitFor();

@@ -78,7 +78,7 @@ func testGuestSSH(t *testing.T, s *Server, ports map[uint32]string) *atomic.Int3
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
-	sshConfig := fmt.Sprintf("Host *\n HostName 127.0.0.1\n Port %d\n User cage\n StrictHostKeyChecking no\n UserKnownHostsFile %s\n", listener.Addr().(*net.TCPAddr).Port, os.DevNull)
+	sshConfig := fmt.Sprintf("Host *\n HostName 127.0.0.1\n Port %d\n User orvo\n StrictHostKeyChecking no\n UserKnownHostsFile %s\n", listener.Addr().(*net.TCPAddr).Port, os.DevNull)
 	if err := os.WriteFile(filepath.Join(dir, "ssh.config"), []byte(sshConfig), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +153,7 @@ func TestBrowserDisplaysUseTheirOwnProfileSSH(t *testing.T) {
 	}))
 	t.Cleanup(control.Close)
 	// When the old shared port is free, give it a listener that records any
-	// attempted connection. It may already belong to a running local Cage.
+	// attempted connection. It may already belong to a running local Orvo.
 	var leaked atomic.Bool
 	if old, err := net.Listen("tcp4", "127.0.0.1:15900"); err == nil {
 		t.Cleanup(func() { _ = old.Close() })

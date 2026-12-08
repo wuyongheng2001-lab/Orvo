@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/uilocale"
+	"github.com/wuyongheng2001-lab/Orvo/internal/uilocale"
 )
 
 func TestInterfaceLanguageStaysOnDesktopProfile(t *testing.T) {

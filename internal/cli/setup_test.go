@@ -10,13 +10,13 @@ import (
 	"strings"
 	"testing"
 
-	agentvm "github.com/Lee-xeo/Claude-Cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/state"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm/vmtest"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	agentvm "github.com/wuyongheng2001-lab/Orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/state"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm/vmtest"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 )
 
 // setupRun runs setup against a fake, with the host's prerequisites taken
@@ -54,14 +54,14 @@ func TestSetupRejectsLimaSocketPathBeforeBuilding(t *testing.T) {
 	t.Setenv("AGENT_VM_STATE_DIR", stateDir)
 	t.Setenv("AGENT_VM_LIMA_HOME", home)
 	t.Setenv("LIMA_HOME", "")
-	t.Setenv("CAGE_LOGICAL_LIMA_HOME", "")
-	t.Setenv(cage.ConfigEnv, filepath.Join(stateDir, "config.json"))
+	t.Setenv("ORVO_LOGICAL_LIMA_HOME", "")
+	t.Setenv(orvo.ConfigEnv, filepath.Join(stateDir, "config.json"))
 	saved := skipPrereqs
 	skipPrereqs = true
 	t.Cleanup(func() { skipPrereqs = saved })
 
 	got := run(t, "setup", "--preinstall=none")
-	if got.Code != 1 || !strings.Contains(got.Stderr, cage.LimaSocketPathReason) ||
+	if got.Code != 1 || !strings.Contains(got.Stderr, orvo.LimaSocketPathReason) ||
 		!strings.Contains(got.Stderr, "更短的本地目录") || strings.Contains(got.Stderr, stateDir) ||
 		strings.Contains(got.Stdout, "Creating base VM") {
 		t.Fatalf("setup should refuse the path before creating a VM: %+v", got)
@@ -339,12 +339,12 @@ func TestSetupBase(t *testing.T) {
 	}
 }
 
-func TestCageCustomSetupUsesBashRegardlessOfGuestLoginShell(t *testing.T) {
+func TestOrvoCustomSetupUsesBashRegardlessOfGuestLoginShell(t *testing.T) {
 	te, code, _ := setupRun(t, "--preinstall=none")
 	if code != 0 {
 		t.Fatal(te.out())
 	}
-	t.Setenv("CAGE_AGENTS_CONFIG", filepath.Join(t.TempDir(), "config.json"))
+	t.Setenv("ORVO_CONFIG", filepath.Join(t.TempDir(), "config.json"))
 	if err := os.WriteFile(te.state.Path("setup.sh"), []byte("set -euo pipefail\nlocal_marker=ready\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -358,12 +358,12 @@ func TestCageCustomSetupUsesBashRegardlessOfGuestLoginShell(t *testing.T) {
 		t.Fatalf("%d: %s", result, te.out())
 	}
 	if len(commands) != 2 || commands[1] != "bash -l" {
-		t.Fatalf("Cage script ran in the guest login shell: %v", commands)
+		t.Fatalf("Orvo script ran in the guest login shell: %v", commands)
 	}
 }
 
-func TestCageSetupResumesExistingBuild(t *testing.T) {
-	t.Setenv("CAGE_AGENTS_CONFIG", filepath.Join(t.TempDir(), "config.json"))
+func TestOrvoSetupResumesExistingBuild(t *testing.T) {
+	t.Setenv("ORVO_CONFIG", filepath.Join(t.TempDir(), "config.json"))
 	te := newTestEnv(t, vmtest.New())
 	te.fake.VMs[building] = &vm.Instance{Name: building, Status: vm.Stopped, CPUs: 2, Memory: 4 << 30, Disk: 24 << 30}
 	if code := te.setupBase([]string{"setup", "--preinstall=none"}); code != 0 {
@@ -414,15 +414,15 @@ func TestSetupCleansPartialReadOnlyBuildState(t *testing.T) {
 // The installers the setup script starts, the official ones among them,
 // do not inherit the session's own variables.
 func TestSetupSessionVariablesAreNotExported(t *testing.T) {
-	t.Setenv("CAGE_AGENTS_CONFIG", filepath.Join(t.TempDir(), "config.json"))
-	t.Setenv("CAGE_SETUP_PROGRESS", "1")
-	script := cageInstallEnv() + install{"gh": true}.exports()
+	t.Setenv("ORVO_CONFIG", filepath.Join(t.TempDir(), "config.json"))
+	t.Setenv("ORVO_SETUP_PROGRESS", "1")
+	script := orvoInstallEnv() + install{"gh": true}.exports()
 	for _, line := range strings.Split(script, "\n") {
-		if strings.HasPrefix(strings.TrimSpace(line), "export ") && regexp.MustCompile(`(?i)cage|AGENT_VM`).MatchString(line) {
+		if strings.HasPrefix(strings.TrimSpace(line), "export ") && regexp.MustCompile(`(?i)orvo|AGENT_VM`).MatchString(line) {
 			t.Errorf("exported to installers: %q", line)
 		}
 	}
-	for _, want := range []string{"\nCAGE_AGENTS=1\n", "\nCAGE_SETUP_PROGRESS=1\n", "AGENT_VM_INSTALL_GH=1\n"} {
+	for _, want := range []string{"\nORVO_AGENTS=1\n", "\nORVO_SETUP_PROGRESS=1\n", "AGENT_VM_INSTALL_GH=1\n"} {
 		if !strings.Contains(script, want) {
 			t.Errorf("setup session misses %q", want)
 		}

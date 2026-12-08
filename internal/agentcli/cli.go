@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/containerenv"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestos"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/version"
-	"github.com/Lee-xeo/Claude-Cage/internal/workbench"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestos"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/version"
+	"github.com/wuyongheng2001-lab/Orvo/internal/workbench"
 )
 
 type agentReply struct {
@@ -49,7 +49,7 @@ func runAgent(args []string, stdin io.Reader, stdout io.Writer, clientOnly bool)
 			if errors.As(err, &ae) {
 				reply.Error = ae
 			} else {
-				reply.Error = &workbench.AgentError{Code: "operation_failed", Message: "Cage could not complete the operation. Inspect diagnostics.", NextAction: "doctor"}
+				reply.Error = &workbench.AgentError{Code: "operation_failed", Message: "Orvo could not complete the operation. Inspect diagnostics.", NextAction: "doctor"}
 			}
 			if reply.Error.Code == "invalid_input" || reply.Error.Code == "unknown_operation" {
 				code = 2
@@ -88,9 +88,9 @@ func runAgent(args []string, stdin io.Reader, stdout io.Writer, clientOnly bool)
 		}
 		requestPath, args = args[0], args[1:]
 	}
-	flags := flag.NewFlagSet("cage agent", flag.ContinueOnError)
+	flags := flag.NewFlagSet("orvo agent", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	config := flags.String("config", os.Getenv(cage.ConfigEnv), "")
+	config := flags.String("config", os.Getenv(orvo.ConfigEnv), "")
 	input := flags.String("input", "", "")
 	output := flags.String("output", "", "")
 	wait := flags.Duration("wait", 0, "")
@@ -103,7 +103,7 @@ func runAgent(args []string, stdin io.Reader, stdout io.Writer, clientOnly bool)
 	contentType := flags.String("content-type", "application/json", "")
 	_ = flags.Bool("json", true, "")
 	if flags.Parse(args) != nil || flags.NArg() != 0 {
-		return bad("Usage: cage agent capabilities|doctor|init|service.start|host.inspect|call NAME|request METHOD /api/PATH|socket /api/PATH|routes|job ID|diagnostics [--config PATH] [--input -|FILE] [--wait 5m] [--output PATH]")
+		return bad("Usage: orvo agent capabilities|doctor|init|service.start|host.inspect|call NAME|request METHOD /api/PATH|socket /api/PATH|routes|job ID|diagnostics [--config PATH] [--input -|FILE] [--wait 5m] [--output PATH]")
 	}
 	if *wait < 0 || *wait > 24*time.Hour {
 		return bad("--wait must be between 0 and 24h.")
@@ -128,9 +128,9 @@ func runAgent(args []string, stdin io.Reader, stdout io.Writer, clientOnly bool)
 		if err != nil {
 			return finish(nil, err)
 		}
-		*config = filepath.Join(home, ".cage-agents", "config.json")
+		*config = filepath.Join(home, ".orvo", "config.json")
 		if clientOnly {
-			*config = filepath.Join(home, ".cage-agents", "client", "config.json")
+			*config = filepath.Join(home, ".orvo", "client", "config.json")
 		}
 	}
 	path, err := filepath.Abs(*config)
@@ -145,10 +145,10 @@ func runAgent(args []string, stdin io.Reader, stdout io.Writer, clientOnly bool)
 		response, err := workbench.AgentRequest(ctx, path, workbench.AgentTarget{Scope: *scope, Connection: *connection}, "GET", "/api/agent/routes", nil, "", "")
 		return finish(response.Data, err)
 	case "help", "--help", "capabilities":
-		return finish(map[string]any{"platform": runtime.GOOS, "arch": runtime.GOARCH, "commands": []string{"capabilities", "doctor", "init", "service.start", "host.inspect", "call NAME", "request METHOD /api/PATH", "socket /api/PATH", "routes", "job ID", "diagnostics"}, "operations": workbench.AgentOperations(), "call": "call NAME accepts only names listed in operations; the other commands run directly as cage agent COMMAND", "routes": "agent routes reads the actual registered routes from the chosen live listener", "exit_codes": map[string]int{"completed_or_accepted": 0, "operation_failed": 1, "invalid_input": 2, "user_action_required": 3, "wait_timeout": 4}, "guide": "https://claude-cage.com/docs/agent/", "scope": "local: owning workload; desktop: client configuration; selected: explicit desktop connection generation; client: lightweight client listener", "request": map[string]any{"methods": []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"}, "path": "relative /api/ endpoint from the UI", "binary": "--input FILE --content-type application/octet-stream; --output ABSOLUTE_NEW_FILE", "native": "call native.submit --scope desktop; request GET /api/agent/native/ID --scope desktop; use the same native action and connection_id as the open window"}, "job_retention": "the latest job and the job it replaced (initiator records agent/desktop/setup; canceled_by and superseded_by name the cancellation source and replacement job when a running job is canceled or replaced by a stop); query promptly and never resubmit an unknown mutation automatically"}, nil)
+		return finish(map[string]any{"platform": runtime.GOOS, "arch": runtime.GOARCH, "commands": []string{"capabilities", "doctor", "init", "service.start", "host.inspect", "call NAME", "request METHOD /api/PATH", "socket /api/PATH", "routes", "job ID", "diagnostics"}, "operations": workbench.AgentOperations(), "call": "call NAME accepts only names listed in operations; the other commands run directly as orvo agent COMMAND", "routes": "agent routes reads the actual registered routes from the chosen live listener", "exit_codes": map[string]int{"completed_or_accepted": 0, "operation_failed": 1, "invalid_input": 2, "user_action_required": 3, "wait_timeout": 4}, "guide": "https://github.com/wuyongheng2001-lab/Orvo#readme", "scope": "local: owning workload; desktop: client configuration; selected: explicit desktop connection generation; client: lightweight client listener", "request": map[string]any{"methods": []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"}, "path": "relative /api/ endpoint from the UI", "binary": "--input FILE --content-type application/octet-stream; --output ABSOLUTE_NEW_FILE", "native": "call native.submit --scope desktop; request GET /api/agent/native/ID --scope desktop; use the same native action and connection_id as the open window"}, "job_retention": "the latest job and the job it replaced (initiator records agent/desktop/setup; canceled_by and superseded_by name the cancellation source and replacement job when a running job is canceled or replaced by a stop); query promptly and never resubmit an unknown mutation automatically"}, nil)
 	case "init":
 		if _, err := os.Stat(path); err == nil {
-			if _, err := cage.Load(path); err != nil {
+			if _, err := orvo.Load(path); err != nil {
 				return finish(nil, &workbench.AgentError{Code: "config_invalid", Message: "Existing configuration is invalid. Preserve it and export diagnostics.", NextAction: "diagnostics"})
 			}
 			return finish(map[string]bool{"created": false}, nil)
@@ -158,14 +158,14 @@ func runAgent(args []string, stdin io.Reader, stdout io.Writer, clientOnly bool)
 		if err := host.EnsurePrivateDir(filepath.Dir(path)); err != nil {
 			return finish(nil, err)
 		}
-		data, err := json.Marshal(cage.DefaultConfig())
+		data, err := json.Marshal(orvo.DefaultConfig())
 		if err == nil {
 			err = host.CreatePrivateFile(path, append(data, '\n'))
 		}
 		return finish(map[string]bool{"created": err == nil}, err)
 	case "service.start":
 		if clientOnly {
-			return finish(nil, &workbench.AgentError{Code: "user_action_required", Message: "Open the installed Cage client to start its connection service", NextAction: "open_desktop"})
+			return finish(nil, &workbench.AgentError{Code: "user_action_required", Message: "Open the installed Orvo client to start its connection service", NextAction: "open_desktop"})
 		}
 		if err := host.ConfigureWindowsRuntime(); err != nil {
 			return finish(nil, err)
@@ -252,7 +252,7 @@ func runAgent(args []string, stdin io.Reader, stdout io.Writer, clientOnly bool)
 	case "call", "job":
 		var data json.RawMessage
 		if command == "call" && directCommand(operand) {
-			return finish(nil, &workbench.AgentError{Code: "unknown_operation", Message: operand + " is a top-level command, not a call operation. Run cage agent " + operand + " without call.", NextAction: operand})
+			return finish(nil, &workbench.AgentError{Code: "unknown_operation", Message: operand + " is a top-level command, not a call operation. Run orvo agent " + operand + " without call.", NextAction: operand})
 		}
 		if command == "call" {
 			body := []byte("{}")
@@ -338,7 +338,7 @@ func runAgent(args []string, stdin io.Reader, stdout io.Writer, clientOnly bool)
 		}
 		return finish(data, nil)
 	default:
-		return bad("Unknown agent command. Run cage agent capabilities.")
+		return bad("Unknown agent command. Run orvo agent capabilities.")
 	}
 }
 
@@ -408,7 +408,7 @@ func environmentCheck(state json.RawMessage) (code, status, next string) {
 		return "network_not_ready", "blocked", "inspect_network_policy"
 	case view.NetworkPaused:
 		return "network_paused", "blocked", "network.check"
-	case view.Safety.Gate != nil && view.Safety.Gate.Mode == cage.GateChecking:
+	case view.Safety.Gate != nil && view.Safety.Gate.Mode == orvo.GateChecking:
 		return "network_checking", "waiting", "status"
 	case view.NetworkOpen != nil && !*view.NetworkOpen:
 		return "network_closed", "blocked", "network.check"
@@ -431,11 +431,11 @@ func directCommand(name string) bool {
 	return false
 }
 
-// inspectHost is the same read-only probe as cage agent host.inspect. Tests
+// inspectHost is the same read-only probe as orvo agent host.inspect. Tests
 // replace it to cover every host outcome on one platform.
 var inspectHost = guestos.Inspect
 
-const clientVirtualizationNote = "轻量客户端连接远程主机，本机不运行虚拟机，无需本机虚拟化。远程主机的虚拟化由该主机检查：在远程主机上运行 cage agent doctor 或 cage agent host.inspect。"
+const clientVirtualizationNote = "轻量客户端连接远程主机，本机不运行虚拟机，无需本机虚拟化。远程主机的虚拟化由该主机检查：在远程主机上运行 orvo agent doctor 或 orvo agent host.inspect。"
 
 // hostVirtualizationCheck reports whether this machine can run the local
 // Debian environment, before one is installed. It reuses host.inspect's
@@ -463,14 +463,14 @@ func hostVirtualizationCheck(ctx context.Context, profile string, clientOnly boo
 		return check("host_virtualization_ready", "ok", "", r.Detail)
 	case r.Undetermined:
 		return check("host_virtualization_unknown", "unknown", "host.inspect",
-			r.Detail+" 当前上下文无法确认本机虚拟化，这不是主机不支持的结论；请在宿主普通终端运行 cage agent host.inspect 复核。")
+			r.Detail+" 当前上下文无法确认本机虚拟化，这不是主机不支持的结论；请在宿主普通终端运行 orvo agent host.inspect 复核。")
 	default:
 		detail := r.Detail
 		if detail == "" {
 			detail = "本机虚拟化检查未通过。"
 		}
 		return check("host_virtualization_unavailable", "blocked", "fix_host_virtualization",
-			detail+"\nCage 不会修改系统功能或启动设置；按上述说明由用户或管理员处理并重启后，重新运行 cage agent doctor。")
+			detail+"\nOrvo 不会修改系统功能或启动设置；按上述说明由用户或管理员处理并重启后，重新运行 orvo agent doctor。")
 	}
 }
 
@@ -482,7 +482,7 @@ func targetVirtualizationNote(scope string) map[string]any {
 			"message": clientVirtualizationNote}
 	}
 	return map[string]any{"code": "host_virtualization_not_checked", "status": "unknown", "next_action": "host.inspect",
-		"message": "doctor --scope " + scope + " 只读取所选目标的快照，本机虚拟化探测不能代表该目标所在主机。目标在本机时运行 cage agent host.inspect；远程主机请在该主机上运行 cage agent doctor。"}
+		"message": "doctor --scope " + scope + " 只读取所选目标的快照，本机虚拟化探测不能代表该目标所在主机。目标在本机时运行 orvo agent host.inspect；远程主机请在该主机上运行 orvo agent doctor。"}
 }
 
 func agentDoctor(ctx context.Context, path string, clientOnly bool) map[string]any {
@@ -495,15 +495,15 @@ func agentDoctor(ctx context.Context, path string, clientOnly bool) map[string]a
 	configMissing := os.IsNotExist(err)
 	if configMissing {
 		add("config_missing", "blocked", "init")
-	} else if _, err := cage.Load(path); err != nil {
+	} else if _, err := orvo.Load(path); err != nil {
 		add("config_invalid", "blocked", "diagnostics")
 	} else {
 		add("config_valid", "ok", "")
 	}
 	profile := filepath.Dir(path)
 	if !clientOnly && !containerenv.Configured(profile) {
-		switch err := cage.ValidateProfileLimaSocketPaths(profile); {
-		case errors.Is(err, cage.ErrLimaSocketPathTooLong):
+		switch err := orvo.ValidateProfileLimaSocketPaths(profile); {
+		case errors.Is(err, orvo.ErrLimaSocketPathTooLong):
 			checks = append(checks, map[string]any{"code": "lima_socket_path_too_long", "status": "blocked", "next_action": "use_shorter_local_config_or_storage_path", "message": err.Error()})
 		case err != nil:
 			checks = append(checks, map[string]any{"code": "lima_home_unavailable", "status": "blocked", "next_action": "diagnostics", "message": err.Error()})

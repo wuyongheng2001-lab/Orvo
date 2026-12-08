@@ -128,13 +128,13 @@ password: ` + protocolPassword,
 	},
 }
 
-// Every protocol goes through Cage's importer and generated configuration,
+// Every protocol goes through Orvo's importer and generated configuration,
 // then through the bundled core to a server run by that same core. A core
 // upgrade that stops carrying one of them fails here before it ships. This
 // does not show what another server implementation, or a network between the
 // two ends, makes of the same handshake.
 func TestCoreCarriesEveryProtocol(t *testing.T) {
-	if os.Getenv("CAGE_PROXY_INTEGRATION") != "1" {
+	if os.Getenv("ORVO_PROXY_INTEGRATION") != "1" {
 		t.Skip("requires a test binary beside the bundled Mihomo")
 	}
 	core, err := CorePath()

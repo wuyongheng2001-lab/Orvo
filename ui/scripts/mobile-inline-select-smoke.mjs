@@ -4,11 +4,11 @@ import { join } from "node:path";
 import { smokeCaptureDirectory } from "./smoke-captures.mjs";
 
 const require = createRequire(import.meta.url);
-const engines = require(process.env.CAGE_PLAYWRIGHT_MODULE || "playwright");
-const engine = process.env.CAGE_TEST_BROWSER || "chromium";
-const browser = await engines[engine].launch({executablePath:process.env.CAGE_TEST_BROWSER_PATH});
+const engines = require(process.env.ORVO_PLAYWRIGHT_MODULE || "playwright");
+const engine = process.env.ORVO_TEST_BROWSER || "chromium";
+const browser = await engines[engine].launch({executablePath:process.env.ORVO_TEST_BROWSER_PATH});
 const output = await smokeCaptureDirectory("mobile-inline-select");
-const origin = process.env.CAGE_UI_URL || "http://127.0.0.1:5399";
+const origin = process.env.ORVO_UI_URL || "http://127.0.0.1:5399";
 const errors = [];
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -57,7 +57,7 @@ try {
   await page.screenshot({ path: join(output, `${engine}-new-session.png`) });
   await page.close();
 
-  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: "CageMobile/1" });
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: "OrvoMobile/1" });
   phone.on("pageerror", error => errors.push(error.message));
   const image = await phone.evaluate(() => {
     const canvas = document.createElement("canvas");

@@ -11,7 +11,7 @@ import {
 } from './release-control.mjs';
 import { readPin } from './proxy-core.mjs';
 
-const repository = 'Lee-xeo/Claude-Cage';
+const repository = 'wuyongheng2001-lab/Orvo';
 const base = `/repos/${repository}`;
 const currentVersion = (await readFile(new URL('../VERSION', import.meta.url), 'utf8')).trim();
 const windowsDependencies = JSON.parse(await readFile(new URL('../packaging/windows/dependencies.json', import.meta.url), 'utf8'));
@@ -21,7 +21,7 @@ const digest = value => createHash('sha256').update(value).digest('hex');
 const copy = value => structuredClone(value);
 
 async function temporary(t) {
-  const root = await mkdtemp(join(tmpdir(), 'cage-release-control-'));
+  const root = await mkdtemp(join(tmpdir(), 'orvo-release-control-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   return root;
 }
@@ -40,7 +40,7 @@ async function repositoryFixture(t) {
   }).trimEnd();
   git(['init', '--quiet', '--initial-branch=main']);
   await writeFile(join(root, 'VERSION'), currentVersion + '\n');
-  await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'claude-cage', version: currentVersion }));
+  await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'orvo', version: currentVersion }));
   for (const directory of ['ui', 'www']) {
     await mkdir(join(root, directory));
     const manifest = { name: directory, version: currentVersion, dependencies: { fixture: '1.0.0' } };
@@ -153,7 +153,7 @@ async function repositoryFixture(t) {
 async function uploadFiles(root, version) {
   const directory = join(root, 'publish');
   await mkdir(directory);
-  const names = [`Cage-${version}-macos-arm64.dmg`, `Cage-${version}-macos-amd64.dmg`, `Cage-${version}-windows-amd64-setup.exe`, `Cage-${version}-linux-amd64.deb`];
+  const names = [`Orvo-${version}-macos-arm64.dmg`, `Orvo-${version}-macos-amd64.dmg`, `Orvo-${version}-windows-amd64-setup.exe`, `Orvo-${version}-linux-amd64.deb`];
   for (const name of names) await writeFile(join(directory, name), `fixture ${name}`);
   await writeFile(join(directory, 'SHA256SUMS'), names.map(name => `${digest(`fixture ${name}`)}  ${name}\n`).join(''));
   return releaseFiles(directory);
@@ -168,7 +168,7 @@ function published(fixture, candidate, files, runId = candidate.runId) {
   fixture.state.main = candidate.commitSha;
   fixture.state.refs.set(`tags/v${candidate.version}`, candidate.commitSha);
   fixture.state.release = { id: 42, tag_name: `v${candidate.version}`, draft: false,
-    body: `<!-- cage-release-run:${runId}; commit:${candidate.commitSha} -->` };
+    body: `<!-- orvo-release-run:${runId}; commit:${candidate.commitSha} -->` };
   fixture.state.assets = files.map((file, index) => ({ id: index + 1, name: file.name, state: 'uploaded', size: file.size, digest: file.digest }));
 }
 
@@ -266,10 +266,10 @@ async function artifactFixture(t) {
   const root = await temporary(t);
   const commitSha = 'a'.repeat(40);
   const packages = {
-    macos: { [`Cage-${currentVersion}-macos-arm64.dmg`]: 'mac installer', [`mihomo-${macCoreVersion}-source.tar.gz`]: 'same core source' },
-    'macos-intel': { [`Cage-${currentVersion}-macos-amd64.dmg`]: 'intel mac installer' },
-    windows: { [`Cage-${currentVersion}-windows-amd64-setup.exe`]: 'windows installer', [`mihomo-${windowsDependencies.mihomo.version}-source.tar.gz`]: 'same core source', [`qemu-${windowsDependencies.qemu.version}-windows-full-source.zip`]: 'complete qemu source' },
-    linux: { [`Cage-${currentVersion}-linux-amd64.deb`]: 'linux installer', [linuxDependencies.mihomoSource.file]: 'same core source' },
+    macos: { [`Orvo-${currentVersion}-macos-arm64.dmg`]: 'mac installer', [`mihomo-${macCoreVersion}-source.tar.gz`]: 'same core source' },
+    'macos-intel': { [`Orvo-${currentVersion}-macos-amd64.dmg`]: 'intel mac installer' },
+    windows: { [`Orvo-${currentVersion}-windows-amd64-setup.exe`]: 'windows installer', [`mihomo-${windowsDependencies.mihomo.version}-source.tar.gz`]: 'same core source', [`qemu-${windowsDependencies.qemu.version}-windows-full-source.zip`]: 'complete qemu source' },
+    linux: { [`Orvo-${currentVersion}-linux-amd64.deb`]: 'linux installer', [linuxDependencies.mihomoSource.file]: 'same core source' },
   };
   for (const [platform, entries] of Object.entries(packages)) {
     const directory = join(root, platform);
@@ -301,8 +301,8 @@ test('all four platform identities are required before any assets are assembled'
 test('assembly accepts matching platforms but excludes metadata from public assets', async t => {
   const f = await artifactFixture(t);
   const result = await assembleRelease(f);
-  assert.ok(result.assets.includes(`Cage-${currentVersion}-linux-amd64.deb`));
-  assert.ok(result.assets.includes(`Cage-${currentVersion}-macos-amd64.dmg`));
+  assert.ok(result.assets.includes(`Orvo-${currentVersion}-linux-amd64.deb`));
+  assert.ok(result.assets.includes(`Orvo-${currentVersion}-macos-amd64.dmg`));
   // One Mihomo source serves both macOS packages.
   assert.equal(result.assets.filter(name => name === `mihomo-${macCoreVersion}-source.tar.gz`).length, 1);
   assert.ok(!result.assets.some(name => name.includes('metadata')));
@@ -317,7 +317,7 @@ test('a release without the Intel Mac installer is not assembled', async t => {
 
 test('an installer for an unsupported version cannot enter the public release', async t => {
   const f = await artifactFixture(t);
-  const wrong = 'Cage-99999.0.0-linux-amd64.deb';
+  const wrong = 'Orvo-99999.0.0-linux-amd64.deb';
   const path = join(f.directory, 'linux');
   await writeFile(join(path, wrong), 'wrong version');
   const manifest = await readFile(join(path, 'SHA256SUMS'), 'utf8');

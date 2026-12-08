@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 )
 
 func TestFailedSubscriptionRefreshKeepsWorkingNodesAndSecretsPrivate(t *testing.T) {
@@ -82,7 +82,7 @@ func TestSettingsCannotWriteProxyEndpoint(t *testing.T) {
 // A DNS settings save restarts the environment; the core must be reloaded
 // then so its resolvers match guest DNS and the network check.
 func TestProxyDNSOutdatedCoversEveryDNSSetting(t *testing.T) {
-	cfg := cage.DefaultConfig()
+	cfg := orvo.DefaultConfig()
 	store := managedproxy.Store{GuestDNS: cfg.DNSEndpoints(), BootstrapDNS: cfg.BootstrapEndpoints()}
 	if proxyDNSOutdated(store, cfg) {
 		t.Fatal("matching core DNS reported outdated")
@@ -93,12 +93,12 @@ func TestProxyDNSOutdatedCoversEveryDNSSetting(t *testing.T) {
 	primary := cfg
 	primary.DNSURL = "https://dns.example/dns-query"
 	backup := cfg
-	backup.DNS = cage.NewDNSOptions([]string{"https://9.9.9.9/dns-query"}, nil, false)
+	backup.DNS = orvo.NewDNSOptions([]string{"https://9.9.9.9/dns-query"}, nil, false)
 	public := cfg
-	public.DNS = cage.NewDNSOptions(nil, nil, true)
+	public.DNS = orvo.NewDNSOptions(nil, nil, true)
 	bootstrap := cfg
-	bootstrap.DNS = cage.NewDNSOptions(nil, []string{"https://223.5.5.5/dns-query"}, false)
-	for name, changed := range map[string]cage.Config{"primary": primary, "backup": backup, "public fallback": public, "node resolvers": bootstrap} {
+	bootstrap.DNS = orvo.NewDNSOptions(nil, []string{"https://223.5.5.5/dns-query"}, false)
+	for name, changed := range map[string]orvo.Config{"primary": primary, "backup": backup, "public fallback": public, "node resolvers": bootstrap} {
 		if !proxyDNSOutdated(store, changed) {
 			t.Fatalf("%s change not detected", name)
 		}

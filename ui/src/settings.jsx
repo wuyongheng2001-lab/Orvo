@@ -278,16 +278,16 @@ export function SettingsPanel({
     document.getElementById("settings-back")?.focus();
     const dismiss = (event) => {
       if (document.querySelector('[role="dialog"]')) return;
-      if (event.type === "cage-close-modal" || event.key === "Escape") {
+      if (event.type === "orvo-close-modal" || event.key === "Escape") {
         event.preventDefault();
         closeRef.current();
       }
     };
     document.addEventListener("keydown", dismiss);
-    document.addEventListener("cage-close-modal", dismiss);
+    document.addEventListener("orvo-close-modal", dismiss);
     return () => {
       document.removeEventListener("keydown", dismiss);
-      document.removeEventListener("cage-close-modal", dismiss);
+      document.removeEventListener("orvo-close-modal", dismiss);
       previous?.focus?.();
     };
   }, []);
@@ -526,7 +526,7 @@ export function SettingsPanel({
               <>
                 <div className="section-title">
                   <h3>{tr("时区与语言")}</h3>
-                  <p>{tr("这些设置作用于 Cage 内的系统、CLI 和浏览器。")}</p>
+                  <p>{tr("这些设置作用于 Orvo 内的系统、CLI 和浏览器。")}</p>
                 </div>
                 <div className="settings-card">
                   <label
@@ -824,7 +824,7 @@ export function SettingsPanel({
               <>
                 <div className="section-title">
                   <h3>{tr("环境与恢复")}</h3>
-                  <p>{isRemoteClient() ? tr("项目位于云端，Cage 中的改动会直接保存到云端文件。") : tr("所有项目共用一个 Cage 环境")}</p>
+                  <p>{isRemoteClient() ? tr("项目位于云端，Orvo 中的改动会直接保存到云端文件。") : tr("所有项目共用一个 Orvo 环境")}</p>
                 </div>
                 <div className="settings-card">
                   <div className="settings-row">

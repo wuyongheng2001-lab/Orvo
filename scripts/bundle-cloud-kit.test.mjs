@@ -10,12 +10,12 @@ import test from "node:test";
 const script = fileURLToPath(new URL("./bundle-cloud-kit.mjs", import.meta.url));
 
 function offlineKits(t) {
-  const root = mkdtempSync(path.join(os.tmpdir(), "cage-bundle-test-"));
+  const root = mkdtempSync(path.join(os.tmpdir(), "orvo-bundle-test-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const env = { ...process.env };
-  delete env.CAGE_CLOUD_KIT_ARCHES;
+  delete env.ORVO_CLOUD_KIT_ARCHES;
   const files = {};
-  for (const [arch, variable] of [["amd64", "CAGE_CLOUD_KIT"], ["arm64", "CAGE_CLOUD_KIT_ARM64"]]) {
+  for (const [arch, variable] of [["amd64", "ORVO_CLOUD_KIT"], ["arm64", "ORVO_CLOUD_KIT_ARM64"]]) {
     const file = path.join(root, arch + ".tar");
     writeFileSync(file, arch + " archive");
     writeFileSync(file + ".sha256", createHash("sha256").update(readFileSync(file)).digest("hex") + "\n");
@@ -26,7 +26,7 @@ function offlineKits(t) {
 
 test("默认构建仍只复制 amd64 包", t => {
   const { root, env, files } = offlineKits(t);
-  delete env.CAGE_CLOUD_KIT_ARM64;
+  delete env.ORVO_CLOUD_KIT_ARM64;
   const output = path.join(root, "default");
   mkdirSync(output);
   execFileSync(process.execPath, [script, output], { env });
@@ -38,7 +38,7 @@ test("桌面双架构构建独立打包并保留两个校验值", t => {
   const { root, env, files } = offlineKits(t);
   const output = path.join(root, "both");
   mkdirSync(output);
-  execFileSync(process.execPath, [script, output], { env: { ...env, CAGE_CLOUD_KIT_ARCHES: "all" } });
+  execFileSync(process.execPath, [script, output], { env: { ...env, ORVO_CLOUD_KIT_ARCHES: "all" } });
   for (const arch of ["amd64", "arm64"]) {
     const target = path.join(output, "cloud-linux-" + arch + ".tar");
     assert.deepEqual(readFileSync(target), readFileSync(files[arch]));
@@ -48,7 +48,7 @@ test("桌面双架构构建独立打包并保留两个校验值", t => {
 
 test("显式选择 ARM64 时拒绝退回 amd64 或继续使用损坏的包", t => {
   const { root, env, files } = offlineKits(t);
-  delete env.CAGE_CLOUD_KIT;
+  delete env.ORVO_CLOUD_KIT;
   writeFileSync(files.arm64, "wrong checksum");
   const result = spawnSync(process.execPath, [script, "--arch", "arm64", path.join(root, "corrupt")], {
     env, encoding: "utf8", timeout: 10000,

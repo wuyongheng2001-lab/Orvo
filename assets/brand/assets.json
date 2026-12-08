@@ -1,6 +1,6 @@
 {
   "master": "assets/brand/orvo.svg",
-  "masterSha256": "dd000f6ba135af227e93cf782f8977e94b3d0d9b6bcf46793084a66093d8c084",
+  "masterSha256": "f0c791aed8c5bb44cad311b9f369171d1b1ecba81faa9570fd9ff83b8c6d91c7",
   "outputs": [
     {
       "path": "packaging/windows/Orvo.ico",
@@ -15,7 +15,7 @@
       "sha256": "754ef046e364172bd5a3a9f51f04a6ab675b9a05280d32c3fc9a226a11d54422"
     },
     {
-      "path": "ui/public/cage.png",
+      "path": "ui/public/orvo.png",
       "sha256": "754ef046e364172bd5a3a9f51f04a6ab675b9a05280d32c3fc9a226a11d54422"
     },
     {

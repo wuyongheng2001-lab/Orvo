@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/mobilelink"
-	"github.com/Lee-xeo/Claude-Cage/internal/relay"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mobilelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/relay"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotelink"
 )
 
 // Reload the password account from disk so access comes from Remember me alone.
@@ -82,7 +82,7 @@ func TestDesktopPhonePairingLifecycle(t *testing.T) {
 	}
 	w := manage(s, "POST")
 	var code struct{ Manual, Image string }
-	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &code) != nil || !strings.HasPrefix(code.Manual, "CAGE-") || !strings.HasPrefix(code.Image, "data:image/png;base64,") {
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &code) != nil || !strings.HasPrefix(code.Manual, "ORVO-") || !strings.HasPrefix(code.Image, "data:image/png;base64,") {
 		t.Fatalf("desktop pairing code unavailable (HTTP %d)", w.Code)
 	}
 	credentials, err := mobilelink.RedeemPair(ctx, code.Manual, origin, phone.Pin)

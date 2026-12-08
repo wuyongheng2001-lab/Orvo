@@ -10,13 +10,13 @@ import (
 func TestWindowsSocketDirProblem(t *testing.T) {
 	excluded := []string{`C:\Users\dev\AppData\Local`, `C:\Users\dev\AppData\Roaming`, `C:\Users\dev\AppData\Local\Temp`}
 	for dir, ok := range map[string]bool{
-		`C:\Users\dev\.cage-agents\run`:         true,
-		`d:\cage\run`:                           true,
-		`C:\Users\鲸落\.cage-agents\run`:          false,
+		`C:\Users\dev\.orvo\run`:         true,
+		`d:\orvo\run`:                           true,
+		`C:\Users\鲸落\.orvo\run`:          false,
 		`\\server\share\run`:                    false,
 		`run`:                                   false,
 		`C:\Users\dev\AppData\Local\Temp\x`:     false,
-		`c:\users\DEV\appdata\local. \cage`:     false,
+		`c:\users\DEV\appdata\local. \orvo`:     false,
 		`C:\Users\dev\AppDataX\run`:             true,
 		`C:\` + strings.Repeat("a", 100):        false,
 		`C:\` + strings.Repeat("a", 107-3-48):   true,
@@ -77,9 +77,9 @@ func (f *fakeSocketFS) fs() windowsSocketFS {
 
 func TestChooseWindowsSocketDir(t *testing.T) {
 	excluded := []string{`C:\Users\鲸落\AppData\Local`}
-	f := &fakeSocketFS{existing: map[string]bool{}, short: map[string]string{`C:\Users\鲸落\.cage-agents\run`: `C:\Users\9B9E~1\.CLAUD~1\run`}}
-	candidates := WindowsSocketDirCandidates(`C:\Users\鲸落\.cage-agents`, `C:\Users\鲸落`, "abc")
-	if candidates[0] != `C:\Users\鲸落\.cage-agents\run` || candidates[1] != `C:\Users\鲸落\.cage-run\abc` {
+	f := &fakeSocketFS{existing: map[string]bool{}, short: map[string]string{`C:\Users\鲸落\.orvo\run`: `C:\Users\9B9E~1\.CLAUD~1\run`}}
+	candidates := WindowsSocketDirCandidates(`C:\Users\鲸落\.orvo`, `C:\Users\鲸落`, "abc")
+	if candidates[0] != `C:\Users\鲸落\.orvo\run` || candidates[1] != `C:\Users\鲸落\.orvo-run\abc` {
 		t.Fatalf("candidates: %q", candidates)
 	}
 	// A lookup before the core made the directory does not settle on
@@ -94,19 +94,19 @@ func TestChooseWindowsSocketDir(t *testing.T) {
 		t.Fatalf("lookup after creation: %q, %v", got, err)
 	}
 	// A profile in AppData is never used, not even through an alias.
-	appData := WindowsSocketDirCandidates(`C:\Users\鲸落\AppData\Local\cage`, `C:\Users\鲸落`, "abc")
-	f.short[`C:\Users\鲸落\AppData\Local\cage\run`] = `C:\Users\9B9E~1\AppData\Local\cage\run`
-	f.short[`C:\Users\鲸落\.cage-run\abc`] = `C:\Users\9B9E~1\.cage-run\abc`
-	if got, err := chooseWindowsSocketDir(appData, 48, excluded, f.fs(), true); err != nil || got != `C:\Users\9B9E~1\.cage-run\abc` {
+	appData := WindowsSocketDirCandidates(`C:\Users\鲸落\AppData\Local\orvo`, `C:\Users\鲸落`, "abc")
+	f.short[`C:\Users\鲸落\AppData\Local\orvo\run`] = `C:\Users\9B9E~1\AppData\Local\orvo\run`
+	f.short[`C:\Users\鲸落\.orvo-run\abc`] = `C:\Users\9B9E~1\.orvo-run\abc`
+	if got, err := chooseWindowsSocketDir(appData, 48, excluded, f.fs(), true); err != nil || got != `C:\Users\9B9E~1\.orvo-run\abc` {
 		t.Fatalf("AppData profile: %q, %v", got, err)
 	}
-	delete(f.short, `C:\Users\鲸落\.cage-run\abc`)
-	delete(f.short, `C:\Users\鲸落\.cage-agents\run`)
+	delete(f.short, `C:\Users\鲸落\.orvo-run\abc`)
+	delete(f.short, `C:\Users\鲸落\.orvo\run`)
 	if _, err := chooseWindowsSocketDir(candidates, 48, excluded, f.fs(), true); !errors.Is(err, errSocketDirUnusable) {
 		t.Fatalf("no ASCII spelling must fail clearly: %v", err)
 	}
 	f.made = nil
-	if got, err := chooseWindowsSocketDir([]string{`C:\Users\dev\.cage-agents\run`}, 48, excluded, f.fs(), true); err != nil || got != `C:\Users\dev\.cage-agents\run` || len(f.made) != 0 {
+	if got, err := chooseWindowsSocketDir([]string{`C:\Users\dev\.orvo\run`}, 48, excluded, f.fs(), true); err != nil || got != `C:\Users\dev\.orvo\run` || len(f.made) != 0 {
 		t.Fatalf("ASCII profile: %q, %v, made %q", got, err, f.made)
 	}
 }
@@ -117,16 +117,16 @@ func TestChooseWindowsSocketDir(t *testing.T) {
 // same directory, or the window shows the core as stopped and restarts it.
 func TestWindowsSocketDirIsTheSameForEveryProcess(t *testing.T) {
 	excluded := []string{`C:\Users\dev\AppData\Local`}
-	candidates := WindowsSocketDirCandidates(`E:\cage-profile`, `C:\Users\dev`, "abc")
+	candidates := WindowsSocketDirCandidates(`E:\orvo-profile`, `C:\Users\dev`, "abc")
 	for _, existing := range []map[string]bool{
 		{},
-		{`E:\cage-profile\run`: true},
-		{`E:\cage-profile\run`: true, `C:\Users\dev\.cage-run\abc`: true},
-		{`C:\Users\dev\.cage-run\abc`: true},
+		{`E:\orvo-profile\run`: true},
+		{`E:\orvo-profile\run`: true, `C:\Users\dev\.orvo-run\abc`: true},
+		{`C:\Users\dev\.orvo-run\abc`: true},
 	} {
 		f := &fakeSocketFS{existing: existing, noACLs: []string{`E:\`}, short: map[string]string{}}
 		created, err := chooseWindowsSocketDir(candidates, 48, excluded, f.fs(), true)
-		if err != nil || created != `C:\Users\dev\.cage-run\abc` {
+		if err != nil || created != `C:\Users\dev\.orvo-run\abc` {
 			t.Fatalf("existing %v: core chose %q, %v", existing, created, err)
 		}
 		looked, err := chooseWindowsSocketDir(candidates, 48, excluded, f.fs(), false)
@@ -135,10 +135,10 @@ func TestWindowsSocketDirIsTheSameForEveryProcess(t *testing.T) {
 		}
 	}
 	// On NTFS the profile's own directory is used by all, existing or not.
-	f := &fakeSocketFS{existing: map[string]bool{`C:\Users\dev\.cage-run\abc`: true}, short: map[string]string{}}
-	ntfs := WindowsSocketDirCandidates(`D:\cage-profile`, `C:\Users\dev`, "abc")
+	f := &fakeSocketFS{existing: map[string]bool{`C:\Users\dev\.orvo-run\abc`: true}, short: map[string]string{}}
+	ntfs := WindowsSocketDirCandidates(`D:\orvo-profile`, `C:\Users\dev`, "abc")
 	for _, create := range []bool{true, false} {
-		if got, err := chooseWindowsSocketDir(ntfs, 48, excluded, f.fs(), create); err != nil || got != `D:\cage-profile\run` {
+		if got, err := chooseWindowsSocketDir(ntfs, 48, excluded, f.fs(), create); err != nil || got != `D:\orvo-profile\run` {
 			t.Fatalf("create=%v: %q, %v", create, got, err)
 		}
 	}
@@ -149,9 +149,9 @@ func TestWindowsSocketDirIsTheSameForEveryProcess(t *testing.T) {
 // system drive, and every process finds the same one.
 func TestWindowsSocketDirFallsBackToSystemDrive(t *testing.T) {
 	excluded := []string{`C:\Users\鲸落\AppData\Local`}
-	profile := `C:\Users\鲸落\.cage-agents`
+	profile := `C:\Users\鲸落\.orvo`
 	system := WindowsSystemSocketDir("C:", "S-1-5-21-1-2-3-1001", profile)
-	if !strings.HasPrefix(system, `C:\CageRun-`) || windowsSocketDirProblem(system, 48, excluded) != nil {
+	if !strings.HasPrefix(system, `C:\OrvoRun-`) || windowsSocketDirProblem(system, 48, excluded) != nil {
 		t.Fatalf("system drive directory %q unusable", system)
 	}
 	if system != WindowsSystemSocketDir("C:", "S-1-5-21-1-2-3-1001", profile) ||
@@ -162,8 +162,8 @@ func TestWindowsSocketDirFallsBackToSystemDrive(t *testing.T) {
 	candidates := append(WindowsSocketDirCandidates(profile, `C:\Users\鲸落`, "abc"), system)
 	// The alias Windows gives still contains the Chinese user name.
 	f := &fakeSocketFS{existing: map[string]bool{}, short: map[string]string{
-		`C:\Users\鲸落\.cage-agents\run`: `C:\Users\鲸落\CLAUDE~1\run`,
-		`C:\Users\鲸落\.cage-run\abc`:    `C:\Users\鲸落\CAGE-R~1\abc`,
+		`C:\Users\鲸落\.orvo\run`: `C:\Users\鲸落\CLAUDE~1\run`,
+		`C:\Users\鲸落\.orvo-run\abc`:    `C:\Users\鲸落\ORVO-R~1\abc`,
 	}}
 	if _, err := chooseWindowsSocketDir(candidates, 48, excluded, f.fs(), false); !errors.Is(err, errSocketDirNotCreated) {
 		t.Fatalf("lookup before creation: %v", err)
@@ -183,14 +183,14 @@ func TestWindowsSocketDirFallsBackToSystemDrive(t *testing.T) {
 		t.Fatalf("lookup of %q: %v, made private %q", looked, err, f.madePrivate)
 	}
 	// Earlier candidates that work keep being used.
-	ascii := append(WindowsSocketDirCandidates(`C:\Users\dev\.cage-agents`, `C:\Users\dev`, "abc"), system)
+	ascii := append(WindowsSocketDirCandidates(`C:\Users\dev\.orvo`, `C:\Users\dev`, "abc"), system)
 	for _, create := range []bool{true, false} {
 		f := &fakeSocketFS{existing: map[string]bool{system: true}, short: map[string]string{}}
-		if got, err := chooseWindowsSocketDir(ascii, 48, excluded, f.fs(), create); err != nil || got != `C:\Users\dev\.cage-agents\run` {
+		if got, err := chooseWindowsSocketDir(ascii, 48, excluded, f.fs(), create); err != nil || got != `C:\Users\dev\.orvo\run` {
 			t.Fatalf("ASCII profile, create=%v: %q, %v", create, got, err)
 		}
 	}
-	f = &fakeSocketFS{existing: map[string]bool{}, short: map[string]string{`C:\Users\鲸落\.cage-agents\run`: `C:\Users\9B9E~1\.CLAUD~1\run`}}
+	f = &fakeSocketFS{existing: map[string]bool{}, short: map[string]string{`C:\Users\鲸落\.orvo\run`: `C:\Users\9B9E~1\.CLAUD~1\run`}}
 	if got, err := chooseWindowsSocketDir(candidates, 48, excluded, f.fs(), true); err != nil || got != `C:\Users\9B9E~1\.CLAUD~1\run` {
 		t.Fatalf("ASCII alias: %q, %v", got, err)
 	}
@@ -200,7 +200,7 @@ func TestWindowsSocketDirFallsBackToSystemDrive(t *testing.T) {
 // directory there that is not the current user's own private one is
 // refused, never adopted.
 func TestSystemDriveSocketDirRefusesForeignDirectory(t *testing.T) {
-	system := WindowsSystemSocketDir("C:", "S-1-5-21-1-2-3-1001", `C:\Users\鲸落\.cage-agents`)
+	system := WindowsSystemSocketDir("C:", "S-1-5-21-1-2-3-1001", `C:\Users\鲸落\.orvo`)
 	for _, create := range []bool{true, false} {
 		f := &fakeSocketFS{existing: map[string]bool{system: true}, foreign: map[string]bool{system: true}}
 		if err := openSharedSocketDir(system, f.fs(), create); err == nil || errors.Is(err, errSocketDirNotCreated) {

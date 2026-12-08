@@ -4,10 +4,10 @@ import { fileURLToPath } from "node:url";
 import { createWorkbench } from "./workbench-fixture.mjs";
 import { startDisplay } from "./rfb-wire-fixture.mjs";
 
-const engine = process.env.CAGE_TEST_BROWSER || "chromium";
+const engine = process.env.ORVO_TEST_BROWSER || "chromium";
 const output = new URL(`../../docs/test-reports/2026-11-07-browser-vertical-tabs/${engine}/`, import.meta.url);
 await fs.mkdir(output, { recursive: true });
-const display = await startDisplay(process.env.CAGE_UI_URL || "http://127.0.0.1:5198", { frameInterval: 200 });
+const display = await startDisplay(process.env.ORVO_UI_URL || "http://127.0.0.1:5198", { frameInterval: 200 });
 const { browser, page, state, errors } = await createWorkbench({ url: display.url, mockWebSockets: engine === "webkit" });
 page.setDefaultTimeout(10000);
 const checks = [];
@@ -45,7 +45,7 @@ try {
   const surface = await page.locator(".remote-view").elementHandle();
   await openSettings();
   const picker = page.getByRole("combobox", { name: "标签栏布局", exact: true });
-  const help = settings.getByText("浏览器设置页跟随 Cage 当前的字体与配色。", { exact: true });
+  const help = settings.getByText("浏览器设置页跟随 Orvo 当前的字体与配色。", { exact: true });
   await settings.locator('.browser-settings-section').evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
   const before = await help.boundingBox();
   await picker.click();

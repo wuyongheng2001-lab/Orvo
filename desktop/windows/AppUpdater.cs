@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Channels;
 
-namespace Cage.Windows;
+namespace Orvo.Windows;
 
 internal sealed class AppUpdater : IDisposable
 {
@@ -21,15 +21,17 @@ internal sealed class AppUpdater : IDisposable
     private InstallPlan? prepared;
     private bool commitRequested;
     private readonly bool standaloneCLI;
+    private readonly bool manualUpdatesOnly;
     private ChannelWriter<Dictionary<string, object?>>? cliProgress;
 
-    public AppUpdater(Action<Dictionary<string, object?>> changed, Action quit, Action reconnect, Func<string>? readPublisher = null, Action<string>? report = null, Func<bool>? canUpgradeUnsigned = null, bool standaloneCLI = false)
+    public AppUpdater(Action<Dictionary<string, object?>> changed, Action quit, Action reconnect, Func<string>? readPublisher = null, Action<string>? report = null, Func<bool>? canUpgradeUnsigned = null, bool standaloneCLI = false, bool manualUpdatesOnly = true)
     {
         this.changed = changed; this.quit = quit; this.reconnect = reconnect;
         this.readPublisher = readPublisher ?? Authenticode.OwnPublisher;
         this.canUpgradeUnsigned = canUpgradeUnsigned ?? DefaultCanUpgradeUnsigned;
         this.report = report;
         this.standaloneCLI = standaloneCLI;
+        this.manualUpdatesOnly = manualUpdatesOnly;
         if (standaloneCLI) return;
         try
         {
@@ -51,11 +53,11 @@ internal sealed class AppUpdater : IDisposable
     public Dictionary<string, object?> Handle(string operation)
     {
         if (cliProgress != null && operation != "status")
-            return new(state) { ["message"] = "此次更新由终端发起，请在运行 cage update 的终端确认或取消" };
-        if (IsAgentEdition())
+            return new(state) { ["message"] = "此次更新由终端发起，请在运行 orvo update 的终端确认或取消" };
+        if (manualUpdatesOnly)
         {
             if (state["phase"] as string != "manual" || operation != "status")
-                Change("manual", "Orvo 序间 独立构建不接收原版自动更新，请使用本目录构建的新安装包。");
+                Change("manual", "Orvo 独立构建不接收原版自动更新，请使用本目录构建的新安装包。");
             return new(state);
         }
         if (operation is "check" or "install" &&
@@ -78,8 +80,6 @@ internal sealed class AppUpdater : IDisposable
         }
         return new(state);
     }
-
-    private static bool IsAgentEdition() => true;
 
     private void Ready(InstallPlan plan)
     {
@@ -111,7 +111,7 @@ internal sealed class AppUpdater : IDisposable
             };
         }
         if (publisher == null && record.Text("phase") == "available")
-            Change("manual", "当前 Windows 程序未签名或签名无法验证，请从官方发布页下载安装包，退出 Cage 后安装到原位置；配置、凭据、项目和虚拟机磁盘会保留。");
+            Change("manual", "当前 Windows 程序未签名或签名无法验证，请从官方发布页下载安装包，退出 Orvo 后安装到原位置；配置、凭据、项目和虚拟机磁盘会保留。");
         else
         {
             state["officialUpgrade"] = record.Text("phase") != "current" && unsignedSource;
@@ -171,16 +171,16 @@ internal sealed class AppUpdater : IDisposable
 
     private static bool DefaultCanUpgradeUnsigned()
     {
-        if (Environment.GetEnvironmentVariable("CAGE_DISABLE_OFFICIAL_UPGRADE") == "1") return false;
+        if (Environment.GetEnvironmentVariable("ORVO_DISABLE_OFFICIAL_UPGRADE") == "1") return false;
         try
         {
             var target = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
             if (string.IsNullOrEmpty(target)) return false;
             UpdatePolicy.PlainPath(target);
-            var idPath = Path.Combine(target, "Cage.install-id");
+            var idPath = Path.Combine(target, "Orvo.install-id");
             if (!File.Exists(idPath)) return false;
             UpdatePolicy.PlainPath(idPath);
-            return File.ReadAllText(idPath).Trim() == "io.github.lee-xeo.cage-agents";
+            return File.ReadAllText(idPath).Trim() == "io.github.wuyongheng2001-lab.orvo";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
         {
@@ -196,11 +196,11 @@ internal sealed class AppUpdater : IDisposable
 
     public void MarkReady()
     {
-        if (!Guid.TryParse(Environment.GetEnvironmentVariable("CAGE_UPDATE_CONFIRMATION"), out var token)) return;
+        if (!Guid.TryParse(Environment.GetEnvironmentVariable("ORVO_UPDATE_CONFIRMATION"), out var token)) return;
         Directory.CreateDirectory(Root); UpdatePolicy.PlainPath(Root);
         File.WriteAllText(Path.Combine(Root, "launch-" + token + ".json"), JsonSerializer.Serialize(new { version = Version }));
-        Change("current", "Cage 已更新至 " + Version);
-        Environment.SetEnvironmentVariable("CAGE_UPDATE_CONFIRMATION", null);
+        Change("current", "Orvo 已更新至 " + Version);
+        Environment.SetEnvironmentVariable("ORVO_UPDATE_CONFIRMATION", null);
     }
 
     private async Task Run(bool checkOnly)
@@ -219,7 +219,7 @@ internal sealed class AppUpdater : IDisposable
         try
         {
             // Signed installs pin strictly to their own certificate. Eligible
-            // unsigned source builds installed via the Cage installer may
+            // unsigned source builds installed via the Orvo installer may
             // upgrade in-place to the pinned official signed release; all other
             // unsigned builds fall back to manual download without auto-replacing.
             string? publisher = null;
@@ -329,7 +329,7 @@ internal sealed class AppUpdater : IDisposable
             var (exit, data) = await Backend.Json(["prepare-update", "--json"], token);
             if (data.Text("status") == "stop_required")
             {
-                throw new IOException(clients == null ? "环境仍在运行，请在工作台停止环境后重试安装" : "环境仍在运行，请先执行 cage stop，再运行 cage update");
+                throw new IOException(clients == null ? "环境仍在运行，请在工作台停止环境后重试安装" : "环境仍在运行，请先执行 orvo stop，再运行 orvo update");
             }
             if (exit != 0 || data.Text("status") != "prepared") throw new IOException(data.Text("message") is { Length: > 0 } detail ? detail : "环境未能安全停止");
             if (helper.HasExited) throw new IOException("安装程序已退出，原应用已保留");
@@ -340,7 +340,7 @@ internal sealed class AppUpdater : IDisposable
             {
                 await helper.StandardInput.WriteLineAsync("COMMIT"); await helper.StandardInput.FlushAsync(token);
                 helper.StandardInput.Close();
-                Change("installing", "正在安装并重启 Cage");
+                Change("installing", "正在安装并重启 Orvo");
                 if (handedOff != null)
                 {
                     if (await helper.StandardOutput.ReadLineAsync(token) != "COMMITTED") throw new IOException("未收到安全安装程序的接手确认，请检查更新结果");

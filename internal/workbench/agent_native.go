@@ -129,7 +129,7 @@ func (s *Server) agentNative(w http.ResponseWriter, r *http.Request) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	if r.Method == "POST" {
-		until, ok := q.windows[r.Header.Get("X-Cage-Agent-Window")]
+		until, ok := q.windows[r.Header.Get("X-Orvo-Agent-Window")]
 		if !ok || time.Now().After(until) {
 			http.Error(w, "Native window proof required", 403)
 			return
@@ -177,7 +177,7 @@ func (s *Server) agentNative(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) claimAgentNative(w http.ResponseWriter, r *http.Request) {
 	q := &s.agentNativeQueue
-	proof := r.Header.Get("X-Cage-Agent-Window")
+	proof := r.Header.Get("X-Orvo-Agent-Window")
 	wait := time.Duration(0)
 	if raw := r.URL.Query().Get("wait"); raw != "" {
 		if seconds, err := strconv.Atoi(raw); err == nil && seconds > 0 {

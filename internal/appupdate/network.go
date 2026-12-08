@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/hostproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostproxy"
 )
 
 // Application maintenance follows host proxy settings first. The managed route
@@ -86,7 +86,7 @@ type routeBody struct {
 type networkUnavailableError struct{ cause error }
 
 func (e *networkUnavailableError) Error() string {
-	return "主机网络无法连接更新源，Cage 代理也不可用：" + e.cause.Error()
+	return "主机网络无法连接更新源，Orvo 代理也不可用：" + e.cause.Error()
 }
 func (e *networkUnavailableError) Unwrap() error { return e.cause }
 

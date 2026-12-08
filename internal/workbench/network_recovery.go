@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/usererror"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
 )
 
 type networkRecovery struct {
@@ -39,14 +39,14 @@ func (s *Server) networkRecoveryMessageLocked(now time.Time) string {
 
 func (s *Server) networkRecoveryStatusLocked(now time.Time) (string, *time.Time) {
 	r := s.recovery
-	if r.RunID == "" || s.networkPaused || s.closing || s.safety.pauseVersion != r.PauseVersion || s.safety.Gate == nil || s.safety.Gate.RunID != r.RunID || s.safety.Gate.Configuration != r.Configuration || s.safety.Gate.Mode == cage.GateOpen {
+	if r.RunID == "" || s.networkPaused || s.closing || s.safety.pauseVersion != r.PauseVersion || s.safety.Gate == nil || s.safety.Gate.RunID != r.RunID || s.safety.Gate.Configuration != r.Configuration || s.safety.Gate.Mode == orvo.GateOpen {
 		return "", nil
 	}
-	if s.safety.Gate.Mode == cage.GateClosed && s.safety.Gate.Epoch != r.Epoch {
+	if s.safety.Gate.Mode == orvo.GateClosed && s.safety.Gate.Epoch != r.Epoch {
 		return "", nil // A newer closure must not promise this recovery will run.
 	}
 	job := s.jobs.snapshot()
-	if s.safety.Gate.Mode != cage.GateClosed && (!job.Running || job.Kind != "network-recovery") {
+	if s.safety.Gate.Mode != orvo.GateClosed && (!job.Running || job.Kind != "network-recovery") {
 		return "", nil // A manual check owns the next transition.
 	}
 	if job.Running {
@@ -71,18 +71,18 @@ func (s *Server) networkRecoveryStatusLocked(now time.Time) (string, *time.Time)
 	return "自动重检正在等待后台调度", nil
 }
 
-func (s *Server) scheduleNetworkRecovery(state cage.GateStatus) {
+func (s *Server) scheduleNetworkRecovery(state orvo.GateStatus) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.networkPaused || s.closing || state.Mode != cage.GateClosed || state.Report == nil {
+	if s.networkPaused || s.closing || state.Mode != orvo.GateClosed || state.Report == nil {
 		return
 	}
 	s.recovery = networkRecovery{RunID: state.RunID, Configuration: state.Configuration, Epoch: state.Epoch, PauseVersion: s.safety.pauseVersion, Next: time.Now().Add(15 * time.Second)}
 	diagnostics.Log("warn", "network", "temporary monitoring failure; full recheck scheduled: "+state.Reason)
 }
 
-func recoveryMatches(r networkRecovery, state cage.GateStatus, configuration string, paused bool, generation uint64) bool {
-	return r.RunID != "" && !paused && generation == r.PauseVersion && state.RunID == r.RunID && state.Configuration == r.Configuration && configuration == r.Configuration && state.Epoch == r.Epoch && state.Mode == cage.GateClosed
+func recoveryMatches(r networkRecovery, state orvo.GateStatus, configuration string, paused bool, generation uint64) bool {
+	return r.RunID != "" && !paused && generation == r.PauseVersion && state.RunID == r.RunID && state.Configuration == r.Configuration && configuration == r.Configuration && state.Epoch == r.Epoch && state.Mode == orvo.GateClosed
 }
 
 // Called with s.op held. Admission uses the ordinary job queue and never changes
@@ -116,7 +116,7 @@ func (s *Server) recoverNetwork() {
 	}
 	// The resource manager refreshes UpdatedAt even when a sample fails.
 	// Only a recent pressure measurement should postpone the full gate check.
-	resources, err := cage.ReadResourceStatus(s.instanceDir())
+	resources, err := orvo.ReadResourceStatus(s.instanceDir())
 	guestPressure := resources.Pressure && time.Since(resources.ObservedAt) <= 10*time.Second
 	if err == nil && (guestPressure || resources.HostPressure) {
 		s.mu.Lock()
@@ -190,7 +190,7 @@ func (s *Server) runNetworkRecovery(expected networkRecovery, recheck func() err
 func (s *Server) finishNetworkRecovery(expected networkRecovery, err error) error {
 	// A failed full check changes the gate epoch. Keep that exact epoch for the
 	// next attempt, while preserving user/configuration changes as cancellation.
-	var current cage.GateStatus
+	var current orvo.GateStatus
 	if err != nil {
 		if client, e := s.gateClient(); e == nil {
 			ctx, cancel := context.WithTimeout(s.lifetimeContext(), 3*time.Second)
@@ -203,12 +203,12 @@ func (s *Server) finishNetworkRecovery(expected networkRecovery, err error) erro
 	if s.recovery != expected {
 		return err
 	}
-	if err == nil || s.closing || s.networkPaused || s.safety.pauseVersion != expected.PauseVersion || errors.Is(err, context.Canceled) || errors.Is(err, cage.ErrObservationSuperseded) {
+	if err == nil || s.closing || s.networkPaused || s.safety.pauseVersion != expected.PauseVersion || errors.Is(err, context.Canceled) || errors.Is(err, orvo.ErrObservationSuperseded) {
 		s.recovery = networkRecovery{}
 		return err
 	}
 	if current.RunID != "" {
-		if current.RunID != expected.RunID || current.Configuration != expected.Configuration || current.Mode != cage.GateClosed {
+		if current.RunID != expected.RunID || current.Configuration != expected.Configuration || current.Mode != orvo.GateClosed {
 			s.recovery = networkRecovery{}
 			return err
 		}

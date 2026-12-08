@@ -9,7 +9,7 @@ function Assert-LinksRejected {
     if (-not $rejected) { throw "Placeholder links passed the build check: $Reason" }
 }
 
-$root = Join-Path (Get-WindowsWorkbenchTestBase) ('cage-repository-links-test-' + [guid]::NewGuid().ToString('N'))
+$root = Join-Path (Get-WindowsWorkbenchTestBase) ('orvo-repository-links-test-' + [guid]::NewGuid().ToString('N'))
 $plain = "$root-plain"
 [void][IO.Directory]::CreateDirectory($root)
 [void][IO.Directory]::CreateDirectory($plain)
@@ -58,7 +58,7 @@ try {
         $localContent = "locally edited template (undo=$undo)"
         [IO.File]::WriteAllText($link, $localContent)
         & $repair -Repository $root -Undo:$undo
-        $backups = @(Get-ChildItem -LiteralPath (Join-Path $root '.git/cage-link-backups') -Recurse -File -Filter 'debian.yaml' |
+        $backups = @(Get-ChildItem -LiteralPath (Join-Path $root '.git/orvo-link-backups') -Recurse -File -Filter 'debian.yaml' |
             Where-Object { [IO.File]::ReadAllText($_.FullName) -ceq $localContent })
         if ($backups.Count -ne 1) { throw "Lost the local edit during repair (undo=$undo)." }
         if (-not $undo) {

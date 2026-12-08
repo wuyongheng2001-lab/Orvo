@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 	"github.com/miekg/dns"
 	"go.yaml.in/yaml/v3"
 )
@@ -29,7 +29,7 @@ import (
 // bind connections to this machine's own addresses, so that failure needs a
 // node elsewhere.
 func TestCoreLogNamesTheStepADialStoppedAt(t *testing.T) {
-	if os.Getenv("CAGE_PROXY_INTEGRATION") != "1" {
+	if os.Getenv("ORVO_PROXY_INTEGRATION") != "1" {
 		t.Skip("requires a test binary beside the bundled Mihomo")
 	}
 	core, err := CorePath()
@@ -149,7 +149,7 @@ func TestCoreLogNamesTheStepADialStoppedAt(t *testing.T) {
 	if err := Write(path, raw); err != nil {
 		t.Fatal(err)
 	}
-	// The core's output goes where it goes when Cage runs it.
+	// The core's output goes where it goes when Orvo runs it.
 	store := diagnostics.New(profile)
 	output := CoreLogStream(store, profile, "warn")
 	cmd := exec.Command(core, "-d", Dir(profile), "-f", path)

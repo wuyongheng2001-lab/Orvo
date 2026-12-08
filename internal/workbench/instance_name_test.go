@@ -10,10 +10,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/cli"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/cli"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 )
 
 func TestControllerNamesMatchCLIForIndependentProfiles(t *testing.T) {
@@ -42,7 +42,7 @@ func TestControllerNamesMatchCLIForIndependentProfiles(t *testing.T) {
 	b := &Server{profile: filepath.Join(root, "another-profile")}
 	cliName := func(s *Server) string {
 		t.Helper()
-		t.Setenv(cage.ConfigEnv, filepath.Join(s.profile, "config.json"))
+		t.Setenv(orvo.ConfigEnv, filepath.Join(s.profile, "config.json"))
 		t.Setenv("AGENT_VM_STATE_DIR", filepath.Join(s.profile, "state"))
 		t.Setenv("AGENT_VM_LIMA_HOME", filepath.Join(s.profile, "state", "lima"))
 		var out, stderr bytes.Buffer
@@ -89,11 +89,11 @@ func TestControllerNamesMatchCLIForIndependentProfiles(t *testing.T) {
 		}()
 	}
 	wg.Wait()
-	loc, err := cage.GetStorageLocation(b.profile)
+	loc, err := orvo.GetStorageLocation(b.profile)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = cage.MoveStorage(context.Background(), b.profile, filepath.Join(root, strings.Repeat("data-", 10)), loc, nil); err != nil {
+	if _, err = orvo.MoveStorage(context.Background(), b.profile, filepath.Join(root, strings.Repeat("data-", 10)), loc, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got := cliName(b); got != bn || b.sshTarget() != "lima-"+bn {

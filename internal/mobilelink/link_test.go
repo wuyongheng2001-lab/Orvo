@@ -21,10 +21,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/mobilelink"
-	"github.com/Lee-xeo/Claude-Cage/internal/mobilelink/nativeclient"
-	"github.com/Lee-xeo/Claude-Cage/internal/relay"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mobilelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mobilelink/nativeclient"
+	"github.com/wuyongheng2001-lab/Orvo/internal/relay"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotelink"
 	"github.com/gorilla/websocket"
 	"golang.org/x/net/http2"
 )
@@ -64,7 +64,7 @@ func newFixture(t *testing.T) *fixture {
 			return
 		}
 		_, port, _ := net.SplitHostPort(r.Host)
-		name := "cage_session_" + port
+		name := "orvo_session_" + port
 		if r.URL.Path == "/api/session" {
 			var in struct{ Token string }
 			if r.Method != http.MethodPost || json.NewDecoder(r.Body).Decode(&in) != nil || in.Token != ticket {
@@ -268,12 +268,12 @@ func TestPairedPeerCannotBypassHostFilter(t *testing.T) {
 		method, path, host, body string
 		want                     int
 	}{
-		{"POST", "/api/launch", "cage-mobile.invalid", "{}", 404},
-		{"GET", "/api/mobile/cli/sessions/../projects", "cage-mobile.invalid", "", 404},
-		{"GET", session + "?after=1&after=2", "cage-mobile.invalid", "", 404},
+		{"POST", "/api/launch", "orvo-mobile.invalid", "{}", 404},
+		{"GET", "/api/mobile/cli/sessions/../projects", "orvo-mobile.invalid", "", 404},
+		{"GET", session + "?after=1&after=2", "orvo-mobile.invalid", "", 404},
 		{"GET", "/api/mobile/cli/projects", "other-host.invalid", "", 403},
-		{"POST", session + "/messages", "cage-mobile.invalid", strings.Repeat("x", (72<<10)+1), 413},
-		{"GET", "/api/mobile/cli/projects", "cage-mobile.invalid", "", 200},
+		{"POST", session + "/messages", "orvo-mobile.invalid", strings.Repeat("x", (72<<10)+1), 413},
+		{"GET", "/api/mobile/cli/projects", "orvo-mobile.invalid", "", 200},
 	} {
 		req, err := http.NewRequest(tc.method, "https://"+tc.host+tc.path, strings.NewReader(tc.body))
 		if err != nil {
@@ -310,7 +310,7 @@ func TestLocalBrowserSessionAndHostHeaders(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = client.Close() })
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "mobile.html"), []byte("Cage mobile test"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "mobile.html"), []byte("Orvo mobile test"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	web := httptest.NewUnstartedServer(nil)
@@ -335,7 +335,7 @@ func TestLocalBrowserSessionAndHostHeaders(t *testing.T) {
 		req.Header.Set("Authorization", "Bearer untrusted-browser-value")
 		if cookie != nil {
 			req.AddCookie(cookie)
-			req.AddCookie(&http.Cookie{Name: "cage_session_host", Value: "untrusted-browser-value"})
+			req.AddCookie(&http.Cookie{Name: "orvo_session_host", Value: "untrusted-browser-value"})
 		}
 		res, e := web.Client().Do(req)
 		if e != nil {
@@ -357,7 +357,7 @@ func TestLocalBrowserSessionAndHostHeaders(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	russian.Header.Set("User-Agent", "Android WebView CageMobile/1 CageLocale/ru")
+	russian.Header.Set("User-Agent", "Android WebView OrvoMobile/1 OrvoLocale/ru")
 	boot, err := web.Client().Do(russian)
 	if err != nil {
 		t.Fatal(err)

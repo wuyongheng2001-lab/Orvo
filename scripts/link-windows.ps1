@@ -36,7 +36,7 @@ $restored = @(foreach ($link in $links) {
             if ($reparse) { throw "The working link $($link.Source) points somewhere other than its Git target. Move that link aside, then run this command again." }
             if (-not $backupRoot) {
                 $gitDirectory = & $git -C $Repository rev-parse --absolute-git-dir
-                $backupRoot = Join-Path $gitDirectory 'cage-link-backups' ([guid]::NewGuid().ToString('N'))
+                $backupRoot = Join-Path $gitDirectory 'orvo-link-backups' ([guid]::NewGuid().ToString('N'))
             }
             # A sibling backup would be packaged along with the Lima templates.
             $backup = Join-Path $backupRoot $link.Path
@@ -58,7 +58,7 @@ $restored = @(foreach ($link in $links) {
         Remove-Item -LiteralPath $link.Source -Force -ErrorAction SilentlyContinue
         New-Item -ItemType Junction -Path $link.Source -Target $target.FullName | Out-Null
     } else {
-        $temporary = $link.Source + '.cage-link-' + [guid]::NewGuid().ToString('N')
+        $temporary = $link.Source + '.orvo-link-' + [guid]::NewGuid().ToString('N')
         New-Item -ItemType HardLink -Path $temporary -Target $target.FullName | Out-Null
         try { [IO.File]::Move($temporary, $link.Source, $true) }
         finally { Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue }

@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 )
 
 func TestDiagnosticRoutesAuthenticateRedactAndExportWhenLocked(t *testing.T) {
@@ -104,7 +104,7 @@ func TestOfflineExportPreservesDestinationOnErrorAndNoArchiveSymlink(t *testing.
 	}
 }
 func TestTaskPanicRecordsFailureBeforeProcessExit(t *testing.T) {
-	const flag = "CAGE_DIAGNOSTICS_PANIC_TEST"
+	const flag = "ORVO_DIAGNOSTICS_PANIC_TEST"
 	if profile := os.Getenv(flag); profile != "" {
 		diagnostics.SetDefault(diagnostics.New(profile))
 		m := new(jobManager)

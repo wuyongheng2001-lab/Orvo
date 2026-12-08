@@ -14,7 +14,7 @@ import (
 // Exercise the actual app-server shell environment as well as its filesystem
 // profile. A version-only probe misses module caches and compiler subprocesses.
 func TestLocalCodexMacBuildTools(t *testing.T) {
-	if runtime.GOOS != "darwin" || os.Getenv("CAGE_TEST_LOCAL_CODEX") != "1" {
+	if runtime.GOOS != "darwin" || os.Getenv("ORVO_TEST_LOCAL_CODEX") != "1" {
 		t.Skip("requires local signed-in Codex and the macOS build toolchains")
 	}
 	project, err := filepath.EvalSymlinks(t.TempDir())

@@ -16,8 +16,8 @@
  * stays enabled.
  *
  * Plain POSIX only, so the logic can be tested without GTK or WebKit. */
-#ifndef CAGE_LINUX_MEDIA_PLUGINS_H
-#define CAGE_LINUX_MEDIA_PLUGINS_H
+#ifndef ORVO_LINUX_MEDIA_PLUGINS_H
+#define ORVO_LINUX_MEDIA_PLUGINS_H
 
 #include <dirent.h>
 #include <errno.h>

@@ -49,7 +49,7 @@ func TestBrowserUploadExplicitOriginal(t *testing.T) {
 	}
 	s.preferences.TransferAllowUnclean = true
 	w := call(path, data)
-	if w.Code != 200 || w.Header().Get("X-Cage-Metadata-Warning") == "" || !bytes.Equal(uploaded, data) {
+	if w.Code != 200 || w.Header().Get("X-Orvo-Metadata-Warning") == "" || !bytes.Equal(uploaded, data) {
 		t.Fatal("explicit original bytes or warning missing")
 	}
 	w = call("/api/browser/files/uploads/"+testBrowserFileID+"?name=photo.jpg", browserJPEGWithMetadata(t))
@@ -206,7 +206,7 @@ func TestSaveDownloadNeverPublishesPartialOrClobbersOnFailure(t *testing.T) {
 	if !bytes.Equal(got, data) {
 		t.Fatal("saved content changed")
 	}
-	files, _ := filepath.Glob(filepath.Join(directory, ".cage-download-*.part"))
+	files, _ := filepath.Glob(filepath.Join(directory, ".orvo-download-*.part"))
 	if len(files) != 0 {
 		t.Fatal("partial files retained")
 	}

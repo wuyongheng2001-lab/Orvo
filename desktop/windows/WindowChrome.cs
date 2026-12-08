@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
-namespace Cage.Windows;
+namespace Orvo.Windows;
 
 internal sealed record MenuPalette(
     Color Background,

@@ -1,4 +1,4 @@
-module cage.local/tailnet
+module orvo.local/tailnet
 
 go 1.27.3
 

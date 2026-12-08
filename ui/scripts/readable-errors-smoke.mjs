@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { createWorkbench } from "./workbench-fixture.mjs";
 
-const output = process.env.CAGE_ERROR_QA_OUTPUT || "/tmp/cage-readable-errors";
+const output = process.env.ORVO_ERROR_QA_OUTPUT || "/tmp/orvo-readable-errors";
 await mkdir(output, { recursive: true });
 for (const platform of ["darwin", "windows", "linux"]) {
   const fixture = await createWorkbench({

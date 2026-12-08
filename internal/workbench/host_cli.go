@@ -20,7 +20,7 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-const hostCLIHeader = "X-Cage-Local-CLI"
+const hostCLIHeader = "X-Orvo-Local-CLI"
 
 func hostCLIProof(token string) string {
 	sum := sha256.Sum256([]byte("local terminal\x00" + token))
@@ -129,7 +129,7 @@ func hostCLIExitCode(err error) int {
 	return 1
 }
 
-var errHostCLILogin = errors.New("Claude Code 需要登录 Claude 账号，请运行 cage login")
+var errHostCLILogin = errors.New("Claude Code 需要登录 Claude 账号，请运行 orvo login")
 
 func (s *Server) hostCLI(w http.ResponseWriter, r *http.Request) {
 	http.NotFound(w, r)
@@ -207,7 +207,7 @@ func (s *Server) hostCLIHistoryAccount(ctx context.Context, args []string, proje
 		return claudeSelection{}, errors.New("原会话的 Claude 账号不可用，请在工作台检查")
 	}
 	if resume && validCLIUUID(value) && registered > 1 {
-		return claudeSelection{}, errors.New("未能确认原会话的账号，请使用 cage account run 指定原账号")
+		return claudeSelection{}, errors.New("未能确认原会话的账号，请使用 orvo account run 指定原账号")
 	}
 	return s.cliDefaultAccount(ctx, project)
 }
@@ -363,7 +363,7 @@ func (s *Server) hostCLIStart(ctx context.Context, c *hostCLIConn, in hostCLIReq
 	script = "exec 3>&1 1>&2; exec /bin/bash -lc " + shellescape.Quote("exec 1>&3 3>&-; "+script)
 	if !in.TTY {
 		// The SSH connection owns the command, even after Claude has received
-		// its stdin EOF. Losing the client or locking Cage ends the guest task.
+		// its stdin EOF. Losing the client or locking Orvo ends the guest task.
 		script = "exec " + shellescape.QuoteCommand([]string{"/usr/bin/python3", "-I", "-c", mobileSupervisor, "/", "/bin/sh", "-c", script})
 	}
 	if account.ID != "" {

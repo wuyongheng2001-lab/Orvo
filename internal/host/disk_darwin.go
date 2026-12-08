@@ -5,7 +5,7 @@ package host
 /*
 #cgo LDFLAGS: -framework Foundation
 #include <stdlib.h>
-long long cageImportantDiskCapacity(const char *path);
+long long orvoImportantDiskCapacity(const char *path);
 */
 import "C"
 
@@ -19,7 +19,7 @@ func freeGiB(dir string) (int, bool) {
 	// Mounted APFS sparse images can report zero for important usage while
 	// blocks are writable; confirm zero through statfs, which still returns
 	// zero for a volume that is actually full.
-	if capacity := int64(C.cageImportantDiskCapacity(path)); capacity > 0 {
+	if capacity := int64(C.orvoImportantDiskCapacity(path)); capacity > 0 {
 		return int(capacity >> 30), true
 	}
 	return statfsFreeGiB(dir)

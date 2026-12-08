@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 )
 
 func TestAudioCatalogAndGeneratedDevice(t *testing.T) {
@@ -36,7 +36,7 @@ func TestCustomHomesAndPlatformGraphics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	script := p.Linux("User=cage\nUser=cage-browser\ncat /home/cage/file /home/cage-browser/file\nsudo useradd --create-home --shell /bin/bash cage-browser\n")
+	script := p.Linux("User=orvo\nUser=orvo-browser\ncat /home/orvo/file /home/orvo-browser/file\nsudo useradd --create-home --shell /bin/bash orvo-browser\n")
 	for _, expected := range []string{"/home/projects/file", "/home/browsing/file", "--home-dir /home/browsing"} {
 		if !strings.Contains(script, expected) {
 			t.Fatalf("missing custom home %s", expected)
@@ -89,7 +89,7 @@ func TestLegacyProfileWithoutNewFields(t *testing.T) {
 }
 
 func TestReservedImageHomesAreRejected(t *testing.T) {
-	for _, home := range []string{"/home/cage", "/home/cage-browser"} {
+	for _, home := range []string{"/home/orvo", "/home/orvo-browser"} {
 		if _, err := New(Options{WorkHome: home}); err == nil {
 			t.Fatal("accepted a home path reserved for base-image provisioning")
 		}

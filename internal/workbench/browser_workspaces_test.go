@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
 )
 
 func windowsBrowserWorkspaceServer(t *testing.T) *Server {

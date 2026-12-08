@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
 )
 
 func TestDesktopAppInstanceIsNeutralAndStable(t *testing.T) {
@@ -102,7 +102,7 @@ func runInstaller(t *testing.T, target desktopAppTarget) (string, error) {
 		t.Fatal(err)
 	}
 	cmd := exec.Command("bash", "-s")
-	cmd.Stdin = strings.NewReader(cage.ToolInstallPrelude() + "\ncage_curl_download() { : > \"$1\"; }\n" + variables + linuxAppInstall)
+	cmd.Stdin = strings.NewReader(orvo.ToolInstallPrelude() + "\norvo_curl_download() { : > \"$1\"; }\n" + variables + linuxAppInstall)
 	cmd.Env = append(os.Environ(), "HOME="+stubs, "PATH="+stubs+":"+os.Getenv("PATH"))
 	out, err := cmd.CombinedOutput()
 	return string(out), err
@@ -162,7 +162,7 @@ func TestDesktopAppResizeHTTP(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	manifest := `{"name":"workshop","version":"1.0.0","description":"Runs a vendor application.","engines":{"cage":">=0.2.1"},"kind":"guest","permissions":[],
+	manifest := `{"name":"workshop","version":"1.0.0","description":"Runs a vendor application.","engines":{"orvo":">=0.2.1"},"kind":"guest","permissions":[],
 		"contributes":{"desktopApps":[{"id":"repo-app","title":"Repo App",
 		"source":{"type":"apt","repository":"https://downloads.example.com/apt","suite":"stable","components":["main"],
 		"key":"https://downloads.example.com/key.asc","fingerprint":"31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE","package":"repo-app"},
@@ -251,7 +251,7 @@ app_id=0123456789abcdef01234567
 release_version=2.35.2
 release_url=https://storage.googleapis.com/antigravity-public/example.tar.gz
 release_digest=
-cage_curl_download() {
+orvo_curl_download() {
   local part="$1"
   local count=0
   [ -f "$HOME/attempt-count" ] && count=$(cat "$HOME/attempt-count")
@@ -293,7 +293,7 @@ app_id=0123456789abcdef01234567
 release_version=2.35.2
 release_url=https://storage.googleapis.com/antigravity-public/example.tar.gz
 release_digest=
-cage_curl_download() {
+orvo_curl_download() {
   echo call >> "$HOME/calls"
   printf '403'
   return 22
@@ -345,7 +345,7 @@ func installTestDesktopAppPlugin(t *testing.T, s *Server, plugin, appID, title s
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	manifest := `{"name":"` + plugin + `","version":"1.0.0","description":"Test app.","engines":{"cage":">=0.2.1"},"kind":"guest","permissions":[],
+	manifest := `{"name":"` + plugin + `","version":"1.0.0","description":"Test app.","engines":{"orvo":">=0.2.1"},"kind":"guest","permissions":[],
 		"contributes":{"desktopApps":[{"id":"` + appID + `","title":"` + title + `",
 		"source":{"type":"apt","repository":"https://downloads.example.com/apt","suite":"stable","components":["main"],
 		"key":"https://downloads.example.com/key.asc","fingerprint":"31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE","package":"` + appID + `"},
@@ -359,7 +359,7 @@ func TestDesktopAppStartStopConcurrentlyWithOtherAppInstall(t *testing.T) {
 	s := testServer(t)
 	installTestDesktopAppPlugin(t, s, "codex", "codex", "Codex")
 	installTestDesktopAppPlugin(t, s, "antigravity", "antigravity", "Antigravity")
-	if err := writePrivate(filepath.Join(s.instanceDir(), "cage-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
+	if err := writePrivate(filepath.Join(s.instanceDir(), "orvo-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -496,7 +496,7 @@ func TestDesktopAppStartStopConcurrentlyWithOtherAppInstall(t *testing.T) {
 func TestDesktopAppMaintenanceJobCarriesTarget(t *testing.T) {
 	s := testServer(t)
 	installTestDesktopAppPlugin(t, s, "codex", "codex", "Codex")
-	if err := writePrivate(filepath.Join(s.instanceDir(), "cage-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
+	if err := writePrivate(filepath.Join(s.instanceDir(), "orvo-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
 		t.Fatal(err)
 	}
 	w := request(s, "POST", "/api/desktop-apps/codex/codex/install", s.origin, "{}", true)

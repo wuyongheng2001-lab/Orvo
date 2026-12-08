@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 )
 
 type accountProbeError struct {
@@ -26,7 +26,7 @@ func (e *accountProbeError) Error() string {
 }
 func (e *accountProbeError) Unwrap() error { return e.cause }
 
-var errClaudeAccessLost = errors.New("Cage 已锁定，请先解锁")
+var errClaudeAccessLost = errors.New("Orvo 已锁定，请先解锁")
 
 type claudeAccountInput struct {
 	ProxyNodeID             *string           `json:"proxy_node_id,omitempty"`
@@ -261,7 +261,7 @@ func (s *Server) discardUnusedClaudeProfile(ctx context.Context, guestID string)
 	}
 }
 
-// Removes a Claude account from Cage's registry and scheduling while preserving
+// Removes a Claude account from Orvo's registry and scheduling while preserving
 // guest CLI history and files. Refuses while terminals, mobile CLI turns,
 // Desktop services, or network namespace processes are still using it.
 func (s *Server) deleteClaudeAccount(ctx context.Context, id string) (claudeAccountList, error) {

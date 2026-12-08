@@ -23,7 +23,7 @@ func TestVMRecordWithReusedPIDIsNotRunning(t *testing.T) {
 			if err := cfg.RecordRunningAt(dir); err != nil {
 				t.Fatal(err)
 			}
-			path := filepath.Join(dir, "cage-running.json")
+			path := filepath.Join(dir, "orvo-running.json")
 			var record map[string]any
 			b, _ := os.ReadFile(path)
 			if err := json.Unmarshal(b, &record); err != nil {
@@ -67,7 +67,7 @@ func TestUnreadableVMRecordNamesNoOwner(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, content := range []string{"", `{"pid":`} {
-		if err := os.WriteFile(filepath.Join(dir, "cage-running.json"), []byte(content), 0600); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "orvo-running.json"), []byte(content), 0600); err != nil {
 			t.Fatal(err)
 		}
 		if owners, err := controllerVMOwners(s.profile); err != nil || len(owners) != 0 {
@@ -88,7 +88,7 @@ func TestValidVMRecordWithoutPIDIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, content := range []string{`{"pid":0}`, `{"pid":-1,"started":"x"}`, `{}`, `{"pid":"12"}`} {
-		if err := os.WriteFile(filepath.Join(dir, "cage-running.json"), []byte(content), 0600); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "orvo-running.json"), []byte(content), 0600); err != nil {
 			t.Fatal(err)
 		}
 		if owners, err := controllerVMOwners(s.profile); err == nil {

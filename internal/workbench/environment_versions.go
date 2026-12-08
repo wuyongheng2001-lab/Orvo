@@ -9,29 +9,29 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 )
 
 var errGuestUpdateRequired = errors.New("环境组件需要更新，请先保存浏览器和编辑器中的修改。工作台终端与磁盘保留，编辑器内终端可能结束。")
 var errGuestRecoveryRequired = errors.New("环境组件清单缺失或上次更新中断，请重新启动环境以重建组件清单；恢复期间外网保持关闭。")
 
 // Environments not yet updated keep these files under their former names.
-const guestConnectionSnapshot = `sudo cat /etc/workbench/browser-control.json 2>/dev/null || sudo cat /etc/claude-cage/browser-control.json; printf '\n'; cat "$HOME/.config/workbench/browser-password" 2>/dev/null || cat "$HOME/.config/claude-cage/browser-password"; printf '\n'; if sudo test -e /etc/workbench/components.updating || sudo test -e /etc/claude-cage/components.updating; then printf '{"updating":true}'; elif sudo test -f /etc/workbench/components.json; then sudo cat /etc/workbench/components.json; elif sudo test -f /etc/claude-cage/components.json; then sudo cat /etc/claude-cage/components.json; else printf 'null'; fi; if sudo test -e /etc/workbench/components.updating || sudo test -e /etc/claude-cage/components.updating; then printf '\nupdating'; fi`
+const guestConnectionSnapshot = `sudo cat /etc/workbench/browser-control.json 2>/dev/null || sudo cat /etc/orvo/browser-control.json; printf '\n'; cat "$HOME/.config/workbench/browser-password" 2>/dev/null || cat "$HOME/.config/orvo/browser-password"; printf '\n'; if sudo test -e /etc/workbench/components.updating || sudo test -e /etc/orvo/components.updating; then printf '{"updating":true}'; elif sudo test -f /etc/workbench/components.json; then sudo cat /etc/workbench/components.json; elif sudo test -f /etc/orvo/components.json; then sudo cat /etc/orvo/components.json; else printf 'null'; fi; if sudo test -e /etc/workbench/components.updating || sudo test -e /etc/orvo/components.updating; then printf '\nupdating'; fi`
 
 func guestComponentsUnavailable(err error) bool {
 	return errors.Is(err, errGuestUpdateRequired) || errors.Is(err, errGuestRecoveryRequired)
 }
 
-func parseGuestConnection(data []byte) (guestCredentials, *cage.GuestManifest, error) {
+func parseGuestConnection(data []byte) (guestCredentials, *orvo.GuestManifest, error) {
 	lines := strings.SplitN(strings.TrimSpace(string(data)), "\n", 3)
 	var credentials guestCredentials
 	if len(lines) != 3 || json.Unmarshal([]byte(lines[0]), &credentials) != nil || credentials.Token == "" || strings.TrimSpace(lines[1]) == "" {
 		return credentials, nil, errors.New("浏览器控制服务尚未安装")
 	}
 	credentials.VNCPassword = strings.TrimSpace(lines[1])
-	var manifest *cage.GuestManifest
+	var manifest *orvo.GuestManifest
 	// A marker created while the manifest was being read also invalidates it.
 	manifestData, _, updating := strings.Cut(lines[2], "\nupdating")
 	if json.Unmarshal([]byte(manifestData), &manifest) != nil || manifest == nil {
@@ -52,20 +52,20 @@ func parseGuestConnection(data []byte) (guestCredentials, *cage.GuestManifest, e
 type componentVersions struct {
 	Status         string              `json:"status"`
 	UpdateRequired bool                `json:"update_required"`
-	Required       cage.GuestManifest  `json:"required"`
-	Current        *cage.GuestManifest `json:"current"`
+	Required       orvo.GuestManifest  `json:"required"`
+	Current        *orvo.GuestManifest `json:"current"`
 }
 type toolVersion struct {
 	Current  string `json:"current"`
 	Required string `json:"required"`
 }
 
-const guestVersionSnapshot = `python3 - <<'CAGE_VERSIONS'
+const guestVersionSnapshot = `python3 - <<'ORVO_VERSIONS'
 import json,subprocess,os,re
 from pathlib import Path
 manifest=None
 updating=False
-for p in (Path('/etc/workbench/components.json'), Path('/etc/claude-cage/components.json')):
+for p in (Path('/etc/workbench/components.json'), Path('/etc/orvo/components.json')):
  if p.with_suffix('.updating').exists(): updating=True
  if manifest is None:
   try: manifest=json.loads(p.read_text())
@@ -88,16 +88,16 @@ for name,args in {'chromium':['/usr/bin/chromium','--version'],'code_server':['c
   versions[name]=next(iter(lines),'')[:200]
  except (OSError,subprocess.TimeoutExpired): versions[name]=''
 print(json.dumps({'manifest':manifest,'tools':versions}))
-CAGE_VERSIONS`
+ORVO_VERSIONS`
 
 // Version commands run only for this explicit request, never in status polling.
 func (s *Server) environmentVersions(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 	defer cancel()
 	running := s.vmRunning()
-	components := componentVersions{Status: "stopped", Required: cage.RequiredGuestManifest()}
+	components := componentVersions{Status: "stopped", Required: orvo.RequiredGuestManifest()}
 	tools := map[string]toolVersion{}
-	for name, required := range cage.RequiredToolVersions() {
+	for name, required := range orvo.RequiredToolVersions() {
 		tools[name] = toolVersion{Required: required}
 	}
 	var detail string
@@ -107,7 +107,7 @@ func (s *Server) environmentVersions(w http.ResponseWriter, r *http.Request) {
 	if running {
 		data, err := s.guest(ctx, guestVersionSnapshot)
 		var snapshot struct {
-			Manifest *cage.GuestManifest `json:"manifest"`
+			Manifest *orvo.GuestManifest `json:"manifest"`
 			Tools    map[string]string   `json:"tools"`
 		}
 		if err != nil || json.Unmarshal(data, &snapshot) != nil {
@@ -127,6 +127,9 @@ func (s *Server) environmentVersions(w http.ResponseWriter, r *http.Request) {
 			}
 			for name, current := range snapshot.Tools {
 				entry := tools[name]
+				if current == "" && entry.Required == "" {
+					continue // Optional applications are absent in a base environment.
+				}
 				entry.Current = current
 				tools[name] = entry
 			}
@@ -189,7 +192,7 @@ func (s *Server) updateEnvironmentTools(w http.ResponseWriter, r *http.Request) 
 
 func (s *Server) synchronizeEnvironment() error {
 	if !s.vmRunning() {
-		return errors.New("请先启动 Cage 环境。")
+		return errors.New("请先启动 Orvo 环境。")
 	}
 	s.mu.Lock()
 	recovering := s.guestManifest == nil || s.guestManifest.Updating
@@ -201,7 +204,7 @@ func (s *Server) synchronizeEnvironment() error {
 	if err := s.closeProxyGate(message); err != nil {
 		return err
 	}
-	// Publish the new guest-only binary before runCage restarts its controller;
+	// Publish the new guest-only binary before runOrvo restarts its controller;
 	// otherwise updated JavaScript would keep talking to the old protocol.
 	if err := s.refreshInstalledTailnet(); err != nil {
 		return err
@@ -214,7 +217,7 @@ func (s *Server) synchronizeEnvironment() error {
 	if recovering {
 		s.setMessage("正在恢复环境组件并重建清单，工作台终端保持运行…")
 	}
-	if err := s.runCage("vm-start"); err != nil {
+	if err := s.runOrvo("vm-start"); err != nil {
 		return err
 	}
 	if err := s.attach(); err != nil {
@@ -234,7 +237,7 @@ func (s *Server) toolsNetworkAllowedLocked() bool {
 }
 func (s *Server) upgradeEnvironmentTools() error {
 	if !s.vmRunning() {
-		return errors.New("请先启动 Cage 环境。")
+		return errors.New("请先启动 Orvo 环境。")
 	}
 	s.mu.Lock()
 	allowed := s.toolsNetworkAllowedLocked()
@@ -273,8 +276,8 @@ func (s *Server) upgradeEnvironmentTools() error {
 		s.mu.Unlock()
 		<-monitorDone
 	}
-	s.setMessage("正在更新 Chromium、编辑器和开发工具，工作台终端与磁盘保持运行…")
-	err := s.runCage("update-tools")
+	s.setMessage("正在更新 Chromium 和基础运行组件，工作台终端与磁盘保持运行…")
+	err := s.runOrvo("update-tools")
 	finishMonitor()
 	if err != nil {
 		return err

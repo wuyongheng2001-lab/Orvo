@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func withMirrorFixture(t *testing.T, base string) {
@@ -101,7 +101,7 @@ func TestProbeDebianMirrorsRecommendation(t *testing.T) {
 		t.Fatalf("marginal difference changed the default: %+v", result)
 	}
 	for _, value := range []string{result.Recommended, result.Domestic} {
-		if !cage.ValidDebianMirror(value) {
+		if !orvo.ValidDebianMirror(value) {
 			t.Fatalf("probe returned a value the guest rejects: %q", value)
 		}
 	}
@@ -134,12 +134,12 @@ func TestHostDebianMirrorsSkipsMeasurementWhenDecided(t *testing.T) {
 	if !got.Decided || got.Preference != "ustc" || len(got.Samples) != 0 || contacted {
 		t.Fatalf("saved choice measured again: %+v contacted=%v", got, contacted)
 	}
-	// Without a saved choice the measurement needs the applied Cage proxy.
+	// Without a saved choice the measurement needs the applied Orvo proxy.
 	s.preferences.DebianMirror = ""
 	recorder = httptest.NewRecorder()
 	s.hostDebianMirrors(recorder, httptest.NewRequest(http.MethodGet, "/api/host/debian-mirrors", nil))
 	if recorder.Code == http.StatusOK || contacted {
-		t.Fatalf("measured without the Cage proxy: %d %s", recorder.Code, recorder.Body)
+		t.Fatalf("measured without the Orvo proxy: %d %s", recorder.Code, recorder.Body)
 	}
 }
 
@@ -177,7 +177,7 @@ func TestChooseDebianMirrorPersistsOnlyValidChoices(t *testing.T) {
 
 // Every sample goes to the selected proxy as an unresolved CONNECT target,
 // one after another; nothing is dialed directly or resolved on the host.
-func TestMirrorProbeClientUsesOnlyTheCageProxy(t *testing.T) {
+func TestMirrorProbeClientUsesOnlyTheOrvoProxy(t *testing.T) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -201,7 +201,7 @@ func TestMirrorProbeClientUsesOnlyTheCageProxy(t *testing.T) {
 			conn.Close()
 		}
 	}()
-	cfg := cage.DefaultConfig()
+	cfg := orvo.DefaultConfig()
 	cfg.ProxyURL = "http://" + listener.Addr().String()
 	client, closeIdle, err := mirrorProbeClient(cfg)
 	if err != nil {
@@ -230,25 +230,25 @@ func TestDebianMirrorPreferenceValidation(t *testing.T) {
 		return Settings{Preferences: Preferences{Keyboard: "mac", DebianMirror: value}, DNSURL: "https://1.1.1.1/dns-query", Timezone: "Etc/UTC", Locale: "en_US.UTF-8", BrowserLanguage: "en-US"}
 	}
 	for _, value := range []string{"", "auto", "official", "nju", "ustc"} {
-		if _, _, err := proposedSettings(settings(value), cage.DefaultConfig(), t.TempDir()); err != nil {
+		if _, _, err := proposedSettings(settings(value), orvo.DefaultConfig(), t.TempDir()); err != nil {
 			t.Fatalf("%q rejected: %v", value, err)
 		}
 	}
 	for _, value := range []string{"domestic", "fastest"} {
-		if _, _, err := proposedSettings(settings(value), cage.DefaultConfig(), t.TempDir()); err == nil {
+		if _, _, err := proposedSettings(settings(value), orvo.DefaultConfig(), t.TempDir()); err == nil {
 			t.Fatalf("invalid mirror preference %q accepted", value)
 		}
 	}
 }
 
 // Opt-in: measure the real candidates through the proxy of a profile.
-// CAGE_MIRROR_PROBE_CONFIG=<profile>/config.json go test -run RealProxy -v
+// ORVO_MIRROR_PROBE_CONFIG=<profile>/config.json go test -run RealProxy -v
 func TestProbeDebianMirrorsThroughRealProxy(t *testing.T) {
-	path := os.Getenv("CAGE_MIRROR_PROBE_CONFIG")
+	path := os.Getenv("ORVO_MIRROR_PROBE_CONFIG")
 	if path == "" {
-		t.Skip("set CAGE_MIRROR_PROBE_CONFIG to a config.json")
+		t.Skip("set ORVO_MIRROR_PROBE_CONFIG to a config.json")
 	}
-	cfg, err := cage.Load(path)
+	cfg, err := orvo.Load(path)
 	if err != nil {
 		t.Fatal(err)
 	}

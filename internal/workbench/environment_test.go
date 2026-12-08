@@ -3,7 +3,7 @@ package workbench
 import (
 	"bytes"
 	"encoding/json"
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 	"io"
 	"net/http"
 	"os"
@@ -22,7 +22,7 @@ func TestEnvironmentUpgradeSeparatesPrivateLegacyWorkspaceFromVMIdentity(t *test
 	for _, system := range []string{"linux"} {
 		t.Run(system, func(t *testing.T) {
 			s := testServer(t)
-			s.profile = filepath.Join(home, ".cage-agents", system)
+			s.profile = filepath.Join(home, ".orvo", system)
 			legacy := s.profile + "-workspace"
 			selected := filepath.Join(home, "projects", system)
 			for _, path := range []string{s.profile, legacy, selected} {
@@ -34,7 +34,7 @@ func TestEnvironmentUpgradeSeparatesPrivateLegacyWorkspaceFromVMIdentity(t *test
 			if err := writePrivate(filepath.Join(s.profile, "environment.json"), map[string]string{"directory": legacy}); err != nil {
 				t.Fatal(err)
 			}
-			identity := cage.InstanceName(s.profile, legacy)
+			identity := orvo.InstanceName(s.profile, legacy)
 			disk := filepath.Join(s.profile, "state", "lima", identity, "disk")
 			if err := writePrivate(filepath.Join(filepath.Dir(disk), "lima.yaml"), map[string]string{}); err != nil {
 				t.Fatal(err)
@@ -49,7 +49,7 @@ func TestEnvironmentUpgradeSeparatesPrivateLegacyWorkspaceFromVMIdentity(t *test
 				if err := s.prepareEnvironment(); err != nil {
 					t.Fatal(err)
 				}
-				if s.environmentDir() != cage.DefaultEnvironmentDir(s.profile) || s.workspace() != selected || cage.InstanceName(s.profile, s.environmentDir()) != identity {
+				if s.environmentDir() != orvo.DefaultEnvironmentDir(s.profile) || s.workspace() != selected || orvo.InstanceName(s.profile, s.environmentDir()) != identity {
 					t.Fatal("startup changed the VM identity or selected project")
 				}
 				if _, err := validateWorkspace(legacy, s.profile); err == nil {
@@ -93,7 +93,7 @@ func TestEnvironmentIdentityDoesNotFollowLastProject(t *testing.T) {
 
 func TestFreshEnvironmentHasNoProjectGrantAcrossRestarts(t *testing.T) {
 	s := testServer(t)
-	t.Cleanup(func() { _ = os.RemoveAll(cage.DefaultEnvironmentDir(s.profile)) })
+	t.Cleanup(func() { _ = os.RemoveAll(orvo.DefaultEnvironmentDir(s.profile)) })
 	for range 2 {
 		if err := s.prepareEnvironment(); err != nil {
 			t.Fatal(err)
@@ -115,7 +115,7 @@ func TestEnvironmentEntryPreservesLiveProject(t *testing.T) {
 	s := testServer(t)
 	s.preferences.Workspace, _ = filepath.EvalSymlinks(t.TempDir())
 	workspace := s.workspace()
-	path := filepath.Join(s.profile, "state", "lima", cage.InstanceName(s.profile, workspace), "cage-running.json")
+	path := filepath.Join(s.profile, "state", "lima", orvo.InstanceName(s.profile, workspace), "orvo-running.json")
 	if err := writePrivate(filepath.Join(filepath.Dir(path), "lima.yaml"), map[string]string{}); err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +125,7 @@ func TestEnvironmentEntryPreservesLiveProject(t *testing.T) {
 	if err := s.prepareEnvironment(); err != nil {
 		t.Fatal(err)
 	}
-	if s.workspace() != workspace || cage.EnvironmentIdentityDir(s.profile) != workspace {
+	if s.workspace() != workspace || orvo.EnvironmentIdentityDir(s.profile) != workspace {
 		t.Fatal("live project was replaced")
 	}
 }

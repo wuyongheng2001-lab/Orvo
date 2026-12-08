@@ -5,7 +5,7 @@ using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-namespace Cage.Windows;
+namespace Orvo.Windows;
 
 internal sealed record SavedAppearance(
     string Background,
@@ -23,7 +23,7 @@ internal sealed class MainWindow : Form
 {
     private WebView2 web = new() { Dock = DockStyle.Fill, Visible = false };
     private readonly NativeInput nativeInput;
-    private readonly Label message = new() { AutoSize = true, MaximumSize = new Size(720, 0), Text = InterfaceLanguage.Text("正在启动 Cage 工作台…"), Margin = new Padding(12) };
+    private readonly Label message = new() { AutoSize = true, MaximumSize = new Size(720, 0), Text = InterfaceLanguage.Text("正在启动 Orvo 工作台…"), Margin = new Padding(12) };
     private readonly FlowLayoutPanel status = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, Padding = new Padding(48), WrapContents = false };
     private readonly Button retry = new() { Text = InterfaceLanguage.Text("重试连接"), AutoSize = true, Visible = false };
     private readonly Button existing = new() { Text = InterfaceLanguage.Text("打开现有环境保存文件"), AutoSize = true, Visible = false };
@@ -43,7 +43,7 @@ internal sealed class MainWindow : Form
     private readonly Dictionary<string, (string[] Paths, DateTime Expires)> fileSelections = new();
     private (string TerminalID, string ConnectionID)? pendingNotification;
     // The tray balloon reports clicks without saying which balloon was clicked.
-    // Once two targets are outstanding, a click only brings Cage forward.
+    // Once two targets are outstanding, a click only brings Orvo forward.
     private bool pendingNotificationAmbiguous;
 
     protected override void WndProc(ref Message m)
@@ -67,13 +67,13 @@ internal sealed class MainWindow : Form
 
     public MainWindow()
     {
-        nativeInput = new NativeInput(value => Script("window.dispatchEvent(new CustomEvent('cage-native-input',{detail:" + JsonSerializer.Serialize(value) + "}));"));
+        nativeInput = new NativeInput(value => Script("window.dispatchEvent(new CustomEvent('orvo-native-input',{detail:" + JsonSerializer.Serialize(value) + "}));"));
         Activated += (_, _) => {
             PublishFocus(true);
             // The page can release the native field while the window is inactive.
             if (ActiveControl == nativeInput && !nativeInput.Visible) web.Focus();
         };
-        Deactivate += (_, _) => { PublishFocus(false); Script("window.dispatchEvent(new Event('cage-window-deactivated'));"); };
+        Deactivate += (_, _) => { PublishFocus(false); Script("window.dispatchEvent(new Event('orvo-window-deactivated'));"); };
         AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new SizeF(96, 96);
         Text = Branding.DisplayName;
         chrome = LoadSavedAppearance() ?? WindowChrome.SystemDefault();
@@ -93,7 +93,7 @@ internal sealed class MainWindow : Form
             if (ConfirmStop()) await Bootstrap("--complete-update");
         };
         var trayMenu = new TrayMenu();
-        AddTrayItem("打开 Cage", TrayIconKind.Open, (_, _) => RestoreWindow());
+        AddTrayItem("打开 Orvo", TrayIconKind.Open, (_, _) => RestoreWindow());
         AddTrayItem("重新加载界面", TrayIconKind.CheckUpdates, async (_, _) => await ReloadWorkbench());
         AddTrayItem("检查应用更新…", TrayIconKind.CheckUpdates, (_, _) => updater!.Handle("check"));
         completeUpdateTrayItem = (ToolStripMenuItem)AddTrayItem("完成待安装更新…", TrayIconKind.CheckUpdates, async (_, _) => {
@@ -101,11 +101,11 @@ internal sealed class MainWindow : Form
             if (ConfirmStop()) await Bootstrap("--complete-update");
         });
         completeUpdateTrayItem.Visible = false;
-        AddTrayItem("关于 Cage", TrayIconKind.About, (_, _) => MessageBox.Show(this,
+        AddTrayItem("关于 Orvo", TrayIconKind.About, (_, _) => MessageBox.Show(this,
             $"{Branding.DisplayName} {AppUpdater.Version}\n" + InterfaceLanguage.Text("本机隔离编码工作区"),
-            InterfaceLanguage.Text("关于 Cage")));
+            InterfaceLanguage.Text("关于 Orvo")));
         trayMenu.Items.Add(new ToolStripSeparator());
-        AddTrayItem("退出 Cage…", TrayIconKind.Quit, async (_, _) => await RequestQuit(), destructive: true);
+        AddTrayItem("退出 Orvo…", TrayIconKind.Quit, async (_, _) => await RequestQuit(), destructive: true);
         trayMenu.Opening += (_, _) => {
             completeUpdateTrayItem.Visible = controllerNeedsUpdate;
             foreach (ToolStripItem item in trayMenu.Items)
@@ -123,7 +123,7 @@ internal sealed class MainWindow : Form
             pendingNotification = null;
             pendingNotificationAmbiguous = false;
             if (!ambiguous && target != null && target.Value.TerminalID.Length > 0)
-                Script("window.dispatchEvent(new CustomEvent('cage-notification-click',{detail:" + JsonSerializer.Serialize(new { terminal_id = target.Value.TerminalID, connection_id = target.Value.ConnectionID }) + "}));");
+                Script("window.dispatchEvent(new CustomEvent('orvo-notification-click',{detail:" + JsonSerializer.Serialize(new { terminal_id = target.Value.TerminalID, connection_id = target.Value.ConnectionID }) + "}));");
         };
         updater = new AppUpdater(PublishUpdate, () => { allowQuit = true; Close(); }, () => _ = Bootstrap(), report: message => _ = Backend.Report(message));
         Shown += async (_, _) => {
@@ -251,7 +251,7 @@ internal sealed class MainWindow : Form
     }
 
     private bool ConfirmStop() => MessageBox.Show(this,
-        InterfaceLanguage.Text("请先保存编辑器中的文件并结束正在运行的工作。继续后 Cage 会停止环境、安装已验证的更新并重新启动。"),
+        InterfaceLanguage.Text("请先保存编辑器中的文件并结束正在运行的工作。继续后 Orvo 会停止环境、安装已验证的更新并重新启动。"),
         InterfaceLanguage.Text("保存并停止环境后安装重启"), MessageBoxButtons.OKCancel, MessageBoxIcon.Information) == DialogResult.OK;
 
     public void RestoreWindow() { Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); PublishVisibility(); }
@@ -279,7 +279,7 @@ internal sealed class MainWindow : Form
         var probedWeb = web;
         try
         {
-            var probe = probedWeb.ExecuteScriptAsync("typeof window.cageNativeAction === 'function' ? (window.cageNativeAction('quit'), true) : false");
+            var probe = probedWeb.ExecuteScriptAsync("typeof window.orvoNativeAction === 'function' ? (window.orvoNativeAction('quit'), true) : false");
             _ = probe.ContinueWith(static t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
             var completed = await Task.WhenAny(probe, Task.Delay(TimeSpan.FromMilliseconds(1500), lifetime.Token));
             if (allowQuit || IsDisposed || !ReferenceEquals(web, probedWeb)) return;
@@ -303,12 +303,12 @@ internal sealed class MainWindow : Form
         allowQuit = true;
         Close();
     }
-    private void Action(string name) => Script("window.cageNativeAction?.(" + JsonSerializer.Serialize(name) + ")");
+    private void Action(string name) => Script("window.orvoNativeAction?.(" + JsonSerializer.Serialize(name) + ")");
     private void PublishFocus(bool focused, bool force = false)
     {
         if (!force && lastPublishedFocused == focused) return;
         lastPublishedFocused = focused;
-        Script($"window.cageWindowFocused = {(focused ? "true" : "false")}; window.dispatchEvent(new Event('cage-window-focus'));");
+        Script($"window.orvoWindowFocused = {(focused ? "true" : "false")}; window.dispatchEvent(new Event('orvo-window-focus'));");
     }
     private void PublishVisibility(bool force = false)
     {
@@ -316,7 +316,7 @@ internal sealed class MainWindow : Form
         if (force || lastPublishedVisible != visible)
         {
             lastPublishedVisible = visible;
-            Script($"window.cageWindowVisible = {(visible ? "true" : "false")}; window.dispatchEvent(new Event('cage-window-visibility'));");
+            Script($"window.orvoWindowVisible = {(visible ? "true" : "false")}; window.dispatchEvent(new Event('orvo-window-visibility'));");
         }
         PublishFocus(visible && Form.ActiveForm == this, force);
     }
@@ -325,7 +325,7 @@ internal sealed class MainWindow : Form
 
     private void PublishUpdate(Dictionary<string, object?> state) {
         if (state.TryGetValue("phase", out var phase) && phase as string == "failed") _ = Backend.Report("App update failed: " + state.GetValueOrDefault("message"));
-        Script("window.dispatchEvent(new CustomEvent('cage-app-update',{detail:" + JsonSerializer.Serialize(state) + "}));");
+        Script("window.dispatchEvent(new CustomEvent('orvo-app-update',{detail:" + JsonSerializer.Serialize(state) + "}));");
     }
     private async void Script(string script)
     {
@@ -350,7 +350,7 @@ internal sealed class MainWindow : Form
         {
             if (recreate)
             {
-                message.Text = InterfaceLanguage.Text("正在启动 Cage 工作台…");
+                message.Text = InterfaceLanguage.Text("正在启动 Orvo 工作台…");
                 status.Show(); status.BringToFront();
                 retry.Hide(); existing.Hide(); complete.Hide();
                 Controls.Remove(web); web.Dispose();
@@ -405,7 +405,7 @@ internal sealed class MainWindow : Form
         }
         catch (WebView2RuntimeNotFoundException)
         {
-            Error(InterfaceLanguage.Text("缺少 Microsoft Edge WebView2 Runtime。请运行 Cage 安装程序安装随附运行时后重试。"));
+            Error(InterfaceLanguage.Text("缺少 Microsoft Edge WebView2 Runtime。请运行 Orvo 安装程序安装随附运行时后重试。"));
             webFailed = true;
         }
         catch (Exception error) { webFailed = true; Error(InterfaceLanguage.Format("无法初始化工作台：{0}", error.Message)); }
@@ -443,7 +443,7 @@ internal sealed class MainWindow : Form
             {
                 try
                 {
-                    var snapshot = await web.CoreWebView2.ExecuteScriptAsync("({title:document.title,ready:document.readyState,text:(document.body?.innerText||'').slice(0,4096),errors:window.__cageSmokeErrors||[]})");
+                    var snapshot = await web.CoreWebView2.ExecuteScriptAsync("({title:document.title,ready:document.readyState,text:(document.body?.innerText||'').slice(0,4096),errors:window.__orvoSmokeErrors||[]})");
                     page = JsonDocument.Parse(snapshot).RootElement.Clone();
                     await using var capture = File.Create(Path.ChangeExtension(Program.SmokeOutput, ".png"));
                     await web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, capture);
@@ -531,7 +531,7 @@ internal sealed class MainWindow : Form
     {
         if (bootstrapping || web.CoreWebView2 == null || updater.Installing) return;
         bootstrapping = true;
-        message.Text = InterfaceLanguage.Text("正在连接 Cage 工作台…"); status.Show(); status.BringToFront();
+        message.Text = InterfaceLanguage.Text("正在连接 Orvo 工作台…"); status.Show(); status.BringToFront();
         retry.Hide(); existing.Hide(); complete.Hide();
         try
         {
@@ -547,7 +547,7 @@ internal sealed class MainWindow : Form
             }
             var entry = UpdatePolicy.Entry(data.Text("url")); expectedPort = entry.Port;
             smokePhase = "loading_workbench";
-            Text = controllerNeedsUpdate ? InterfaceLanguage.Text("Cage（更新待完成）") : Branding.DisplayName;
+            Text = controllerNeedsUpdate ? InterfaceLanguage.Text("Orvo（更新待完成）") : Branding.DisplayName;
             web.CoreWebView2.Navigate(entry.AbsoluteUri);
         }
         catch (OperationCanceledException) { if (!lifetime.IsCancellationRequested) Error(InterfaceLanguage.Text("启动工作台失败：等待本机后台响应超时。请点击“重试连接”；仍失败时请保留此提示并反馈给维护者。")); }
@@ -631,7 +631,7 @@ internal sealed class MainWindow : Form
                         ? new { returnedFocus = accepted && returnedFocus } : accepted;
                     break;
                 case "exportDiagnostics":
-                    using (var picker = new SaveFileDialog { Title = InterfaceLanguage.Text("导出诊断包"), Filter = InterfaceLanguage.Text("诊断包 (*.zip)") + "|*.zip", FileName = "cage-diagnostics.zip", DefaultExt = "zip", AddExtension = true })
+                    using (var picker = new SaveFileDialog { Title = InterfaceLanguage.Text("导出诊断包"), Filter = InterfaceLanguage.Text("诊断包 (*.zip)") + "|*.zip", FileName = "orvo-diagnostics.zip", DefaultExt = "zip", AddExtension = true })
                     {
                         if (ShowPickerDialog(picker) != DialogResult.OK) { result = new { canceled = true }; break; }
                         var connection = request.Text("connection_id");
@@ -645,7 +645,7 @@ internal sealed class MainWindow : Form
                     updater.MarkReady(); result = true; _ = CompleteSmoke(); break;
                 case "appUpdate": result = updater.Handle(request.Text("operation")); break;
                 case "importTheme":
-                    using (var picker = new OpenFileDialog { Filter = InterfaceLanguage.Text("Cage 主题 (*.json)") + "|*.json", Title = InterfaceLanguage.Text("导入主题"), Multiselect = false })
+                    using (var picker = new OpenFileDialog { Filter = InterfaceLanguage.Text("Orvo 主题 (*.json)") + "|*.json", Title = InterfaceLanguage.Text("导入主题"), Multiselect = false })
                     {
                         if (ShowPickerDialog(picker) != DialogResult.OK) { result = ""; break; }
                         using var stream = File.OpenRead(picker.FileName);
@@ -673,8 +673,8 @@ internal sealed class MainWindow : Form
                     var themeText = request.Text("text");
                     if (System.Text.Encoding.UTF8.GetByteCount(themeText) > 256 * 1024) throw new InvalidDataException("主题文件不能超过 256 KB");
                     var themeDocument = JsonDocument.Parse(themeText).RootElement;
-                    if (themeDocument.Text("format") != "cage-theme" || themeDocument.GetProperty("version").GetInt32() != 1) throw new InvalidDataException("主题文件格式无效");
-                    using (var picker = new SaveFileDialog { Filter = InterfaceLanguage.Text("Cage 主题 (*.json)") + "|*.json", Title = InterfaceLanguage.Text("导出主题"), FileName = Path.GetFileName(request.Text("filename")), DefaultExt = "json", AddExtension = true })
+                    if (themeDocument.Text("format") != "orvo-theme" || themeDocument.GetProperty("version").GetInt32() != 1) throw new InvalidDataException("主题文件格式无效");
+                    using (var picker = new SaveFileDialog { Filter = InterfaceLanguage.Text("Orvo 主题 (*.json)") + "|*.json", Title = InterfaceLanguage.Text("导出主题"), FileName = Path.GetFileName(request.Text("filename")), DefaultExt = "json", AddExtension = true })
                     {
                         if (ShowPickerDialog(picker) != DialogResult.OK) { result = false; break; }
                         File.WriteAllText(picker.FileName, themeText, new System.Text.UTF8Encoding(false)); result = true;
@@ -686,7 +686,7 @@ internal sealed class MainWindow : Form
                     var accessMode = request.Text("mode");
                     if (connection.Length == 0 || accessMode is not ("read" or "write")) throw new InvalidDataException("请在云端工作台重新选择项目");
                     using var picker = new FolderBrowserDialog {
-                        Description = InterfaceLanguage.Text(accessMode == "write" ? "云端 Cage 可以读取、修改和删除所选项目中的文件。" : "云端 Cage 可以读取所选项目中的文件。"),
+                        Description = InterfaceLanguage.Text(accessMode == "write" ? "云端 Orvo 可以读取、修改和删除所选项目中的文件。" : "云端 Orvo 可以读取所选项目中的文件。"),
                         UseDescriptionForTitle = true, ShowNewFolderButton = false
                     };
                     if (ShowPickerDialog(picker) != DialogResult.OK) { result = new { canceled = true }; break; }
@@ -695,7 +695,7 @@ internal sealed class MainWindow : Form
                     result = response.Data; break;
                 }
                 case "chooseFolder":
-                    using (var picker = new FolderBrowserDialog { Description = InterfaceLanguage.Text(request.Text("purpose") == "environmentStorage" ? "请选择用于保存镜像和虚拟磁盘的空文件夹。" : "仅此文件夹会与 Cage 共享。请选择具体项目。"), UseDescriptionForTitle = true, ShowNewFolderButton = true })
+                    using (var picker = new FolderBrowserDialog { Description = InterfaceLanguage.Text(request.Text("purpose") == "environmentStorage" ? "请选择用于保存镜像和虚拟磁盘的空文件夹。" : "仅此文件夹会与 Orvo 共享。请选择具体项目。"), UseDescriptionForTitle = true, ShowNewFolderButton = true })
                         result = ShowPickerDialog(picker) == DialogResult.OK ? picker.SelectedPath : "";
                     break;
                 case "clipboardRead": result = SharedClipboard.WithRetry(() => Clipboard.ContainsText() ? Clipboard.GetText() : ""); break;
@@ -753,9 +753,9 @@ internal sealed class MainWindow : Form
                     break;
                 case "appReference":
                     var appReference = request.Text("kind") switch {
-                        "source" => "https://github.com/Lee-xeo/Claude-Cage/commits/main",
-                        "releases" => "https://github.com/Lee-xeo/Claude-Cage/releases",
-                        "proxy-migration" => "https://github.com/Lee-xeo/Claude-Cage/blob/main/docs/guide/network.md#%E4%BB%8E%E6%9C%AC%E6%9C%BA%E4%BB%A3%E7%90%86%E8%BD%AF%E4%BB%B6%E5%AF%BC%E5%85%A5",
+                        "source" => "https://github.com/wuyongheng2001-lab/Orvo/commits/main",
+                        "releases" => "https://github.com/wuyongheng2001-lab/Orvo/releases",
+                        "proxy-migration" => "https://github.com/wuyongheng2001-lab/Orvo/blob/main/docs/guide/network.md#%E4%BB%8E%E6%9C%AC%E6%9C%BA%E4%BB%A3%E7%90%86%E8%BD%AF%E4%BB%B6%E5%AF%BC%E5%85%A5",
                         _ => throw new InvalidDataException("未知的项目页面")
                     };
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(appReference) { UseShellExecute = true });
@@ -787,7 +787,7 @@ internal sealed class MainWindow : Form
                     retry.Text = InterfaceLanguage.Text("重试连接");
                     existing.Text = InterfaceLanguage.Text("打开现有环境保存文件");
                     complete.Text = InterfaceLanguage.Text("保存后停止环境并完成更新");
-                    Text = controllerNeedsUpdate ? InterfaceLanguage.Text("Cage（更新待完成）") : Branding.DisplayName;
+                    Text = controllerNeedsUpdate ? InterfaceLanguage.Text("Orvo（更新待完成）") : Branding.DisplayName;
                     result = true; break;
                 case "appearance":
                     var mode = request.Text("mode"); var background = request.Text("background");
@@ -861,7 +861,7 @@ internal sealed class MainWindow : Form
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:notifications") { UseShellExecute = true });
                     result = true; break;
                 case "refreshSession":
-                    if (updater.Installing) throw new IOException("正在安装更新，Cage 将自动重新启动");
+                    if (updater.Installing) throw new IOException("正在安装更新，Orvo 将自动重新启动");
                     var (exit, data) = await Backend.Json(controllerNeedsUpdate ? ["desktop", "--json", "--existing"] : ["desktop", "--json"], lifetime.Token);
                     if (exit != 0) throw new IOException("工作台会话恢复失败");
                     result = new { url = UpdatePolicy.Entry(data.Text("url")).AbsoluteUri }; break;
@@ -883,7 +883,7 @@ internal sealed class MainWindow : Form
         (() => {
           if (window !== window.top || location.protocol !== 'http:' || location.hostname !== 'localhost') return;
           const errors = [];
-          Object.defineProperty(window, '__cageSmokeErrors', { value: errors });
+          Object.defineProperty(window, '__orvoSmokeErrors', { value: errors });
           const ownPath = value => {
             try { const url = new URL(value, location.href); return url.origin === location.origin ? url.pathname : ''; }
             catch { return ''; }
@@ -918,7 +918,7 @@ internal sealed class MainWindow : Form
     private const string BridgeScript = """
         (() => {
           if (window !== window.top || location.protocol !== 'http:' || location.hostname !== 'localhost') return;
-          window.cageNativeIMEAvailable = true;
+          window.orvoNativeIMEAvailable = true;
           const pending = new Map();
           const fileActions = new Set([
             'uploadHostFiles', 'chooseUploadFiles', 'clipboardSyncRead', 'clipboardSyncWrite',
@@ -930,14 +930,14 @@ internal sealed class MainWindow : Form
             pending.delete(data.id); clearTimeout(item.timer);
             data.error ? item.reject(new Error(data.error)) : item.resolve(data.result);
           });
-          const cage = {postMessage(request) { return new Promise((resolve, reject) => {
+          const orvo = {postMessage(request) { return new Promise((resolve, reject) => {
             const id = crypto.randomUUID();
             // File commands have a 30-minute backend deadline. Leave time for
             // the native file dialog and the final subprocess response.
             const timer = setTimeout(() => { pending.delete(id); reject(new Error('原生操作超时，请重试')); }, fileActions.has(request.action) ? 3600000 : 240000);
             pending.set(id, {resolve, reject, timer}); chrome.webview.postMessage({id, request});
           }); }};
-          Object.defineProperty(window, 'webkit', {value: {messageHandlers: {cage}}, writable: false});
+          Object.defineProperty(window, 'webkit', {value: {messageHandlers: {orvo}}, writable: false});
         })();
         """;
 }

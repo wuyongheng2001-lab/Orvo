@@ -28,7 +28,7 @@ import (
 
 const (
 	// Protocol is the required TLS application protocol.
-	Protocol = "cage-remote/1"
+	Protocol = "orvo-remote/1"
 	// MaxMessageSize limits each incoming WebSocket binary message, including
 	// all its fragments. Outbound messages are at most 32 KiB.
 	MaxMessageSize   = 64 << 10
@@ -89,7 +89,7 @@ func IdentityFromSigner(signer crypto.Signer) (*Identity, error) {
 	now := time.Now()
 	template := &x509.Certificate{
 		SerialNumber: serial,
-		Subject:      pkix.Name{CommonName: "Cage temporary remote identity"},
+		Subject:      pkix.Name{CommonName: "Orvo temporary remote identity"},
 		NotBefore:    now.Add(-time.Minute), NotAfter: now.Add(24 * time.Hour),
 		KeyUsage:    x509.KeyUsageDigitalSignature,
 		ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth, x509.ExtKeyUsageServerAuth},

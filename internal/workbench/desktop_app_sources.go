@@ -2,12 +2,13 @@ package workbench
 
 import (
 	"errors"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
-	"github.com/Lee-xeo/Claude-Cage/internal/version"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/version"
 )
 
 // These are ArchivePlugin content digests (paths and uncompressed file bytes).
@@ -47,15 +48,6 @@ type desktopAppInstallPlan struct {
 
 func prepareDesktopAppInstall(t desktopAppTarget, review desktopAppReview) (desktopAppInstallPlan, error) {
 	var plan desktopAppInstallPlan
-	if t.plugin == linuxSystemDesktopPlugin {
-		if _, ok := linuxSystemDesktopTarget(t.app.ID); !ok {
-			return plan, errors.New("不支持的 Linux 系统桌面")
-		}
-		// Only compiled Debian package names are used. Caller-supplied commands,
-		// IDs, repositories and resolver programs never reach this installer.
-		plan.script = linuxSystemDesktopInstallScript()
-		return plan, nil
-	}
 	if t.plugin == builtinAgentPlugin {
 		canonical, ok := builtinAgentDesktopTarget(t.app.ID)
 		if !ok {
@@ -65,7 +57,12 @@ func prepareDesktopAppInstall(t desktopAppTarget, review desktopAppReview) (desk
 		t = canonical
 		plan.httpsHosts = append([]string(nil), t.app.Source.Hosts...)
 		if t.app.Source.Type == hostbridge.SourceApt {
-			plan.httpsHosts = []string{"persistent.oaistatic.com"}
+			// URLs come from the compiled canonical definition, never the request.
+			for _, address := range []string{t.app.Source.Repository, t.app.Source.Key} {
+				parsed, err := url.Parse(address)
+				if err != nil || parsed.Scheme != "https" || parsed.Hostname() == "" { return plan, errors.New("内置安装源无效") }
+				if !slices.Contains(plan.httpsHosts, parsed.Hostname()) { plan.httpsHosts = append(plan.httpsHosts, parsed.Hostname()) }
+			}
 		}
 	}
 	if review.appID == t.app.ID && review.appID != "" {

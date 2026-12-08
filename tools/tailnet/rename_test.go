@@ -15,7 +15,7 @@ func TestStateFolderIsCopiedOnceAndKept(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	former := filepath.Join(home, ".config", "cage-tailnet")
+	former := filepath.Join(home, ".config", "orvo-tailnet")
 	files := map[string]string{"tailscaled.state": "identity", "settings.json": `{"enabled":true}`, filepath.Join("certs", "host.key"): "ssh-key"}
 	for name, content := range files {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(former, name)), 0o700); err != nil {
@@ -76,7 +76,7 @@ func TestStateFolderThatCannotBeCopiedStaysInUse(t *testing.T) {
 	}
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	former := filepath.Join(home, ".config", "cage-tailnet")
+	former := filepath.Join(home, ".config", "orvo-tailnet")
 	if err := os.MkdirAll(former, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -149,10 +149,10 @@ func TestStateFolderMoveCoordinatesWithLegacyNode(t *testing.T) {
 
 func TestDeviceNameLeavesOutHowTheSystemWasSetUp(t *testing.T) {
 	for hostname, want := range map[string]string{
-		"lima-cage-qa-workspace-c9bcf9ea": "qa-workspace-c9bcf9ea",
-		"cage-studio":                     "studio",
+		"lima-orvo-qa-workspace-c9bcf9ea": "qa-workspace-c9bcf9ea",
+		"orvo-studio":                     "studio",
 		"Workstation":                     "workstation",
-		"lima-cage":                       "debian",
+		"lima-orvo":                       "debian",
 	} {
 		if got := deviceNameFrom(hostname); got != want {
 			t.Errorf("%s: %s, want %s", hostname, got, want)
@@ -170,8 +170,8 @@ func TestSSHSettingsFollowTheFolder(t *testing.T) {
 	if err := os.MkdirAll(sshDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	formerInclude := "Include \"" + filepath.ToSlash(filepath.Join(home, ".config", "cage-tailnet", "ssh_config")) + "\"\n"
-	mine := "Include \"/opt/team/cage-tailnet/ssh_config\"\nHost example\n  User me\n"
+	formerInclude := "Include \"" + filepath.ToSlash(filepath.Join(home, ".config", "orvo-tailnet", "ssh_config")) + "\"\n"
+	mine := "Include \"/opt/team/orvo-tailnet/ssh_config\"\nHost example\n  User me\n"
 	if err := os.WriteFile(filepath.Join(sshDir, "config"), []byte(formerInclude+mine), 0o600); err != nil {
 		t.Fatal(err)
 	}

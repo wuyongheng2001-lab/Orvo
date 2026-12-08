@@ -5,9 +5,9 @@ import path from "node:path";
 const parts = [];
 for await (const chunk of process.stdin) parts.push(chunk);
 const entry = Buffer.concat(parts).toString().trim();
-const engine = process.env.CAGE_TEST_MOBILE_BROWSER;
+const engine = process.env.ORVO_TEST_MOBILE_BROWSER;
 const playwright = await import(
-  process.env.CAGE_PLAYWRIGHT_MODULE || "playwright"
+  process.env.ORVO_PLAYWRIGHT_MODULE || "playwright"
 );
 const browser = await playwright[engine].launch();
 try {
@@ -40,7 +40,7 @@ try {
   await page.keyboard.press("Enter");
   await page.getByText("fixture-id", { exact: true }).waitFor();
   await task.click();
-  const capture = process.env.CAGE_TEST_MOBILE_CAPTURE;
+  const capture = process.env.ORVO_TEST_MOBILE_CAPTURE;
   if (capture) {
     await mkdir(capture, { recursive: true });
     await page.screenshot({

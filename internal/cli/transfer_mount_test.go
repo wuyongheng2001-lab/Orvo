@@ -7,23 +7,23 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 )
 
-func TestCageCLIRetainsRunningInstanceUntilTransferMountRestart(t *testing.T) {
+func TestOrvoCLIRetainsRunningInstanceUntilTransferMountRestart(t *testing.T) {
 	se := newStartEnv(t)
 	se.base()
 	config := filepath.Join(se.home, "config.json")
-	data, err := json.Marshal(cage.DefaultConfig())
+	data, err := json.Marshal(orvo.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(config, data, 0600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(cage.ConfigEnv, config)
+	t.Setenv(orvo.ConfigEnv, config)
 	if code := se.run("run", "true"); code != 0 {
 		t.Fatalf("initial environment: %s", se.out())
 	}
@@ -31,7 +31,7 @@ func TestCageCLIRetainsRunningInstanceUntilTransferMountRestart(t *testing.T) {
 	old := t.TempDir()
 	instance.Mounts[0].Location, instance.Mounts[0].MountPoint = old, old
 	se.g.ran = nil
-	if code := se.run("run", "true"); code == 0 || !strings.Contains(se.out(), "cage stop") {
+	if code := se.run("run", "true"); code == 0 || !strings.Contains(se.out(), "orvo stop") {
 		t.Fatalf("old live mount was accepted: %s", se.out())
 	}
 	if instance.Status != vm.Running || instance.Mounts[0].Location != old || len(se.g.ran) != 0 {

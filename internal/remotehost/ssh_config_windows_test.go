@@ -11,7 +11,7 @@ import (
 
 func listenSSHConfigTestAgent(t *testing.T) (string, net.Listener) {
 	t.Helper()
-	pipe := `\\.\pipe\cage-import-test-` + newID()
+	pipe := `\\.\pipe\orvo-import-test-` + newID()
 	listener, err := winio.ListenPipe(pipe, nil)
 	if err != nil {
 		t.Fatal(err)

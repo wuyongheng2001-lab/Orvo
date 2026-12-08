@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 )
 
 func TestNetworkInterruptionSurvivesRechecksOnlyOnTheSameRoute(t *testing.T) {
@@ -85,7 +85,7 @@ func TestNetworkInterruptionSurvivesRechecksOnlyOnTheSameRoute(t *testing.T) {
 		t.Fatal("expected current route interruption")
 	}
 	replacement := gate.Status()
-	replacement.Mode, replacement.Configuration = cage.GateChecking, "replacement-route"
+	replacement.Mode, replacement.Configuration = orvo.GateChecking, "replacement-route"
 	replacement.Epoch++
 	s.publishGate(replacement)
 	if status() != nil {

@@ -76,7 +76,7 @@ for (const platform of ["darwin", "windows", "linux"]) {
     await page.waitForFunction(() => [...document.querySelectorAll("button")].some(button => button.textContent === "开始安装" && !button.disabled));
     assert.equal(applies, 1);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    if (process.env.CAGE_LOCAL_CONFIG_EVIDENCE) await page.screenshot({ path: `${process.env.CAGE_LOCAL_CONFIG_EVIDENCE}/${platform}.png`, fullPage: true });
+    if (process.env.ORVO_LOCAL_CONFIG_EVIDENCE) await page.screenshot({ path: `${process.env.ORVO_LOCAL_CONFIG_EVIDENCE}/${platform}.png`, fullPage: true });
     assert.deepEqual(f.errors, []);
     console.log(`PASS ${platform}: discovery, stale import recovery, duplicate-click protection, independent node import and explicit application`);
   } finally { await f.browser.close(); }

@@ -72,7 +72,7 @@ test("IndexedDB fallback serializes layout transactions across windows", async (
   let queue = Promise.resolve(), opened = 0, closed = 0;
   const indexedDB = {
     open(name, version) {
-      assert.equal(name, "cage-preference-locks");
+      assert.equal(name, "orvo-preference-locks");
       assert.equal(version, 1);
       const request = {
         result: {

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 const (
@@ -107,7 +107,7 @@ func (s *Server) configureAccountBrowser(ctx context.Context, list *claudeAccoun
 func (s *Server) checkAccountBrowserNode(parent context.Context, node string) error {
 	ctx, cancel := context.WithTimeout(parent, 24*time.Second)
 	defer cancel()
-	gate, err := cage.OpenGateClient(s.instanceDir())
+	gate, err := orvo.OpenGateClient(s.instanceDir())
 	if err == nil {
 		err = gate.CheckAccountNode(ctx, node)
 	}

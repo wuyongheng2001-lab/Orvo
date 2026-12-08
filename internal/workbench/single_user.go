@@ -14,7 +14,7 @@ func loadSingleUserWorkspace(profile string) (*localAccount, error) {
 		return nil, err
 	}
 	if a.record != nil && !a.record.SingleUserWorkspace {
-		return nil, errors.New("此配置目录包含旧的密码保护工作区。已有数据未修改；请为免登录版选择新的独立配置目录（CAGE_AGENTS_CONFIG）。")
+		return nil, errors.New("此配置目录包含旧的密码保护工作区。已有数据未修改；请为免登录版选择新的独立配置目录（ORVO_CONFIG）。")
 	}
 	a.noLogin = true
 	action := "resume"
@@ -25,7 +25,7 @@ func loadSingleUserWorkspace(profile string) (*localAccount, error) {
 		return nil, err
 	}
 	// Access still requires the private launcher/SSH session cookie and origin
-	// checks. The additional Cage password gate is intentionally absent.
+	// checks. The additional Orvo password gate is intentionally absent.
 	a.mu.Lock()
 	a.trustedSession = false
 	a.mu.Unlock()

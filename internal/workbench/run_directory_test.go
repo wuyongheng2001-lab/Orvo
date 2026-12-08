@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 type fakeRunShares struct {
@@ -60,7 +60,7 @@ func runDirectoryFixture(t *testing.T) (profile, base string) {
 func TestRunDirectoryFollowsSharedProjectsAndSubdirectories(t *testing.T) {
 	profile, base := runDirectoryFixture(t)
 	demo, docs := filepath.Join(base, "demo"), filepath.Join(base, "docs")
-	shares := &fakeRunShares{state: runProjects{Ready: true, Projects: []string{demo, "/cage-client/abc"},
+	shares := &fakeRunShares{state: runProjects{Ready: true, Projects: []string{demo, "/orvo-client/abc"},
 		Groups: []projectGroup{{Workspace: demo, Folders: []string{demo, docs}}}}}
 	ctx := context.Background()
 	never := func(string) (bool, error) { t.Fatal("asked to share an already shared folder"); return false, nil }
@@ -92,7 +92,7 @@ func TestRunDirectoryFollowsSharedProjectsAndSubdirectories(t *testing.T) {
 		t.Fatalf("shared folders saved again: %v", shares.saved)
 	}
 	// The environment's own directory needs neither the service nor a share.
-	env := cage.EnvironmentDir(profile)
+	env := orvo.EnvironmentDir(profile)
 	if !strings.HasPrefix(env, filepath.Dir(profile)+string(filepath.Separator)) {
 		t.Fatalf("environment directory %s is outside the test's temporary directory", env)
 	}
@@ -184,11 +184,11 @@ func TestRunDirectoryReadsTheStatusTheWorkbenchServes(t *testing.T) {
 		t.Fatalf("status: %d %s", response.Code, response.Body.String())
 	}
 	if !state.Ready || !slices.Contains(state.Projects, project) {
-		t.Fatalf("status as read by cage run: %+v", state)
+		t.Fatalf("status as read by orvo run: %+v", state)
 	}
 }
 
-// cage run falls back to the environment directory on each of these; it
+// orvo run falls back to the environment directory on each of these; it
 // needs a short reason and whether sharing the folder would help.
 func TestRunDirectoryFailuresCarryAShortReason(t *testing.T) {
 	profile, base := runDirectoryFixture(t)

@@ -9,13 +9,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/env"
-	"github.com/Lee-xeo/Claude-Cage/internal/mounts"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
-	"github.com/Lee-xeo/Claude-Cage/internal/state"
-	"github.com/Lee-xeo/Claude-Cage/internal/version"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/env"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mounts"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/state"
+	"github.com/wuyongheng2001-lab/Orvo/internal/version"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 )
 
 // refs are the locations no share may reach (see mounts.Refs).
@@ -37,7 +37,7 @@ func (e *app) entries(dir string, warn io.Writer) []mounts.Entry {
 	return mounts.Entries(e.state.Path("volumes"), dir, paths.Home(), e.refs(), warn)
 }
 
-func isCageMode() bool { return os.Getenv("CAGE_AGENTS_CONFIG") != "" }
+func isOrvoMode() bool { return os.Getenv("ORVO_CONFIG") != "" }
 
 // tristate is a key's value: 1, 0, or unknown when the backend could not be
 // asked, never a confident 0.

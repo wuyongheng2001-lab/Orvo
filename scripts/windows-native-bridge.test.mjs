@@ -28,7 +28,7 @@ function bridge() {
     clearTimeout: id => timers.delete(id),
   });
   return {
-    call: request => window.webkit.messageHandlers.cage.postMessage(request),
+    call: request => window.webkit.messageHandlers.orvo.postMessage(request),
     reply: value => reply({ data: { id: sent.id, ...value } }),
     get sent() { return sent; },
     timers,

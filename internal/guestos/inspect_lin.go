@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
 )
 
 // linuxInspection reports the local Debian workbench prerequisites of a Linux

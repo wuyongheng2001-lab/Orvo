@@ -239,9 +239,9 @@ func TestHostCLIStatusReportsRunningVMLocked(t *testing.T) {
 }
 
 func TestHostCLIConcurrentLaunchersSpawnOneService(t *testing.T) {
-	exe := os.Getenv("CAGE_TEST_CAGE_CLI")
+	exe := os.Getenv("ORVO_TEST_ORVO_CLI")
 	if !filepath.IsAbs(exe) {
-		t.Skip("set CAGE_TEST_CAGE_CLI to a built Cage executable")
+		t.Skip("set ORVO_TEST_ORVO_CLI to a built Orvo executable")
 	}
 	config := filepath.Join(t.TempDir(), "profile", "config.json")
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

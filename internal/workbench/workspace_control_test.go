@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/desktop"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/desktop"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -141,8 +141,8 @@ func TestWorkspaceControlBridgeSecurityAndEndToEndMCP(t *testing.T) {
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200 disabling plugin-studio, got %d", res.StatusCode)
 	}
-	if !strings.Contains(s.preferences.HostPluginsOff, "cage-plugin") {
-		t.Fatalf("expected cage-plugin disabled in preferences: %q", s.preferences.HostPluginsOff)
+	if !strings.Contains(s.preferences.HostPluginsOff, "orvo-plugin") {
+		t.Fatalf("expected orvo-plugin disabled in preferences: %q", s.preferences.HostPluginsOff)
 	}
 	res = callBridge(http.MethodPost, "/extensions", `{"action":"enable","name":"plugin-studio"}`)
 	res.Body.Close()

@@ -92,7 +92,7 @@ func TestPrivateSocketDirSystemFallback(t *testing.T) {
 }
 
 func TestSystemDriveSocketDirOwnership(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "CageRun-test")
+	dir := filepath.Join(t.TempDir(), "OrvoRun-test")
 	if err := mkdirPrivate(dir); err != nil {
 		t.Fatal(err)
 	}

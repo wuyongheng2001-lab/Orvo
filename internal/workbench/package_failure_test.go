@@ -111,7 +111,7 @@ func TestPackageInstallFailureReadsOlderSetupOutput(t *testing.T) {
 	const payload = "exit=100 command=apt-get install missing-package\n"
 	cause := errors.New("exit status 100")
 	current := packageInstallFailure("安装", cause, output+"APT_FAILED "+payload)
-	older := packageInstallFailure("安装", cause, output+"CAGE_APT_FAILED "+payload)
+	older := packageInstallFailure("安装", cause, output+"ORVO_APT_FAILED "+payload)
 	if current == nil || older == nil || current.Error() != older.Error() {
 		t.Fatalf("old setup output lost its failure details: current=%v older=%v", current, older)
 	}

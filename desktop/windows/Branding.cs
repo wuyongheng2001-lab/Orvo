@@ -1,20 +1,9 @@
 using Microsoft.Win32;
-using System.Text.RegularExpressions;
 
-namespace Cage.Windows;
+namespace Orvo.Windows;
 
-internal static class Branding
+internal static partial class Branding
 {
-    public const string Name = "Orvo";
-    public const string ChineseName = "序间";
-    public const string DisplayName = "Orvo · 序间";
-
-    // Keep translation keys and compatibility filenames stable; substitute
-    // the display name before formatting dynamic paths and user data.
-    public static string Message(string value) => Regex.Replace(
-        Regex.Replace(value, @"(?<![A-Za-z0-9_./\\-])Cage Agents(?![A-Za-z0-9_])", Name),
-        @"(?<![A-Za-z0-9_./\\-])Cage(?![A-Za-z0-9_]|\.[A-Za-z])", Name);
-
     public static Icon TrayIcon()
     {
         bool dark;

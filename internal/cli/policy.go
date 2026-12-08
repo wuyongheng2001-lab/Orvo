@@ -9,9 +9,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/guard"
-	"github.com/Lee-xeo/Claude-Cage/internal/netguard"
-	"github.com/Lee-xeo/Claude-Cage/internal/state"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guard"
+	"github.com/wuyongheng2001-lab/Orvo/internal/netguard"
+	"github.com/wuyongheng2001-lab/Orvo/internal/state"
 )
 
 // The network and guarded-files policies are read when a VM boots, by its

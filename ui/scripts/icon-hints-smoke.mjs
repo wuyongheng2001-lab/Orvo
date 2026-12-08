@@ -117,7 +117,7 @@ try {
   await browser.close();
 }
 
-const mobile = await createWorkbench({ url: new URL("/mobile.html", process.env.CAGE_UI_URL || "http://127.0.0.1:5198").href, waitForReady: false, viewport: { width: 390, height: 844 } });
+const mobile = await createWorkbench({ url: new URL("/mobile.html", process.env.ORVO_UI_URL || "http://127.0.0.1:5198").href, waitForReady: false, viewport: { width: 390, height: 844 } });
 try {
   const back = mobile.page.getByRole("link", { name: "返回工作台" });
   await back.focus();

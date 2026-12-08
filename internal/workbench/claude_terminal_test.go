@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func TestClaudeTerminalRunsSavedCommandOnceAndReturnsToShell(t *testing.T) {
@@ -62,7 +62,7 @@ func TestNewTerminalReceivesRegisteredID(t *testing.T) {
 
 func TestClaudeTerminalPreferenceValidationAndPersistence(t *testing.T) {
 	s := testServer(t)
-	cfg, _ := cage.Load(s.configPath)
+	cfg, _ := orvo.Load(s.configPath)
 	if settingsView(cfg, s.preferences).ClaudeTerminalCommand != "claude" {
 		t.Fatal("missing default")
 	}
@@ -79,7 +79,7 @@ func TestClaudeTerminalPreferenceValidationAndPersistence(t *testing.T) {
 	if err != nil || !strings.Contains(string(data), input.ClaudeTerminalCommand) {
 		t.Fatalf("command not saved: %v", err)
 	}
-	after, _ := cage.Load(s.configPath)
+	after, _ := orvo.Load(s.configPath)
 	if after != cfg {
 		t.Fatal("terminal preference modified environment configuration")
 	}
@@ -129,13 +129,13 @@ func TestManagedTerminalPreservesTheSelectedProfileInTheGuestShell(t *testing.T)
 	const managed = "111111111111111111111111"
 	// An environment not yet updated keeps the data under the former name.
 	former := t.TempDir()
-	if err := os.MkdirAll(former+"/.local/share/cage/claude-accounts", 0o700); err != nil {
+	if err := os.MkdirAll(former+"/.local/share/orvo/claude-accounts", 0o700); err != nil {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ home, guestID, want string }{
 		{home, "default", home + "/custom-config"},
 		{home, managed, home + "/.local/share/workbench/claude-accounts/" + managed + "/config"},
-		{former, managed, former + "/.local/share/cage/claude-accounts/" + managed + "/config"},
+		{former, managed, former + "/.local/share/orvo/claude-accounts/" + managed + "/config"},
 	} {
 		home := tc.home
 		work := t.TempDir()
@@ -176,11 +176,11 @@ func TestDefaultClaudeProbeUsesRegularLoginEnvironment(t *testing.T) {
 		t.Skip("guest Bash integration runs on Unix")
 	}
 	home := t.TempDir()
-	profile := "echo startup-banner\nexport CAGE_FIXTURE_AUTH=shell-route\n"
+	profile := "echo startup-banner\nexport ORVO_FIXTURE_AUTH=shell-route\n"
 	if err := os.WriteFile(filepath.Join(home, ".bash_profile"), []byte(profile), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(home, "show-environment"), []byte("#!/bin/sh\nprintf '%s' \"$CAGE_FIXTURE_AUTH|$PWD|$1|$2\"\n"), 0700); err != nil {
+	if err := os.WriteFile(filepath.Join(home, "show-environment"), []byte("#!/bin/sh\nprintf '%s' \"$ORVO_FIXTURE_AUTH|$PWD|$1|$2\"\n"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	script := strings.Replace(claudeSnapshotCommand("default"), "/usr/local/libexec/claude-account", `"$HOME/show-environment"`, 1)

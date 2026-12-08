@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
 	"github.com/google/uuid"
 )
 
@@ -29,9 +29,9 @@ import (
 //  2. The Python stdio relay (as configured for Claude Desktop & numbered
 //     Desktop profiles in claude_desktop_config.json).
 func TestClaudeRealCLIMCPPromptsAndRelay(t *testing.T) {
-	binary := os.Getenv("CAGE_TEST_CLAUDE_CLI")
+	binary := os.Getenv("ORVO_TEST_CLAUDE_CLI")
 	if !filepath.IsAbs(binary) || runtime.GOOS != "darwin" {
-		t.Skip("requires an absolute CAGE_TEST_CLAUDE_CLI and macOS sandbox-exec")
+		t.Skip("requires an absolute ORVO_TEST_CLAUDE_CLI and macOS sandbox-exec")
 	}
 	python, err := exec.LookPath("python3")
 	if err != nil {

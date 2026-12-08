@@ -278,7 +278,7 @@ test("a private browser clipboard uses its surface path while OS sharing is acti
     onRead: () => order.push("read"),
   });
   f.setSystemClipboard(false);
-  f.win.cageSharedClipboardActive = true;
+  f.win.orvoSharedClipboardActive = true;
   try {
     await f.controller.readAndPaste();
     assert.equal(f.reads(), 1);
@@ -375,15 +375,15 @@ test("shared clipboard input skips fallback copy setup and resumes it after disc
   try {
     const beforeSharing = f.armCopy();
     assert.ok(beforeSharing);
-    f.win.cageSharedClipboardActive = true;
+    f.win.orvoSharedClipboardActive = true;
     nativeCalls.length = 0;
     f.armCopy();
     for (const [key, code] of [[" ", "Space"], ["Enter", "Enter"], ["Tab", "Tab"]]) {
-      f.key("keydown", key, code, { cageNativeInput: true });
+      f.key("keydown", key, code, { orvoNativeInput: true });
     }
     assert.deepEqual(nativeCalls, []);
     assert.deepEqual(f.copyContexts, [beforeSharing]);
-    f.win.cageSharedClipboardActive = false;
+    f.win.orvoSharedClipboardActive = false;
     await f.controller.receiveCopy({ id: "tab-1", text: "obsolete", context: beforeSharing });
     assert.deepEqual(nativeCalls, []);
     assert.notEqual(f.armCopy(), beforeSharing);
@@ -542,7 +542,7 @@ test("Windows Claude Desktop keeps WebView focus across successive Pinyin compos
   });
   try {
     f.win.chrome = { webview: {} };
-    f.win.cageNativeIMEAvailable = true;
+    f.win.orvoNativeIMEAvailable = true;
     f.rfb.focus();
     await clock.advance(0);
     for (const [pinyin, word] of [["wo", "我"], ["jintian", "今天"]]) {
@@ -734,12 +734,12 @@ test("releasing native input cancels the active composition before its late end 
     },
   });
   const nativeEvent = (kind, owner) => {
-    f.win.dispatchEvent(new CustomEvent("cage-native-input", {
+    f.win.dispatchEvent(new CustomEvent("orvo-native-input", {
       detail: { kind, owner, text: "late text" },
     }));
   };
   try {
-    f.win.cageNativeIMEAvailable = true;
+    f.win.orvoNativeIMEAvailable = true;
     f.rfb.focus();
     await clock.advance(0);
     const { owner } = calls[0];
@@ -817,7 +817,7 @@ for (const interruption of ["none", "pointer", "keyboard", "workbench", "window"
       },
     });
     f.win.chrome = { webview: {} };
-    f.win.cageNativeIMEAvailable = true;
+    f.win.orvoNativeIMEAvailable = true;
     f.rfb.focus();
     try {
       await clock.advance(0);
@@ -828,14 +828,14 @@ for (const interruption of ["none", "pointer", "keyboard", "workbench", "window"
       f.doc.activeElement = f.local;
       if (interruption === "pointer") f.doc.dispatchEvent(new Event("pointerdown"));
       if (interruption === "keyboard") f.key("keydown", "Tab", "Tab");
-      if (interruption === "workbench") f.win.dispatchEvent(new Event("cage-input-interrupted"));
+      if (interruption === "workbench") f.win.dispatchEvent(new Event("orvo-input-interrupted"));
       if (interruption === "hidden") {
         f.doc.visibilityState = "hidden";
         f.doc.dispatchEvent(new Event("visibilitychange"));
         f.doc.visibilityState = "visible";
       }
       f.win.dispatchEvent(new Event("blur"));
-      if (interruption === "window") f.win.dispatchEvent(new Event("cage-window-deactivated"));
+      if (interruption === "window") f.win.dispatchEvent(new Event("orvo-window-deactivated"));
       if (interruption === "tab") f.setTabId("tab-2");
       finishHandoff({ returnedFocus: interruption !== "native" });
       await new Promise(resolve => setImmediate(resolve));
@@ -1096,7 +1096,7 @@ test("outside Mac mode Alt+Tab sends no Alt to the guest", () => {
     f.key("keyup", "Alt", "AltLeft");
     assert.deepEqual(f.keys, []);
     f.key("keydown", "Alt", "AltLeft", { altKey: true });
-    f.win.dispatchEvent(new Event("cage-window-deactivated"));
+    f.win.dispatchEvent(new Event("orvo-window-deactivated"));
     f.key("keyup", "Alt", "AltLeft");
     assert.deepEqual(f.keys, []);
   } finally {
@@ -1161,13 +1161,13 @@ test("an interrupted native Alt release sends nothing, a real release sends the 
   });
   try {
     f.setMode("native");
-    f.win.cageNativeIMEAvailable = true;
+    f.win.orvoNativeIMEAvailable = true;
     f.rfb.focus();
     await clock.advance(0);
     const { owner } = calls[0];
     // The page textarea's events bubble to the document listeners.
     f.target.dispatchEvent = event => f.doc.dispatchEvent(event);
-    const nativeKey = (kind, interrupted) => f.win.dispatchEvent(new CustomEvent("cage-native-input", {
+    const nativeKey = (kind, interrupted) => f.win.dispatchEvent(new CustomEvent("orvo-native-input", {
       detail: { owner, kind, key: "Alt", code: "AltLeft", altKey: kind === "keydown", interrupted },
     }));
     nativeKey("keydown");
@@ -1468,7 +1468,7 @@ test('remote hover shape updates even without an editable focus and rejects arbi
     });
     f.doc.hasFocus = () => hasFocus;
     f.doc.visibilityState = "visible";
-    f.win.cageNativeIMEAvailable = true;
+    f.win.orvoNativeIMEAvailable = true;
     try {
       f.rfb.focus();
       await clock.advance(0);

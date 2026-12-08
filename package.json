@@ -1,19 +1,18 @@
 {
-  "name": "claude-cage",
+  "name": "orvo",
   "version": "0.2.5",
-  "description": "Install Cage and run its isolated Claude Code from your terminal",
+  "description": "Orvo — isolated environments for coding agents",
   "license": "MIT",
-  "repository": "github:Lee-xeo/Claude-Cage",
-  "homepage": "https://claude-cage.com/",
+  "repository": "github:wuyongheng2001-lab/Orvo",
+  "homepage": "https://github.com/wuyongheng2001-lab/Orvo",
   "engines": {
     "node": ">=20"
   },
   "bin": {
-    "cage": "packaging/npm/cage.mjs",
-    "claude-cage": "packaging/npm/cage.mjs"
+    "orvo": "packaging/npm/orvo.mjs"
   },
   "files": [
-    "packaging/npm/cage.mjs",
+    "packaging/npm/orvo.mjs",
     "packaging/npm/launcher.mjs",
     "packaging/npm/version.mjs",
     "packaging/npm/linux.mjs",

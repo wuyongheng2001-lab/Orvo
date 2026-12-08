@@ -19,11 +19,11 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// Run from beside the bundled mihomo with CAGE_LINUX_INTEGRATION=1. A local
+// Run from beside the bundled mihomo with ORVO_LINUX_INTEGRATION=1. A local
 // upstream proxy proves routing and fail-closed behavior without external I/O.
 func TestLinuxBundledProxyLifecycle(t *testing.T) {
-	if os.Getenv("CAGE_LINUX_INTEGRATION") != "1" {
-		t.Skip("set CAGE_LINUX_INTEGRATION=1 on a host with a physical network interface")
+	if os.Getenv("ORVO_LINUX_INTEGRATION") != "1" {
+		t.Skip("set ORVO_LINUX_INTEGRATION=1 on a host with a physical network interface")
 	}
 	profile := t.TempDir()
 	s, err := Load(profile)
@@ -103,11 +103,11 @@ func TestLinuxBundledProxyLifecycle(t *testing.T) {
 	}
 	attachLocalTestServer(t, ctx, profile)
 	proxyURL, _ := url.Parse(fmt.Sprintf("http://127.0.0.1:%d", s.Port))
-	proxyURL.User = url.UserPassword("cage", s.Auth)
+	proxyURL.User = url.UserPassword("orvo", s.Auth)
 	transport := &http.Transport{Proxy: http.ProxyURL(proxyURL), DisableKeepAlives: true}
 	defer transport.CloseIdleConnections()
 	client := &http.Client{Transport: transport, Timeout: 5 * time.Second}
-	res, err := client.Get(target.URL + "/cage-linux-smoke")
+	res, err := client.Get(target.URL + "/orvo-linux-smoke")
 	if err != nil {
 		t.Fatal("selected proxy did not carry the request", err)
 	}
@@ -117,7 +117,7 @@ func TestLinuxBundledProxyLifecycle(t *testing.T) {
 		t.Fatal("request bypassed the selected proxy", err)
 	}
 	upstream.Close()
-	res, err = client.Get(target.URL + "/cage-linux-smoke")
+	res, err = client.Get(target.URL + "/orvo-linux-smoke")
 	if err == nil {
 		body, _ = io.ReadAll(res.Body)
 		res.Body.Close()

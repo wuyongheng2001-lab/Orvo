@@ -21,12 +21,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
 )
 
 // guestSubmissionRoot is the neutral folder inside the workspace environment
-// where cage-plugin freezes validated drafts for user review.
+// where orvo-plugin freezes validated drafts for user review.
 const guestSubmissionRoot = ".local/share/plugin-submissions"
 
 const (
@@ -536,7 +536,7 @@ func (s *Server) getHostPluginDrafts(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) getHostPluginDraftFile(w http.ResponseWriter, r *http.Request) {
 	if !s.hasPluginControlView(r) {
-		http.Error(w, "请在受信任的 Cage 窗口查看插件草稿", http.StatusForbidden)
+		http.Error(w, "请在受信任的 Orvo 窗口查看插件草稿", http.StatusForbidden)
 		return
 	}
 	if s.clientOnly {
@@ -601,7 +601,7 @@ func (s *Server) installHostPluginDraft(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if !s.hasPluginControlView(r) {
-		http.Error(w, "请在受信任的 Cage 窗口安装插件草稿", http.StatusForbidden)
+		http.Error(w, "请在受信任的 Orvo 窗口安装插件草稿", http.StatusForbidden)
 		return
 	}
 	if s.clientOnly {
@@ -741,7 +741,7 @@ func (s *Server) discardHostPluginDraft(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if !s.hasPluginControlView(r) {
-		http.Error(w, "请在受信任的 Cage 窗口管理插件草稿", http.StatusForbidden)
+		http.Error(w, "请在受信任的 Orvo 窗口管理插件草稿", http.StatusForbidden)
 		return
 	}
 	if s.clientOnly {

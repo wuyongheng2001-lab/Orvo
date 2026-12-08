@@ -96,7 +96,7 @@ func TestDownloadResumesAndRejectsWrongRange(t *testing.T) {
 	for _, wrong := range []bool{false, true} {
 		t.Run(fmt.Sprint(wrong), func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if ua := r.UserAgent(); ua != downloadUserAgent || strings.Contains(strings.ToLower(ua), "cage") {
+				if ua := r.UserAgent(); ua != downloadUserAgent || strings.Contains(strings.ToLower(ua), "orvo") {
 					t.Errorf("unexpected download user agent: %q", ua)
 				}
 				if r.Header.Get("Range") != "bytes=3-" {
@@ -132,7 +132,7 @@ func TestDownloadResumesAndRejectsWrongRange(t *testing.T) {
 			if string(data) != "abcdef" {
 				t.Fatalf("got %q", data)
 			}
-			if !strings.Contains(progress.String(), "CAGE_GUEST_BYTES debian-13 download 6 6") {
+			if !strings.Contains(progress.String(), "ORVO_GUEST_BYTES debian-13 download 6 6") {
 				t.Fatalf("missing actual resumed byte progress: %s", progress.String())
 			}
 		})

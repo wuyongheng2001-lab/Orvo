@@ -3,10 +3,13 @@ package hostbridge
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -18,9 +21,9 @@ func TestDefaultPluginsBundledAndDigestMatchesDeployed(t *testing.T) {
 	if len(defaults) < 2 {
 		t.Fatalf("expected at least two bundled default plugins, got %d", len(defaults))
 	}
-	studio, ok := DefaultPluginByName("cage-plugin")
+	studio, ok := DefaultPluginByName("orvo-plugin")
 	if !ok {
-		t.Fatal("expected cage-plugin in bundled defaults")
+		t.Fatal("expected orvo-plugin in bundled defaults")
 	}
 	if studio.Manifest.Kind != KindGuest {
 		t.Fatalf("kind = %q, want %q", studio.Manifest.Kind, KindGuest)
@@ -33,14 +36,14 @@ func TestDefaultPluginsBundledAndDigestMatchesDeployed(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	digest, err := InstallDefaultPlugin("cage-plugin", dir)
+	digest, err := InstallDefaultPlugin("orvo-plugin", dir)
 	if err != nil {
 		t.Fatalf("InstallDefaultPlugin: %v", err)
 	}
 	if digest != studio.Digest {
 		t.Fatalf("digest mismatch: installed %s vs embedded %s", digest, studio.Digest)
 	}
-	deployedDigest, err := PluginDigest(filepath.Join(dir, "cage-plugin"), "cage-plugin")
+	deployedDigest, err := PluginDigest(filepath.Join(dir, "orvo-plugin"), "orvo-plugin")
 	if err != nil {
 		t.Fatalf("PluginDigest: %v", err)
 	}
@@ -48,40 +51,40 @@ func TestDefaultPluginsBundledAndDigestMatchesDeployed(t *testing.T) {
 		t.Fatalf("deployed PluginDigest %s != embedded %s", deployedDigest, studio.Digest)
 	}
 	// Installing again must not overwrite an existing folder.
-	if _, err := InstallDefaultPlugin("cage-plugin", dir); err == nil {
+	if _, err := InstallDefaultPlugin("orvo-plugin", dir); err == nil {
 		t.Fatal("expected error when default plugin already exists")
 	}
 
-	ctrl, ok := DefaultPluginByName("use-cage")
+	ctrl, ok := DefaultPluginByName("use-orvo")
 	if !ok {
-		t.Fatal("expected use-cage in bundled defaults")
+		t.Fatal("expected use-orvo in bundled defaults")
 	}
 	if ctrl.Manifest.Kind != KindHost || len(ctrl.Manifest.Permissions) != 0 {
-		t.Fatalf("unexpected use-cage manifest: %+v", ctrl.Manifest)
+		t.Fatalf("unexpected use-orvo manifest: %+v", ctrl.Manifest)
 	}
 	if len(ctrl.I18n) != 15 {
-		t.Fatalf("use-cage i18n languages = %d, want 15", len(ctrl.I18n))
+		t.Fatalf("use-orvo i18n languages = %d, want 15", len(ctrl.I18n))
 	}
-	ctrlDigest, err := InstallDefaultPlugin("use-cage", dir)
+	ctrlDigest, err := InstallDefaultPlugin("use-orvo", dir)
 	if err != nil {
-		t.Fatalf("InstallDefaultPlugin(use-cage): %v", err)
+		t.Fatalf("InstallDefaultPlugin(use-orvo): %v", err)
 	}
-	deployedCtrlDigest, err := PluginDigest(filepath.Join(dir, "use-cage"), "use-cage")
+	deployedCtrlDigest, err := PluginDigest(filepath.Join(dir, "use-orvo"), "use-orvo")
 	if err != nil || deployedCtrlDigest != ctrlDigest || ctrlDigest != ctrl.Digest {
-		t.Fatalf("use-cage digest mismatch: %s vs %s vs %s (%v)", deployedCtrlDigest, ctrlDigest, ctrl.Digest, err)
+		t.Fatalf("use-orvo digest mismatch: %s vs %s vs %s (%v)", deployedCtrlDigest, ctrlDigest, ctrl.Digest, err)
 	}
 }
 
-func TestUseCageToolWordingIsNeutral(t *testing.T) {
+func TestUseOrvoToolWordingIsNeutral(t *testing.T) {
 	python, err := exec.LookPath("python3")
 	if err != nil {
 		t.Skip("python3 unavailable")
 	}
 	installRoot := t.TempDir()
-	if _, err := InstallDefaultPlugin("use-cage", installRoot); err != nil {
+	if _, err := InstallDefaultPlugin("use-orvo", installRoot); err != nil {
 		t.Fatal(err)
 	}
-	ctrlDir := filepath.Join(installRoot, "use-cage")
+	ctrlDir := filepath.Join(installRoot, "use-orvo")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -91,7 +94,7 @@ func TestUseCageToolWordingIsNeutral(t *testing.T) {
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
 	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: cmd, TerminateDuration: 2 * time.Second}, nil)
 	if err != nil {
-		t.Fatalf("connect use-cage: %v", err)
+		t.Fatalf("connect use-orvo: %v", err)
 	}
 	defer session.Close()
 
@@ -104,7 +107,7 @@ func TestUseCageToolWordingIsNeutral(t *testing.T) {
 	}
 	for _, tool := range listed.Tools {
 		if word, found := CheckWording(tool); found {
-			t.Fatalf("use-cage tool %s violates CheckWording with %q", tool.Name, word)
+			t.Fatalf("use-orvo tool %s violates CheckWording with %q", tool.Name, word)
 		}
 	}
 	res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "workspace_list_capabilities", Arguments: map[string]any{}})
@@ -120,16 +123,16 @@ func TestUseCageToolWordingIsNeutral(t *testing.T) {
 	}
 }
 
-func TestCagePluginSearchAndCreateEndToEndAndNeutrality(t *testing.T) {
+func TestOrvoPluginSearchAndCreateEndToEndAndNeutrality(t *testing.T) {
 	python, err := exec.LookPath("python3")
 	if err != nil {
 		t.Skip("python3 unavailable")
 	}
 	installRoot := t.TempDir()
-	if _, err := InstallDefaultPlugin("cage-plugin", installRoot); err != nil {
+	if _, err := InstallDefaultPlugin("orvo-plugin", installRoot); err != nil {
 		t.Fatal(err)
 	}
-	studioDir := filepath.Join(installRoot, "cage-plugin")
+	studioDir := filepath.Join(installRoot, "orvo-plugin")
 	draftsDir := t.TempDir()
 	submissionsDir := t.TempDir()
 	catalogPath := filepath.Join(t.TempDir(), "market-catalog.json")
@@ -181,7 +184,7 @@ func TestCagePluginSearchAndCreateEndToEndAndNeutrality(t *testing.T) {
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
 	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: cmd, TerminateDuration: 2 * time.Second}, nil)
 	if err != nil {
-		t.Fatalf("connect cage-plugin: %v", err)
+		t.Fatalf("connect orvo-plugin: %v", err)
 	}
 	defer session.Close()
 
@@ -299,7 +302,7 @@ func TestCagePluginSearchAndCreateEndToEndAndNeutrality(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ValidateDraftDir: %v", err)
 	}
-	if manifest.Kind != KindGuest || manifest.Engines == nil || manifest.Engines.Cage != DefaultDraftEngineRange {
+	if manifest.Kind != KindGuest || manifest.Engines == nil || manifest.Engines.Orvo != DefaultDraftEngineRange {
 		t.Fatalf("unexpected translated manifest: %+v", manifest)
 	}
 	if !strings.Contains(string(manifestBytes), `"kind": "guest"`) {
@@ -315,13 +318,18 @@ func TestCagePluginSearchAndCreateEndToEndAndNeutrality(t *testing.T) {
 		t.Fatalf("kind = %q, want host", hostManifest.Kind)
 	}
 
-	// Symlink inside draft directory must be rejected on host side.
-	if err := os.Symlink("/etc/hosts", filepath.Join(submittedFiles, "escape.txt")); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := ValidateDraftDir(submittedFiles, "demo-widget", "", ""); err == nil {
-		t.Fatal("expected symlink rejection")
-	}
+	t.Run("symlink-escape", func(t *testing.T) {
+		// Other draft checks above still run on hosts without symlink privilege.
+		if err := os.Symlink("/etc/hosts", filepath.Join(submittedFiles, "escape.txt")); err != nil {
+			if runtime.GOOS == "windows" && errors.Is(err, syscall.Errno(1314)) {
+				t.Skip("Windows symbolic-link privilege is unavailable")
+			}
+			t.Fatal(err)
+		}
+		if _, _, err := ValidateDraftDir(submittedFiles, "demo-widget", "", ""); err == nil {
+			t.Fatal("expected symlink rejection")
+		}
+	})
 }
 
 func TestParseDraftManifestRejectsUnknownFields(t *testing.T) {
@@ -331,7 +339,7 @@ func TestParseDraftManifestRejectsUnknownFields(t *testing.T) {
 		"description": "Test",
 		"target": "workspace",
 		"permissions": [],
-		"engines": {"cage": ">=0.2.0"},
+		"engines": {"orvo": ">=0.2.0"},
 		"contributes": {"mcpServers": [{"id": "s", "command": ["python3", "server.py"]}]}
 	}`)
 	if _, err := ParseDraftManifest(bad); err == nil {
@@ -348,13 +356,13 @@ func TestTranslateDraftManifestEngineFollowsViewPresentation(t *testing.T) {
 		return draft
 	}
 	page, _, err := TranslateDraftManifest(parse(`{"id":"hud","title":"HUD","entry":"view/index.html"}`), "", "")
-	if err != nil || page.Engines.Cage != DefaultDraftEngineRange {
+	if err != nil || page.Engines.Orvo != DefaultDraftEngineRange {
 		t.Fatalf("page draft: %+v %v", page.Engines, err)
 	}
 	// 0.2.0 does not read view presentation, so a floating draft must not
 	// claim to run there.
 	floating, _, err := TranslateDraftManifest(parse(`{"id":"hud","title":"HUD","entry":"view/index.html","presentation":"floating","width":312}`), "", "")
-	if err != nil || floating.Engines.Cage != ">=0.2.1" {
+	if err != nil || floating.Engines.Orvo != ">=0.2.1" {
 		t.Fatalf("floating draft: %+v %v", floating.Engines, err)
 	}
 	if _, _, err := TranslateDraftManifest(parse(`{"id":"hud","title":"HUD","entry":"view/index.html","presentation":"floating"}`), "", ">=0.2.0"); err == nil {

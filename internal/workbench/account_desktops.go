@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/containerenv"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
 )
 
 //go:embed linux-account-desktop.sh
@@ -94,7 +94,7 @@ func (s *Server) accountDesktop(w http.ResponseWriter, r *http.Request) {
 		// A session with a settings manager renders at the density its viewer
 		// names. One started by an earlier version keeps 96 DPI: its viewer
 		// sizes the display in CSS pixels.
-		b, err := s.guest(ctx, "systemctl is-active --quiet desktop-"+id+".service && cat "+run+`/password && { if test -S "$HOME/.local/share/desktop-profiles/`+id+`/home/.cache/cage-input/input.sock"; then printf 1; else printf 0; fi; } && if test -f `+run+`/xsettings.pid; then printf ' %s' "$(cat `+run+`/base-display-scale 2>/dev/null)"; fi`)
+		b, err := s.guest(ctx, "systemctl is-active --quiet desktop-"+id+".service && cat "+run+`/password && { if test -S "$HOME/.local/share/desktop-profiles/`+id+`/home/.cache/orvo-input/input.sock"; then printf 1; else printf 0; fi; } && if test -f `+run+`/xsettings.pid; then printf ' %s' "$(cat `+run+`/base-display-scale 2>/dev/null)"; fi`)
 		reply, ok := accountDesktopCredentials(b)
 		if err != nil || !ok {
 			http.Error(w, "此 Desktop 尚未启动", 409)
@@ -220,7 +220,7 @@ func (s *Server) changeAccountDesktop(parent context.Context, instance string, a
 			return err
 		}
 		defer clear(key)
-		support := cage.DesktopFileSupportScript() + cage.AccountBrowserSupportScript()
+		support := orvo.DesktopFileSupportScript() + orvo.AccountBrowserSupportScript()
 		if err = s.runDesktopScript("set -euo pipefail\n"+support, 20*time.Second); err != nil {
 			return err
 		}
@@ -244,10 +244,10 @@ func (s *Server) changeAccountDesktop(parent context.Context, instance string, a
 	if starting && account.ProxyNodeID != "" {
 		tz, lang := s.accountRegionOverrides(account.ProxyNodeID)
 		if tz != "" {
-			envPrefix += "CAGE_ACCOUNT_TZ=" + shellescape.Quote(tz) + " "
+			envPrefix += "ORVO_ACCOUNT_TZ=" + shellescape.Quote(tz) + " "
 		}
 		if lang != "" {
-			envPrefix += "CAGE_ACCOUNT_LANGUAGE=" + shellescape.Quote(lang) + " "
+			envPrefix += "ORVO_ACCOUNT_LANGUAGE=" + shellescape.Quote(lang) + " "
 		}
 	}
 	profile := "legacy"

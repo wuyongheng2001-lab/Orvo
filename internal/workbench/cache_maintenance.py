@@ -21,7 +21,7 @@ def data_root(home):
     # Environments whose components predate the current names keep the data
     # under the former one until their next update moves it.
     current = home / ".local/share/workbench"
-    former = home / ".local/share/cage"
+    former = home / ".local/share/orvo"
     return former if not os.path.lexists(current) and former.is_dir() else current
 
 LIMIT = 50000
@@ -439,23 +439,23 @@ def production(request):
     if system == "linux":
         if os.geteuid() != 0:
             raise Refused("requires_local_service")
-        home = Path("/home/cage")
-        browser = Path("/home/cage-browser/profile/Default")
+        home = Path("/home/orvo")
+        browser = Path("/home/orvo-browser/profile/Default")
         desktop = home / ".config/Claude"
         accounts = data_root(home) / "claude-accounts"
     else:
         home = Path.home()
         if system == "macos":
-            browser = home / "Library/Application Support/Cage/Browser/Default"
+            browser = home / "Library/Application Support/Orvo/Browser/Default"
             desktop = home / "Library/Application Support/Claude"
             accounts = data_root(home) / "claude-accounts"
         else:
             profile = request.get("profile", "")
             if not re.fullmatch(r"[0-9a-f]{16}", profile):
                 raise Refused("invalid_profile")
-            browser = Path(os.environ.get("LOCALAPPDATA", str(home / "AppData/Local"))) / "Cage/Browser/Profile/Default"
+            browser = Path(os.environ.get("LOCALAPPDATA", str(home / "AppData/Local"))) / "Orvo/Browser/Profile/Default"
             desktop = Path(os.environ.get("APPDATA", str(home / "AppData/Roaming"))) / "Claude"
-            accounts = home / "Cage/CLI" / profile / "accounts"
+            accounts = home / "Orvo/CLI" / profile / "accounts"
     return Maintenance(home, system, browser, desktop, accounts)
 
 

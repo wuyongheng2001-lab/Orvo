@@ -7,7 +7,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
 )
 
 // Exercise the drive walk on every host and a real NTFS junction on Windows.
@@ -30,8 +30,8 @@ func TestProjectRelWindows(t *testing.T) {
 		// A junction requires neither Developer Mode nor symlink privilege.
 		cmd := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
 			"-NoProfile", "-NonInteractive", "-Command",
-			"$ErrorActionPreference='Stop'; New-Item -ItemType Junction -Path $env:CAGE_TEST_ALIAS -Target $env:CAGE_TEST_PROJECT | Out-Null")
-		cmd.Env = append(os.Environ(), "CAGE_TEST_ALIAS="+alias, "CAGE_TEST_PROJECT="+project)
+			"$ErrorActionPreference='Stop'; New-Item -ItemType Junction -Path $env:ORVO_TEST_ALIAS -Target $env:ORVO_TEST_PROJECT | Out-Null")
+		cmd.Env = append(os.Environ(), "ORVO_TEST_ALIAS="+alias, "ORVO_TEST_PROJECT="+project)
 		if output, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("create junction: %v: %s", err, output)
 		}

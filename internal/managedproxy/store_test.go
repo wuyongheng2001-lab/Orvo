@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -161,7 +161,7 @@ func TestImportCompilesOnlyOwnedNetworkBoundary(t *testing.T) {
 	if config["mixed-port"] != 17896 || config["allow-lan"] != false || config["ipv6"] != false || config["external-controller"] != nil {
 		t.Fatalf("import changed boundary: %v", config)
 	}
-	if !strings.Contains(string(b), "IN-USER,cage,CAGE") || !strings.Contains(string(b), "MATCH,REJECT") || strings.Contains(string(b), "DIRECT") || strings.Contains(string(b), "enable: true\nproxies:") {
+	if !strings.Contains(string(b), "IN-USER,orvo,ORVO") || !strings.Contains(string(b), "MATCH,REJECT") || strings.Contains(string(b), "DIRECT") || strings.Contains(string(b), "enable: true\nproxies:") {
 		t.Fatal("unsafe imported routing")
 	}
 	if config["tun"].(map[string]any)["enable"] != false {
@@ -239,7 +239,7 @@ func TestMieruMixedSubscription(t *testing.T) {
 	}
 	node, ok := loaded.Find(s.Selected)
 	if !ok || node.Type != "mieru" || node.Config["transport"] != "TCP" || node.Config["username"] != "test-user" || node.Config["password"] != "test-password" || node.Config["udp"] != false {
-		t.Fatal("Mieru options or Cage UDP boundary lost during persistence")
+		t.Fatal("Mieru options or Orvo UDP boundary lost during persistence")
 	}
 	other, err := Parse([]byte(data.String()), "source")
 	if err != nil || other[113].ID != node.ID {
@@ -287,7 +287,7 @@ func checkMieruRuntime(t *testing.T, profile string, s Store) {
 	}
 	// Run the compiled test binary beside the bundled mihomo to exercise the
 	// same candidate-config validation used by subscription import and refresh.
-	if os.Getenv("CAGE_PROXY_INTEGRATION") == "1" {
+	if os.Getenv("ORVO_PROXY_INTEGRATION") == "1" {
 		if err := Validate(context.Background(), profile, s); err != nil {
 			t.Fatal(err)
 		}
@@ -316,7 +316,7 @@ func TestRefreshIdentityAndInvalidUpdatePreserveNodes(t *testing.T) {
 }
 func TestSubscriptionFetchAndMetadata(t *testing.T) {
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if ua := r.UserAgent(); ua != subscriptionUserAgent || strings.Contains(strings.ToLower(ua), "cage") {
+		if ua := r.UserAgent(); ua != subscriptionUserAgent || strings.Contains(strings.ToLower(ua), "orvo") {
 			t.Errorf("incorrect subscription user agent: %q", ua)
 		}
 		w.Header().Set("Subscription-Userinfo", "upload=2; download=3; total=100; expire=123; secret=credential")

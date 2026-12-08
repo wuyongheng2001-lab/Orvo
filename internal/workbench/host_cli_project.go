@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
 )
 
 // A process holds additional mounts until it exits, including a detached PTY.
@@ -43,7 +43,7 @@ func (s *Server) checkCLIAccountUse(account claudeSelection, changing bool) erro
 }
 
 // Caller holds the environment operation lock. A lock during a mount must
-// not turn into a persisted directory grant after the user has locked Cage.
+// not turn into a persisted directory grant after the user has locked Orvo.
 func (s *Server) shareCLIProject(ctx context.Context, dir string) error {
 	s.mu.Lock()
 	previous := s.projectShares[dir]
@@ -135,7 +135,7 @@ func (s *Server) cliExtraDir(value, cwd string, use *hostCLIUse) (string, error)
 		return "", err
 	}
 	for _, root := range append(slices.Clone(use.folders), use.extra...) {
-		if cage.StorageContains(root, resolved) {
+		if orvo.StorageContains(root, resolved) {
 			return guestPath(resolved), nil
 		}
 	}
@@ -310,7 +310,7 @@ func (s *Server) cliArguments(args []string, dir string, use *hostCLIUse) ([]str
 			continue
 		}
 		for _, root := range roots {
-			if cage.StorageContains(root, resolved) {
+			if orvo.StorageContains(root, resolved) {
 				out[option.valueAt] = guestPath(resolved)
 				if option.inline {
 					out[option.valueAt] = option.key + "=" + out[option.valueAt]
@@ -331,7 +331,7 @@ func (s *Server) cliArguments(args []string, dir string, use *hostCLIUse) ([]str
 		return nil, err
 	}
 	for _, folder := range folders {
-		if !cage.StorageContains(folder, dir) {
+		if !orvo.StorageContains(folder, dir) {
 			additional = append(additional, "--add-dir="+guestPath(folder))
 		}
 	}

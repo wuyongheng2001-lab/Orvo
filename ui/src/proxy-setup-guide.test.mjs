@@ -152,12 +152,12 @@ test("appliedRouteTestKey and visibleRouteTestResult invalidate stale route test
   // Relay-group hop metadata changes also invalidate the key.
   const relayA = {
     ...chainProxy,
-    route: ["CAGE-RELAY-0", "exit1"],
+    route: ["ORVO-RELAY-0", "exit1"],
     route_hops: [{ relay: { strategy: "fallback", node_ids: ["r1", "r2"] } }, { node_id: "exit1" }],
   };
   const relayB = {
     ...chainProxy,
-    route: ["CAGE-RELAY-0", "exit1"],
+    route: ["ORVO-RELAY-0", "exit1"],
     route_hops: [{ relay: { strategy: "url-test", node_ids: ["r1", "r2"] } }, { node_id: "exit1" }],
   };
   assert.notEqual(appliedRouteTestKey(relayA, true), appliedRouteTestKey(relayB, true));

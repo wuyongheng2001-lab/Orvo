@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func intp(v int) *int { return &v }
@@ -17,7 +17,7 @@ func intp(v int) *int { return &v }
 // A correct TZ variable must not hide a stale /etc/localtime or missing tzdata:
 // the offset programs observe is part of the guest settings evidence.
 func TestLinuxGuestSettingsRequireEffectiveTimezone(t *testing.T) {
-	cfg := cage.DefaultConfig()
+	cfg := orvo.DefaultConfig()
 	cfg.Timezone = "Asia/Shanghai"
 	good := guestObservation{TZ: cfg.Timezone, SystemTimezone: cfg.Timezone, Lang: cfg.Locale, LCAll: cfg.Locale, LocaleValid: true,
 		LocaleExpected: cfg.Locale, LocaleGenerated: boolp(true), LocaleLoadable: boolp(true),

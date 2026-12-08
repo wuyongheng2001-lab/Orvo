@@ -11,7 +11,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 )
 
 type SavedDownload struct {
@@ -149,7 +149,7 @@ func BrowserFileForConnection(configPath, connectionID, action, id, destination 
 	} else {
 		status, err = client.call("GET", "/api/browser/files/downloads/"+id, nil, &item)
 		if err != nil || status != 200 {
-			return result, errors.New("下载文件不可用，请确认 Cage 已解锁且下载已完成")
+			return result, errors.New("下载文件不可用，请确认 Orvo 已解锁且下载已完成")
 		}
 		result = SavedDownload{ID: id, Name: item.Name, Path: item.Path}
 		if connection.Mode == "remote" {
@@ -202,7 +202,7 @@ func saveDownloadedStream(destination string, source io.Reader, size int64) erro
 	if existing, err := os.Lstat(destination); err == nil && !existing.Mode().IsRegular() {
 		return errors.New("请选择普通文件保存位置")
 	}
-	temporary, err := os.CreateTemp(filepath.Dir(destination), ".cage-download-*.part")
+	temporary, err := os.CreateTemp(filepath.Dir(destination), ".orvo-download-*.part")
 	if err != nil {
 		return errors.New("无法写入所选文件夹")
 	}

@@ -58,7 +58,7 @@ func PrepareArchive(src io.Reader, options ...Options) (*Prepared, error) {
 	if opts.warning == nil {
 		opts.warning = new(bool)
 	}
-	out, err := os.CreateTemp("", "cage-transfer-archive-*")
+	out, err := os.CreateTemp("", "orvo-transfer-archive-*")
 	if err != nil {
 		return nil, err
 	}

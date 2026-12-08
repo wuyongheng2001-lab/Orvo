@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/usererror"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
 )
 
 // The unit is written the first time Desktop opens. An environment that has
@@ -43,7 +43,7 @@ type claudeDesktopState struct {
 	FailureReason     string  `json:"failure_reason,omitempty"`
 }
 
-const claudeDesktopSnapshot = `python3 - <<'CAGE_DESKTOP_STATE'
+const claudeDesktopSnapshot = `python3 - <<'ORVO_DESKTOP_STATE'
 import json, re, subprocess
 from pathlib import Path
 def run(*args):
@@ -59,11 +59,11 @@ if not any_running and Path('/run').is_dir():
             any_running=True
             break
 print(json.dumps({'installed':installed,'version':package[1] if installed else '', 'running':state=='active','any_running':any_running,'failed':state=='failed','managed':Path('/run/desktop-session/keyring-ready').exists(),'failure_reason':'oom-kill' if result=='oom-kill' else ''}))
-CAGE_DESKTOP_STATE`
+ORVO_DESKTOP_STATE`
 
 func (s *Server) claudeDesktopStatus(w http.ResponseWriter, r *http.Request) {
 	if !s.vmRunning() {
-		http.Error(w, "请先启动 Cage 环境", 409)
+		http.Error(w, "请先启动 Orvo 环境", 409)
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
@@ -97,7 +97,7 @@ func (s *Server) claudeDesktopAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.vmRunning() {
-		http.Error(w, "请先启动 Cage 环境", 409)
+		http.Error(w, "请先启动 Orvo 环境", 409)
 		return
 	}
 	s.launchRequest(w, r, "claude-desktop-"+action, func() error {
@@ -117,7 +117,7 @@ func (s *Server) claudeDesktopAction(w http.ResponseWriter, r *http.Request) {
 			s.mu.Lock()
 			tls12Compat := s.preferences.InstallTLS12Compat
 			s.mu.Unlock()
-			script := cage.InstallTLS12Prelude(tls12Compat) + cage.ClaudeDesktopInstallScript()
+			script := orvo.InstallTLS12Prelude(tls12Compat) + orvo.ClaudeDesktopInstallScript()
 			return RunMaintenanceScript(s.operationContext(), s.configPath, script, s.jobs.execution(), s.jobs.execution())
 		case "update":
 			return s.updateClaudeDesktop()
@@ -241,7 +241,7 @@ func (s *Server) updateClaudeDesktop() error {
 		observed[id] = window
 	}
 	s.setMessage("正在把 Claude Desktop 更新到官方最新版本，可在操作详情查看进度…")
-	script := "set -e\n" + stopDefaultDesktop + "\n" + cage.InstallTLS12Prelude(tls12Compat) + cage.ClaudeDesktopInstallScript()
+	script := "set -e\n" + stopDefaultDesktop + "\n" + orvo.InstallTLS12Prelude(tls12Compat) + orvo.ClaudeDesktopInstallScript()
 	var err error
 	if s.claudeDesktopHooks != nil && s.claudeDesktopHooks.maintenance != nil {
 		err = s.claudeDesktopHooks.maintenance(ctx, script)
@@ -343,7 +343,7 @@ func (s *Server) startClaudeDesktop() error {
 		return err
 	}
 	script := `test "$(dpkg-query -W -f='${Status}' claude-desktop 2>/dev/null)" = 'install ok installed' || { echo '请先安装 Claude Desktop。'; exit 1; }
-` + scope + cage.ClaudeDesktopProvisionScript()
+` + scope + orvo.ClaudeDesktopProvisionScript()
 	if s.hostToolsServing() {
 		script += "\nmkdir -p \"$HOME/.config/Claude\"\n"
 	}
@@ -351,7 +351,7 @@ func (s *Server) startClaudeDesktop() error {
 		return err
 	}
 	s.syncHostToolsConfigNow(s.operationContext())
-	ctx, cancel := context.WithTimeout(s.operationContext(), cage.ClaudeDesktopOpenTimeout)
+	ctx, cancel := context.WithTimeout(s.operationContext(), orvo.ClaudeDesktopOpenTimeout)
 	defer cancel()
 	cmd := s.sshCommand(ctx, "-T", s.sshTarget(), "--", "/usr/local/libexec/claude-desktop-start")
 	cmd.Stdin = bytes.NewReader(key)
@@ -368,7 +368,7 @@ func (s *Server) runDesktopScript(script string, timeout time.Duration) error {
 	defer cancel()
 	// A guest cgroup owns apt and all descendants, including across SSH loss.
 	// The application's persistent service is separate from this operation.
-	command := fmt.Sprintf("sudo systemd-run --quiet --pipe --wait --collect --unit=desktop-operation --property=User=cage --property=RuntimeMaxSec=%d --property=KillMode=control-group --setenv=HOME=/home/cage --working-directory=/home/cage /bin/bash -se", int(timeout.Seconds()))
+	command := fmt.Sprintf("sudo systemd-run --quiet --pipe --wait --collect --unit=desktop-operation --property=User=orvo --property=RuntimeMaxSec=%d --property=KillMode=control-group --setenv=HOME=/home/orvo --working-directory=/home/orvo /bin/bash -se", int(timeout.Seconds()))
 	var renderErr error
 	command, renderErr = s.linuxTemplate(command)
 	if renderErr != nil {
@@ -398,7 +398,7 @@ func (s *Server) claudeDesktopCredentials(w http.ResponseWriter, r *http.Request
 	defer cancel()
 	b, err := s.guestQuick(ctx, `set -eu
 systemctl is-active --quiet desktop-session.service
-password=$(cat "$HOME/.config/workbench/desktop-password" 2>/dev/null || cat "$HOME/.config/claude-cage/desktop-password")
+password=$(cat "$HOME/.config/workbench/desktop-password" 2>/dev/null || cat "$HOME/.config/orvo/desktop-password")
 printf '%s\n' "$password"
 if test -f /run/desktop-session/base-display-scale; then cat /run/desktop-session/base-display-scale
 elif test -f /run/desktop-session/display-scale; then cat /run/desktop-session/display-scale
@@ -497,7 +497,7 @@ if ! xrandr --query | grep -q " $name "; then
   xrandr --addmode VNC-0 "$name"
 fi
 xrandr --output VNC-0 --mode "$name"
-for old in $(xrandr --query | awk '/^ +(mode|cage)-/ {print $1}'); do
+for old in $(xrandr --query | awk '/^ +(mode|orvo)-/ {print $1}'); do
   if [ "$old" != "$name" ]; then xrandr --delmode VNC-0 "$old"; xrandr --rmmode "$old"; fi
 done
 `, wid, hei, float64((wid+32)*(hei+8)*60)/1000000, wid, wid+8, wid+16, wid+32, hei, hei+1, hei+2, hei+8)

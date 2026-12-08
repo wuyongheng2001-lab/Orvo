@@ -132,8 +132,8 @@ func TestLiveSystemProxyDownload(t *testing.T) {
 		t.Skip("live check")
 	}
 	// Opt-in keeps ordinary tests independent of the developer's network.
-	if os.Getenv("CAGE_TEST_HOST_PROXY_LIVE") == "" {
-		t.Skip("set CAGE_TEST_HOST_PROXY_LIVE=1")
+	if os.Getenv("ORVO_TEST_HOST_PROXY_LIVE") == "" {
+		t.Skip("set ORVO_TEST_HOST_PROXY_LIVE=1")
 	}
 	for _, name := range []string{"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy", "NO_PROXY", "no_proxy"} {
 		t.Setenv(name, "")
@@ -164,7 +164,7 @@ func TestLiveSystemProxyDownload(t *testing.T) {
 		t.Fatalf("peer=%s proxy=%s status=%d bytes=%d", peer, proxy.Host, resp.StatusCode, len(line))
 	}
 	t.Logf("system proxy %s, connected peer %s, official Debian checksum HTTP %d (%d-byte first line)", proxy.Redacted(), peer, resp.StatusCode, len(line))
-	if image := os.Getenv("CAGE_TEST_HOST_IMAGE_URL"); image != "" {
+	if image := os.Getenv("ORVO_TEST_HOST_IMAGE_URL"); image != "" {
 		req, _ := http.NewRequest("GET", image, nil)
 		req.Header.Set("Range", "bytes=0-65535")
 		resp, err := (&http.Client{Transport: tr, Timeout: 30 * time.Second}).Do(req)

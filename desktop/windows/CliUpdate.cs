@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Threading.Channels;
 
-namespace Cage.Windows;
+namespace Orvo.Windows;
 
 internal sealed record UpdateProcess(int Pid, long StartTicks)
 {
@@ -44,9 +44,9 @@ internal static class CliUpdate
 {
     internal static UpdateProcess? Caller()
     {
-        var value = Environment.GetEnvironmentVariable("CAGE_UPDATE_CALLER_PID");
+        var value = Environment.GetEnvironmentVariable("ORVO_UPDATE_CALLER_PID");
         if (value == null) return null;
-        Environment.SetEnvironmentVariable("CAGE_UPDATE_CALLER_PID", null);
+        Environment.SetEnvironmentVariable("ORVO_UPDATE_CALLER_PID", null);
         if (!int.TryParse(value, out int pid) || pid <= 0) throw new IOException("终端更新调用者无效");
         return UpdateProcess.Identify(pid, Backend.Executable);
     }

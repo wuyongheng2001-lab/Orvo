@@ -17,7 +17,7 @@ async function responseError(response, path, method = "GET") {
     const value = JSON.parse(body);
     if (Number.isInteger(value?.code)) { error.code = value.code; error.detail = typeof value.message === "string" ? value.message : ""; }
   } catch { /* Most errors are plain text. */ }
-  error.recovery = response.headers.get("X-Cage-Recovery") || "";
+  error.recovery = response.headers.get("X-Orvo-Recovery") || "";
   return error;
 }
 async function renewSession() {
@@ -66,7 +66,7 @@ export async function api(path, body, method, headers = {}, { signal } = {}) {
     await renewSession();
     response = await send();
   }
-  if (response.status === 423 && !path.startsWith("/client/")) window.dispatchEvent(new Event("cage-account-locked"));
+  if (response.status === 423 && !path.startsWith("/client/")) window.dispatchEvent(new Event("orvo-account-locked"));
   if (!response.ok) throw await responseError(response, path, options.method);
   let value;
   try { value = await response.json(); }
@@ -90,11 +90,11 @@ export async function uploadFile(path, file, { signal, onProgress } = {}) {
     request.setRequestHeader("Content-Type", "application/octet-stream");
     for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
     request.upload.onprogress = event => onProgress?.(event.loaded, event.total || file.size);
-    request.onerror = () => { cleanup(); reject(new Error(translate("上传文件失败：与 Cage 后台的连接中断。请恢复连接后核对目标是否已收到文件，再重新选择文件。"))); };
+    request.onerror = () => { cleanup(); reject(new Error(translate("上传文件失败：与 Orvo 后台的连接中断。请恢复连接后核对目标是否已收到文件，再重新选择文件。"))); };
     request.onabort = () => { cleanup(); reject(new DOMException(translate("上传已取消"), "AbortError")); };
     request.onload = () => {
       cleanup();
-      if (request.status === 423) window.dispatchEvent(new Event("cage-account-locked"));
+      if (request.status === 423) window.dispatchEvent(new Event("orvo-account-locked"));
       if (request.status !== 200) {
         const error = new Error(httpErrorMessage(path, request.status, request.responseText, request.getResponseHeader("Content-Type") || "", "POST", translate));
         error.status = request.status; reject(error); return;
@@ -115,7 +115,7 @@ export async function uploadFile(path, file, { signal, onProgress } = {}) {
   }
 }
 const nativeBridge = () =>
-  window.cageNativeBridge || window.webkit?.messageHandlers?.cage;
+  window.orvoNativeBridge || window.webkit?.messageHandlers?.orvo;
 export const nativeAvailable = () => Boolean(nativeBridge());
 export async function native(action, extra = {}) {
   const context = getClientContext();

@@ -138,7 +138,7 @@ func TestHostCLIFirstLoginWaitsForVerifiedManagedAccount(t *testing.T) {
 				}
 				return
 			}
-			if err != nil || code != 0 || !strings.Contains(stderr.String(), "在 Cage 浏览器") || !strings.Contains(stderr.String(), "Claude 账号已登录") {
+			if err != nil || code != 0 || !strings.Contains(stderr.String(), "在 Orvo 浏览器") || !strings.Contains(stderr.String(), "Claude 账号已登录") {
 				t.Fatalf("login: %d %v %q", code, err, stderr.String())
 			}
 			pin, err := s.cliPinnedAccount()
@@ -212,12 +212,12 @@ type zeroReader struct{}
 
 func (zeroReader) Read(b []byte) (int, error) { clear(b); return len(b), nil }
 
-// This opt-in test uses the built cage executable from a real shell process,
+// This opt-in test uses the built orvo executable from a real shell process,
 // the official Claude executable and a loopback-only Messages provider.
 func TestHostCLIOfficialExecutable(t *testing.T) {
-	binary, cli := os.Getenv("CAGE_TEST_CAGE_CLI"), os.Getenv("CAGE_TEST_CLAUDE_CLI")
+	binary, cli := os.Getenv("ORVO_TEST_ORVO_CLI"), os.Getenv("ORVO_TEST_CLAUDE_CLI")
 	if !filepath.IsAbs(binary) || !filepath.IsAbs(cli) {
-		t.Skip("set CAGE_TEST_CAGE_CLI and CAGE_TEST_CLAUDE_CLI to absolute executable paths")
+		t.Skip("set ORVO_TEST_ORVO_CLI and ORVO_TEST_CLAUDE_CLI to absolute executable paths")
 	}
 	s := agentTestController(t)
 	f, err := os.Open(binary)
@@ -288,13 +288,13 @@ func TestHostCLIOfficialExecutable(t *testing.T) {
 		defer cancel()
 		cmd := exec.CommandContext(ctx, binary, args...)
 		cmd.Dir = project
-		cmd.Env = append(os.Environ(), "CAGE_AGENTS_CONFIG="+s.configPath, "ANTHROPIC_API_KEY=must-not-be-forwarded", "ANTHROPIC_BASE_URL=http://127.0.0.1:1")
+		cmd.Env = append(os.Environ(), "ORVO_CONFIG="+s.configPath, "ANTHROPIC_API_KEY=must-not-be-forwarded", "ANTHROPIC_BASE_URL=http://127.0.0.1:1")
 		cmd.Stdin = strings.NewReader(stdin)
 		var stderr bytes.Buffer
 		cmd.Stderr = &stderr
 		body, err := cmd.Output()
 		if err != nil {
-			t.Fatalf("cage %q: %v, stderr=%s, stdout=%s", args, err, stderr.String(), body)
+			t.Fatalf("orvo %q: %v, stderr=%s, stdout=%s", args, err, stderr.String(), body)
 		}
 		return string(body)
 	}
@@ -322,7 +322,7 @@ func TestHostCLIOfficialExecutable(t *testing.T) {
 	defer finish()
 	printCmd := exec.CommandContext(interactiveInput, binary, "claude", "-p", "--bare", "--no-session-persistence", "follow-up from a terminal")
 	printCmd.Dir, printCmd.Stdin = project, terminalIn
-	printCmd.Env = append(os.Environ(), "CAGE_AGENTS_CONFIG="+s.configPath)
+	printCmd.Env = append(os.Environ(), "ORVO_CONFIG="+s.configPath)
 	if data, err := printCmd.Output(); err != nil || !strings.Contains(string(data), "isolated continuation") {
 		t.Fatalf("print with open terminal input: %q %v", data, err)
 	}
@@ -383,7 +383,7 @@ func TestHostCLIOfficialExecutable(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	locked := exec.CommandContext(ctx, binary, "sarah", "mcp", "--help")
-	locked.Env = append(os.Environ(), "CAGE_AGENTS_CONFIG="+s.configPath)
+	locked.Env = append(os.Environ(), "ORVO_CONFIG="+s.configPath)
 	locked.Dir = project
 	if data, err := locked.Output(); err == nil || len(data) != 0 {
 		t.Fatalf("locked CLI wrote stdout or succeeded: %q %v", data, err)
@@ -499,13 +499,13 @@ func checkDetachedCLI(t *testing.T, name string) {
 	}
 }
 
-// Set this only to the SSH configuration of a disposable Cage Debian VM.
+// Set this only to the SSH configuration of a disposable Orvo Debian VM.
 // The test uses its real Claude executable and reverse-SSHFS server. All
 // host files and the workbench account belong to temporary test directories.
 func TestHostCLIDebianPassiveProject(t *testing.T) {
-	config := os.Getenv("CAGE_TEST_ISOLATED_SSH_CONFIG")
+	config := os.Getenv("ORVO_TEST_ISOLATED_SSH_CONFIG")
 	if !filepath.IsAbs(config) {
-		t.Skip("set CAGE_TEST_ISOLATED_SSH_CONFIG to a disposable Cage VM's SSH configuration")
+		t.Skip("set ORVO_TEST_ISOLATED_SSH_CONFIG to a disposable Orvo VM's SSH configuration")
 	}
 	s := agentTestController(t)
 	s.ready = true
@@ -569,9 +569,9 @@ func TestHostCLIDebianPassiveProject(t *testing.T) {
 		t.Fatal(stdout.String())
 	}
 	t.Log(strings.TrimSpace(stdout.String()))
-	run("mcp", "add", "--scope", "project", "--transport", "http", "cage-cli-test", "http://127.0.0.1:1/test")
+	run("mcp", "add", "--scope", "project", "--transport", "http", "orvo-cli-test", "http://127.0.0.1:1/test")
 	mcp, err := os.ReadFile(filepath.Join(project, ".mcp.json"))
-	if err != nil || !json.Valid(mcp) || !bytes.Contains(mcp, []byte("cage-cli-test")) {
+	if err != nil || !json.Valid(mcp) || !bytes.Contains(mcp, []byte("orvo-cli-test")) {
 		t.Fatalf("Claude's project edit did not reach the host: %s %v", mcp, err)
 	}
 	if _, err := s.guest(ctx, "mountpoint -q "+shellescape.Quote(project)+" && ! test -r "+shellescape.Quote(sibling)+" && ! cat "+shellescape.Quote(link)+" >/dev/null 2>&1"); err != nil {

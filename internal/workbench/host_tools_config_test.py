@@ -26,13 +26,13 @@ class HostToolsConfigTests(unittest.TestCase):
         self.home = Path(temporary.name)
 
     def test_disable_after_account_settings_relocated(self):
-        former = self.home / ".local/share/cage"
+        former = self.home / ".local/share/orvo"
         relative = Path("claude-accounts", "a" * 24, "config")
         account = former / relative
         account.mkdir(parents=True)
         (account / "settings.json").write_text(json.dumps({"permissions": {"deny": ["WebFetch"]}}))
         config.configure(self.home, "computer", ENTRY, "# relay", host_mode=True)
-        relocate = runpy.run_path(str(Path(__file__).parents[1] / "cage/data-relocate.py"))["relocate"]
+        relocate = runpy.run_path(str(Path(__file__).parents[1] / "orvo/data-relocate.py"))["relocate"]
         relocate(str(self.home), "test")
         config.configure(self.home, "computer", ENTRY, "# relay", host_mode=False)
         settings = self.home / ".local/share/workbench" / relative / "settings.json"
@@ -229,7 +229,7 @@ class HostToolsConfigTests(unittest.TestCase):
         config.configure(self.home, "computer", ENTRY, "", True)
         self.assertEqual(json.loads(settings.read_text()), {})
         self.assertEqual(json.loads(desktop.read_text())["mcpServers"]["computer"], own)
-        account = self.home / ".local/share/cage/claude-accounts/new/config"
+        account = self.home / ".local/share/orvo/claude-accounts/new/config"
         account.mkdir(parents=True)
         config.configure(self.home, "computer", ENTRY, "", True)
         self.assertNotIn("allow", json.loads((account / "settings.json").read_text())["permissions"])
@@ -256,7 +256,7 @@ class HostToolsConfigTests(unittest.TestCase):
     def test_upgrade_preserves_user_rules_and_retires_inherited_denials(self):
         common = self.home / ".claude/settings.json"
         root = self.home / ".local/share/workbench"
-        former = root.with_name("cage")
+        former = root.with_name("orvo")
         direct = root / "claude-accounts/one/config/settings.json"
         inherited = root / "claude-accounts/two/config/settings.json"
         own = root / "claude-accounts/three/config/settings.json"
@@ -309,7 +309,7 @@ class HostToolsConfigTests(unittest.TestCase):
         state = self.home / ".config/mcp-relay/host-mode.json"
         self.write_json(common, {"permissions": {"deny": ["Bash"]}})
         self.write_json(state, {"managed": [str(common)]})
-        source = Path(__file__).resolve().parents[1] / "cage/claude-account.py"
+        source = Path(__file__).resolve().parents[1] / "orvo/claude-account.py"
         with patch.dict(os.environ, {"HOME": str(self.home)}):
             account = runpy.run_path(str(source))
             base = account["profile"]("0" * 24)
@@ -388,7 +388,7 @@ class HostToolsConfigTests(unittest.TestCase):
 
     def test_coexisting_directories_restore_only_the_recorded_profile(self):
         root = self.home / ".local/share"
-        old = root / "cage/claude-accounts/work/config/settings.json"
+        old = root / "orvo/claude-accounts/work/config/settings.json"
         new = root / "workbench/claude-accounts/work/config/settings.json"
         rules = {"permissions": {"deny": ["Bash"]}}
         self.write_json(old, rules)
@@ -519,7 +519,7 @@ class HostToolsConfigTests(unittest.TestCase):
         default_settings.parent.mkdir(parents=True)
         default_settings.write_text(json.dumps({"theme": "dark", "permissions": {"deny": ["WebFetch"]}}))
 
-        account = self.home / ".local/share/cage/claude-accounts/work/config"
+        account = self.home / ".local/share/orvo/claude-accounts/work/config"
         account.mkdir(parents=True)
         # User already denied Bash in this account: turning host mode off must keep it.
         (account / "settings.json").write_text(json.dumps({"permissions": {"deny": ["Bash"]}}))

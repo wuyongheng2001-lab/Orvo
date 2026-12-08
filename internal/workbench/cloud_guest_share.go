@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/containerenv"
+	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
 	"golang.org/x/net/http/httpguts"
 )
 
@@ -74,7 +74,7 @@ func (s *Server) closeClientMounts() {
 }
 
 // After a controller crash a disconnected FUSE mount may outlive its stream.
-// Only retire exact Cage names in the guest's reserved, root-owned directory.
+// Only retire exact Orvo names in the guest's reserved, root-owned directory.
 // rmdir preserves any unexpected nonempty directory.
 func (s *Server) recoverClientMounts(ctx context.Context) error {
 	s.mu.Lock()
@@ -128,7 +128,7 @@ func (s *Server) guestClientShare(w http.ResponseWriter, r *http.Request) {
 		jsonReply(w, map[string]string{"workspace": path})
 		return
 	}
-	if !httpguts.HeaderValuesContainsToken(r.Header.Values("Connection"), "upgrade") || !strings.EqualFold(r.Header.Get("Upgrade"), "cage-sftp-v1") || r.ContentLength != 0 {
+	if !httpguts.HeaderValuesContainsToken(r.Header.Values("Connection"), "upgrade") || !strings.EqualFold(r.Header.Get("Upgrade"), "orvo-sftp-v1") || r.ContentLength != 0 {
 		http.Error(w, "需要项目共享连接", http.StatusBadRequest)
 		return
 	}
@@ -185,7 +185,7 @@ func (s *Server) guestClientShare(w http.ResponseWriter, r *http.Request) {
 	defer conn.Close()
 	stopClose := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	defer stopClose()
-	if _, err = buffer.WriteString("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: cage-sftp-v1\r\n\r\n"); err != nil || buffer.Flush() != nil {
+	if _, err = buffer.WriteString("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: orvo-sftp-v1\r\n\r\n"); err != nil || buffer.Flush() != nil {
 		return
 	}
 	// sshfs runs inside the guest. Its only SFTP transport is this stream.

@@ -22,7 +22,7 @@ import (
 // Real failures from the image downloader, joined as instance.Prepare joins
 // its candidates: each becomes one fixed code, partial data noted.
 func TestImageDownloadSummaryFromDownloaderErrors(t *testing.T) {
-	t.Setenv("CAGE_LIMA_CACHE_DIR", t.TempDir())
+	t.Setenv("ORVO_LIMA_CACHE_DIR", t.TempDir())
 	content := []byte("debian image fixture")
 	sum := sha512.Sum512(content)
 	pinned := digest.NewDigestFromBytes(digest.SHA512, sum[:])

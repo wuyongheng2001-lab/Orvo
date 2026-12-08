@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 )
 
 func TestColdRouteWarmupRequiresFreshFullCheck(t *testing.T) {
@@ -71,10 +71,10 @@ func TestColdRouteWarmupRequiresFreshFullCheck(t *testing.T) {
 				t.Fatalf("warm-up calls = %d, want %d", got, wantCalls)
 			}
 			if scenario == "paused" || scenario == "route changed" {
-				if !errors.Is(err, cage.ErrObservationSuperseded) || gate.Status().Mode != cage.GateClosed {
+				if !errors.Is(err, orvo.ErrObservationSuperseded) || gate.Status().Mode != orvo.GateClosed {
 					t.Fatalf("superseded warm-up: error=%v gate=%s", err, gate.Status().Mode)
 				}
-			} else if err != nil || gate.Status().Mode != cage.GateChecking {
+			} else if err != nil || gate.Status().Mode != orvo.GateChecking {
 				t.Fatalf("expected the ordinary full check to remain pending: error=%v gate=%s", err, gate.Status().Mode)
 			}
 		})
@@ -88,11 +88,11 @@ func TestExitProbeTimeoutKeepsExistingLeaseWithoutRenewing(t *testing.T) {
 	before := gate.Status()
 	verified := s.safety.VerifiedAt
 	for i := 0; i < 2; i++ {
-		s.monitorSafetyWithProbe(func(context.Context, cage.Config) (string, error) {
-			return "", cage.ErrExitProbeTimeout
+		s.monitorSafetyWithProbe(func(context.Context, orvo.Config) (string, error) {
+			return "", orvo.ErrExitProbeTimeout
 		})
 		after := gate.Status()
-		if after.Mode != cage.GateOpen || after.Until != before.Until || !s.safety.VerifiedAt.Equal(verified) {
+		if after.Mode != orvo.GateOpen || after.Until != before.Until || !s.safety.VerifiedAt.Equal(verified) {
 			t.Fatalf("timeout changed the existing lease: before=%+v after=%+v", before, after)
 		}
 	}
@@ -102,7 +102,7 @@ func TestExitProbeTimeoutKeepsExistingLeaseWithoutRenewing(t *testing.T) {
 	}
 	// Windows can grant and renew within the same wall-clock tick.
 	// Advance past the grant tick before requiring a later deadline.
-	for !time.Now().Add(cage.GateLease).After(before.Until) {
+	for !time.Now().Add(orvo.GateLease).After(before.Until) {
 		time.Sleep(time.Millisecond)
 	}
 	s.finishSafetyMonitor(context.Background(), client, gate.Status(), "8.8.8.8", "")
@@ -111,17 +111,17 @@ func TestExitProbeTimeoutKeepsExistingLeaseWithoutRenewing(t *testing.T) {
 	}
 	s.safety.VerifiedAt = time.Now().Add(-time.Minute)
 	gate.Close("检查或监测授权已到期")
-	s.monitorSafetyWithProbe(func(context.Context, cage.Config) (string, error) {
+	s.monitorSafetyWithProbe(func(context.Context, orvo.Config) (string, error) {
 		t.Fatal("expired gate must not probe or reopen")
 		return "", nil
 	})
-	if gate.Status().Mode != cage.GateClosed || s.recovery.RunID == "" {
+	if gate.Status().Mode != orvo.GateClosed || s.recovery.RunID == "" {
 		t.Fatal("expired lease did not remain closed and schedule recovery")
 	}
 }
 
 func TestMonitorLocationFailureSchedulesRecoveryButViolationDoesNot(t *testing.T) {
-	for _, policy := range []cage.ExitPolicy{
+	for _, policy := range []orvo.ExitPolicy{
 		{Mode: "static", IP: "8.8.8.8"},
 		{Mode: "dynamic", Scope: "any"},
 		{Mode: "dynamic", Scope: "country", CountryCode: "US"},
@@ -145,14 +145,14 @@ func TestMonitorLocationFailureSchedulesRecoveryButViolationDoesNot(t *testing.T
 				if err := writePrivate(s.configPath, cfg); err != nil {
 					t.Fatal(err)
 				}
-				gate, err := cage.NewEgressGate(cfg)
+				gate, err := orvo.NewEgressGate(cfg)
 				if err != nil {
 					t.Fatal(err)
 				}
 				if err := os.MkdirAll(s.instanceDir(), 0700); err != nil {
 					t.Fatal(err)
 				}
-				stop, err := cage.StartGateControl(s.configPath, s.instanceDir(), gate)
+				stop, err := orvo.StartGateControl(s.configPath, s.instanceDir(), gate)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -161,9 +161,9 @@ func TestMonitorLocationFailureSchedulesRecoveryButViolationDoesNot(t *testing.T
 					t.Fatal(err)
 				}
 				state := gate.Status()
-				report := cage.SafetyReport{Policy: cage.SafetyPolicyVersion, ID: "location-monitor", RunID: state.RunID, CheckID: state.CheckID, Configuration: state.Configuration, CreatedAt: time.Now()}
+				report := orvo.SafetyReport{Policy: orvo.SafetyPolicyVersion, ID: "location-monitor", RunID: state.RunID, CheckID: state.CheckID, Configuration: state.Configuration, CreatedAt: time.Now()}
 				for _, id := range []string{"egress_policy", "proxy_transport", "dns_transport", "guest_settings", "browser_settings", "filesystem_boundary", "management_boundary", "fail_closed", "udp_policy", "ipv6_policy", "exit_consistency"} {
-					report.Checks = append(report.Checks, cage.SafetyCheck{ID: id, Title: id, Critical: true, State: cage.CheckPassed, Evidence: "isolated fixture", CheckedAt: report.CreatedAt})
+					report.Checks = append(report.Checks, orvo.SafetyCheck{ID: id, Title: id, Critical: true, State: orvo.CheckPassed, Evidence: "isolated fixture", CheckedAt: report.CreatedAt})
 				}
 				if err := gate.Grant(report); err != nil {
 					t.Fatal(err)
@@ -181,7 +181,7 @@ func TestMonitorLocationFailureSchedulesRecoveryButViolationDoesNot(t *testing.T
 						t.Fatal(err)
 					}
 				}
-				s.monitorSafetyWithProbe(func(context.Context, cage.Config) (string, error) {
+				s.monitorSafetyWithProbe(func(context.Context, orvo.Config) (string, error) {
 					if condition == "user paused" {
 						t.Fatal("monitor probed while paused")
 					}
@@ -190,7 +190,7 @@ func TestMonitorLocationFailureSchedulesRecoveryButViolationDoesNot(t *testing.T
 					}
 					return "8.8.8.8", nil
 				})
-				if gate.Status().Mode != cage.GateClosed {
+				if gate.Status().Mode != orvo.GateClosed {
 					t.Fatal("unverified or paused network stayed open")
 				}
 				if (s.recovery.RunID != "") != (condition == "location unavailable") {
@@ -205,19 +205,19 @@ func TestNetworkRecoveryAdmissionRequiresObservedPressureToDefer(t *testing.T) {
 	now := time.Now()
 	for _, tc := range []struct {
 		name    string
-		status  cage.ResourceStatus
+		status  orvo.ResourceStatus
 		wantJob bool
 	}{
-		{"memory target could not be applied", cage.ResourceStatus{ObservedAt: now, Error: "内存目标未能应用，保持当前配置"}, true},
-		{"failed sample retains stale guest pressure", cage.ResourceStatus{ObservedAt: now.Add(-time.Minute), Error: "资源采样暂时不可用，已暂停内存回收", Pressure: true}, true},
-		{"current guest pressure", cage.ResourceStatus{ObservedAt: now, Pressure: true}, false},
-		{"current host pressure", cage.ResourceStatus{HostPressure: true}, false},
+		{"memory target could not be applied", orvo.ResourceStatus{ObservedAt: now, Error: "内存目标未能应用，保持当前配置"}, true},
+		{"failed sample retains stale guest pressure", orvo.ResourceStatus{ObservedAt: now.Add(-time.Minute), Error: "资源采样暂时不可用，已暂停内存回收", Pressure: true}, true},
+		{"current guest pressure", orvo.ResourceStatus{ObservedAt: now, Pressure: true}, false},
+		{"current host pressure", orvo.ResourceStatus{HostPressure: true}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s, gate := failedMonitoringServer(t)
 			s.recovery.Next = time.Now().Add(-time.Second)
 			tc.status.Version, tc.status.UpdatedAt = 1, time.Now()
-			if err := writePrivate(filepath.Join(s.instanceDir(), "cage-resources.json"), tc.status); err != nil {
+			if err := writePrivate(filepath.Join(s.instanceDir(), "orvo-resources.json"), tc.status); err != nil {
 				t.Fatal(err)
 			}
 			// Inspect actual job admission before allowing the queued worker to run.
@@ -227,7 +227,7 @@ func TestNetworkRecoveryAdmissionRequiresObservedPressureToDefer(t *testing.T) {
 			s.jobs.cancelRunning()
 			s.op.Unlock()
 			s.jobs.close()
-			if (job.Running && job.Kind == "network-recovery") != tc.wantJob || gate.Status().Mode != cage.GateClosed {
+			if (job.Running && job.Kind == "network-recovery") != tc.wantJob || gate.Status().Mode != orvo.GateClosed {
 				t.Fatalf("job = %+v, want admitted = %v while gate remains closed", job, tc.wantJob)
 			}
 		})
@@ -239,8 +239,8 @@ func TestNetworkRecoveryAdmissionRequiresObservedPressureToDefer(t *testing.T) {
 func TestNetworkRecoveryPressureDeferralIsBounded(t *testing.T) {
 	s, gate := failedMonitoringServer(t)
 	s.recovery.Next = time.Now().Add(-time.Second)
-	status := cage.ResourceStatus{Version: 1, UpdatedAt: time.Now(), HostPressure: true}
-	if err := writePrivate(filepath.Join(s.instanceDir(), "cage-resources.json"), status); err != nil {
+	status := orvo.ResourceStatus{Version: 1, UpdatedAt: time.Now(), HostPressure: true}
+	if err := writePrivate(filepath.Join(s.instanceDir(), "orvo-resources.json"), status); err != nil {
 		t.Fatal(err)
 	}
 	admitted := func() bool {
@@ -264,13 +264,13 @@ func TestNetworkRecoveryPressureDeferralIsBounded(t *testing.T) {
 	s.mu.Lock()
 	s.recovery.pressureSince = time.Now().Add(-networkRecoveryPressureLimit)
 	s.mu.Unlock()
-	if !admitted() || gate.Status().Mode != cage.GateClosed {
+	if !admitted() || gate.Status().Mode != orvo.GateClosed {
 		t.Fatal("pressure past the limit must no longer postpone the recheck, and admission alone must not open the gate")
 	}
 	s.jobs.close()
 }
 
-func failedMonitoringServer(t *testing.T) (*Server, *cage.EgressGate) {
+func failedMonitoringServer(t *testing.T) (*Server, *orvo.EgressGate) {
 	s, gate := grantedToolUpdateServer(t)
 	s.setJobForTest(Job{})
 	client, err := s.gateClient()
@@ -278,7 +278,7 @@ func failedMonitoringServer(t *testing.T) (*Server, *cage.EgressGate) {
 		t.Fatal(err)
 	}
 	s.finishSafetyObservation(context.Background(), client, gate.Status(), "", "guest observation timed out", true)
-	if gate.Status().Mode != cage.GateClosed || s.recovery.RunID == "" {
+	if gate.Status().Mode != orvo.GateClosed || s.recovery.RunID == "" {
 		t.Fatal("temporary failure did not revoke and schedule")
 	}
 	return s, gate
@@ -290,12 +290,12 @@ func TestNetworkRecoveryDoesNotReusePriorGrant(t *testing.T) {
 	called := false
 	err := s.runNetworkRecovery(expected, func() error {
 		called = true
-		if gate.Status().Mode != cage.GateClosed {
+		if gate.Status().Mode != orvo.GateClosed {
 			t.Fatal("opened before full check")
 		}
 		return errors.New("new full check failed")
 	})
-	if !called || err == nil || gate.Status().Mode != cage.GateClosed || s.recovery.Attempts != 1 || !s.recovery.Next.After(time.Now().Add(20*time.Second)) {
+	if !called || err == nil || gate.Status().Mode != orvo.GateClosed || s.recovery.Attempts != 1 || !s.recovery.Next.After(time.Now().Add(20*time.Second)) {
 		t.Fatal("failed check did not remain closed with backoff", err, s.recovery)
 	}
 }
@@ -380,7 +380,7 @@ func TestNetworkRecoverySuccessfulFullCheckClearsRetry(t *testing.T) {
 		}
 		return gate.Grant(report)
 	})
-	if err != nil || gate.Status().Mode != cage.GateOpen || s.recovery.RunID != "" {
+	if err != nil || gate.Status().Mode != orvo.GateOpen || s.recovery.RunID != "" {
 		t.Fatal(err, gate.Status().Mode, s.recovery)
 	}
 }
@@ -396,12 +396,12 @@ func TestConfigurationMismatchDoesNotScheduleRecovery(t *testing.T) {
 	}
 	client, _ := s.gateClient()
 	s.finishSafetyObservation(context.Background(), client, state, "", "guest observation timed out", true)
-	if s.recovery.RunID != "" || gate.Status().Mode != cage.GateClosed {
+	if s.recovery.RunID != "" || gate.Status().Mode != orvo.GateClosed {
 		t.Fatal("configuration change got transient recovery")
 	}
 }
 
-func appliedProxyHealthServer(t *testing.T) (*Server, *cage.EgressGate) {
+func appliedProxyHealthServer(t *testing.T) (*Server, *orvo.EgressGate) {
 	t.Helper()
 	s, gate := grantedToolUpdateServer(t)
 	s.setJobForTest(Job{})
@@ -434,11 +434,11 @@ func appliedProxyHealthServer(t *testing.T) (*Server, *cage.EgressGate) {
 		t.Fatal(err)
 	}
 	// Replace the gate with one matching the applied proxy configuration.
-	newGate, err := cage.NewEgressGate(cfg)
+	newGate, err := orvo.NewEgressGate(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	stop, err := cage.StartGateControl(s.configPath, s.instanceDir(), newGate)
+	stop, err := orvo.StartGateControl(s.configPath, s.instanceDir(), newGate)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -460,7 +460,7 @@ func TestProxyHealthRecoverySchedulesFullRecheckAfterCoreRecovers(t *testing.T) 
 	// Step 1: Transient proxy health failure closes the gate without scheduling recovery yet.
 	s.checkProxyHealthWith(unhealthy)
 	closed := gate.Status()
-	if closed.Mode != cage.GateClosed || closed.Reason != proxyNotReadyReason {
+	if closed.Mode != orvo.GateClosed || closed.Reason != proxyNotReadyReason {
 		t.Fatalf("expected closed gate with proxy reason, got %+v", closed)
 	}
 	if s.recovery.RunID != "" {
@@ -469,7 +469,7 @@ func TestProxyHealthRecoverySchedulesFullRecheckAfterCoreRecovers(t *testing.T) 
 
 	// Step 2: Core recovers -> schedules full recheck (15s wait) while keeping gate closed.
 	s.checkProxyHealthWith(healthy)
-	if gate.Status().Mode != cage.GateClosed {
+	if gate.Status().Mode != orvo.GateClosed {
 		t.Fatalf("healthy proxy reopened gate directly without full recheck: %+v", gate.Status())
 	}
 	first := s.recovery
@@ -517,7 +517,7 @@ func TestProxyHealthRecoverySchedulesFullRecheckAfterCoreRecovers(t *testing.T) 
 		}
 		return gate.Grant(report)
 	})
-	if err != nil || gate.Status().Mode != cage.GateOpen || s.recovery.RunID != "" {
+	if err != nil || gate.Status().Mode != orvo.GateOpen || s.recovery.RunID != "" {
 		t.Fatalf("full recovery failed: err=%v gate=%+v recovery=%+v", err, gate.Status(), s.recovery)
 	}
 }
@@ -548,11 +548,11 @@ func TestProxyHealthRecoveryRespectsPauseConfigReportAndReason(t *testing.T) {
 				s.checkProxyHealthWith(unhealthy)
 			case "no-prior-report":
 				cfg, _ := loadConfig(s.configPath)
-				freshGate, err := cage.NewEgressGate(cfg)
+				freshGate, err := orvo.NewEgressGate(cfg)
 				if err != nil {
 					t.Fatal(err)
 				}
-				stop, err := cage.StartGateControl(s.configPath, s.instanceDir(), freshGate)
+				stop, err := orvo.StartGateControl(s.configPath, s.instanceDir(), freshGate)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -565,7 +565,7 @@ func TestProxyHealthRecoveryRespectsPauseConfigReportAndReason(t *testing.T) {
 			if s.recovery.RunID != "" {
 				t.Fatalf("%s unexpectedly scheduled recovery: %+v", tc, s.recovery)
 			}
-			if gate.Status().Mode != cage.GateClosed {
+			if gate.Status().Mode != orvo.GateClosed {
 				t.Fatalf("%s unexpectedly opened gate: %+v", tc, gate.Status())
 			}
 		})
@@ -601,7 +601,7 @@ func TestCoreReadinessDuringExitRecoveryExpeditesOnlyOnce(t *testing.T) {
 	s.recovery.Next = prior.Next
 	s.checkProxyHealthWith(up)
 	first := s.recovery
-	if first.Next.After(time.Now()) || first.Attempts != prior.Attempts || gate.Status().Mode != cage.GateClosed {
+	if first.Next.After(time.Now()) || first.Attempts != prior.Attempts || gate.Status().Mode != orvo.GateClosed {
 		t.Fatalf("recovery was not expedited in place: %+v", first)
 	}
 	// Keep the next failed full check's regular backoff, even across a second flap.
@@ -621,9 +621,9 @@ func TestSupersededRecheckCannotAdoptAnotherClosure(t *testing.T) {
 	expected := s.recovery
 	err := s.runNetworkRecovery(expected, func() error {
 		g.Close("new policy failure")
-		return cage.ErrObservationSuperseded
+		return orvo.ErrObservationSuperseded
 	})
-	if !errors.Is(err, cage.ErrObservationSuperseded) || s.recovery.RunID != "" || g.Status().Reason != "new policy failure" {
+	if !errors.Is(err, orvo.ErrObservationSuperseded) || s.recovery.RunID != "" || g.Status().Reason != "new policy failure" {
 		t.Fatal("obsolete check scheduled recovery for another closure", err)
 	}
 }

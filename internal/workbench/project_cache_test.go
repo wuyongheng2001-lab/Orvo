@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 	"github.com/lima-vm/sshocker/pkg/reversesshfs"
 )
 
@@ -42,7 +42,7 @@ func TestProjectShareOwnerFromPrepareOutput(t *testing.T) {
 
 func TestProjectFileCacheChoiceSurvivesOlderClients(t *testing.T) {
 	s := testServer(t)
-	cfg, err := cage.Load(s.configPath)
+	cfg, err := orvo.Load(s.configPath)
 	if err != nil {
 		t.Fatal(err)
 	}

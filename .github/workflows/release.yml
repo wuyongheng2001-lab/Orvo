@@ -1,4 +1,4 @@
-name: Publish Cage after an explicit release request
+name: Publish Orvo after an explicit release request
 on:
   workflow_dispatch:
     inputs:
@@ -19,14 +19,14 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: cage-explicit-release
+  group: orvo-explicit-release
   cancel-in-progress: false
 jobs:
   readiness:
-    if: github.repository == 'Lee-xeo/Claude-Cage' && github.ref == 'refs/heads/main'
+    if: github.repository == 'wuyongheng2001-lab/Orvo' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    environment: cage-release
+    environment: orvo-release
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,20 +41,20 @@ jobs:
           java-version: '21'
       - name: Check release configuration before creating a candidate
         env:
-          CAGE_MACOS_P12_BASE64: ${{ secrets.CAGE_MACOS_P12_BASE64 }}
-          CAGE_MACOS_P12_PASSWORD: ${{ secrets.CAGE_MACOS_P12_PASSWORD }}
-          CAGE_MACOS_SIGNING_IDENTITY: ${{ secrets.CAGE_MACOS_SIGNING_IDENTITY }}
-          CAGE_MACOS_NOTARY_KEY_BASE64: ${{ secrets.CAGE_MACOS_NOTARY_KEY_BASE64 }}
-          CAGE_MACOS_NOTARY_KEY_ID: ${{ secrets.CAGE_MACOS_NOTARY_KEY_ID }}
-          CAGE_MACOS_NOTARY_ISSUER_ID: ${{ secrets.CAGE_MACOS_NOTARY_ISSUER_ID }}
-          CAGE_WINDOWS_SIGNING_PROVIDER: ${{ vars.CAGE_WINDOWS_SIGNING_PROVIDER }}
-          CAGE_ESIGNER_USERNAME: ${{ secrets.CAGE_ESIGNER_USERNAME }}
-          CAGE_ESIGNER_PASSWORD: ${{ secrets.CAGE_ESIGNER_PASSWORD }}
-          CAGE_ESIGNER_CREDENTIAL_ID: ${{ secrets.CAGE_ESIGNER_CREDENTIAL_ID }}
-          CAGE_ESIGNER_CERTIFICATE_SERIAL: ${{ vars.CAGE_ESIGNER_CERTIFICATE_SERIAL }}
-          CAGE_ESIGNER_TOTP_SECRET: ${{ secrets.CAGE_ESIGNER_TOTP_SECRET }}
-          CAGE_WINDOWS_PFX_BASE64: ${{ secrets.CAGE_WINDOWS_PFX_BASE64 }}
-          CAGE_WINDOWS_PFX_PASSWORD: ${{ secrets.CAGE_WINDOWS_PFX_PASSWORD }}
+          ORVO_MACOS_P12_BASE64: ${{ secrets.ORVO_MACOS_P12_BASE64 }}
+          ORVO_MACOS_P12_PASSWORD: ${{ secrets.ORVO_MACOS_P12_PASSWORD }}
+          ORVO_MACOS_SIGNING_IDENTITY: ${{ secrets.ORVO_MACOS_SIGNING_IDENTITY }}
+          ORVO_MACOS_NOTARY_KEY_BASE64: ${{ secrets.ORVO_MACOS_NOTARY_KEY_BASE64 }}
+          ORVO_MACOS_NOTARY_KEY_ID: ${{ secrets.ORVO_MACOS_NOTARY_KEY_ID }}
+          ORVO_MACOS_NOTARY_ISSUER_ID: ${{ secrets.ORVO_MACOS_NOTARY_ISSUER_ID }}
+          ORVO_WINDOWS_SIGNING_PROVIDER: ${{ vars.ORVO_WINDOWS_SIGNING_PROVIDER }}
+          ORVO_ESIGNER_USERNAME: ${{ secrets.ORVO_ESIGNER_USERNAME }}
+          ORVO_ESIGNER_PASSWORD: ${{ secrets.ORVO_ESIGNER_PASSWORD }}
+          ORVO_ESIGNER_CREDENTIAL_ID: ${{ secrets.ORVO_ESIGNER_CREDENTIAL_ID }}
+          ORVO_ESIGNER_CERTIFICATE_SERIAL: ${{ vars.ORVO_ESIGNER_CERTIFICATE_SERIAL }}
+          ORVO_ESIGNER_TOTP_SECRET: ${{ secrets.ORVO_ESIGNER_TOTP_SECRET }}
+          ORVO_WINDOWS_PFX_BASE64: ${{ secrets.ORVO_WINDOWS_PFX_BASE64 }}
+          ORVO_WINDOWS_PFX_PASSWORD: ${{ secrets.ORVO_WINDOWS_PFX_PASSWORD }}
         run: node scripts/check-release-readiness.mjs
       - name: Validate versions and release behavior
         run: |

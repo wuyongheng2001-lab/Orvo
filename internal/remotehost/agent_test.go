@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 )
 
 func TestAgentSocketValidationRules(t *testing.T) {
@@ -46,7 +46,7 @@ func TestAgentSocketIsOptionalAndOnlyKeptForAgentProfiles(t *testing.T) {
 		socket = `\\.\pipe\bitwarden-ssh-agent`
 	}
 	// A profile written before the field existed is read unchanged.
-	old := `{"version":1,"hosts":[{"id":"` + newID() + `","name":"old","host":"localhost","port":22,"user":"cage","auth":{"kind":"agent"},"executable":"cage"}]}`
+	old := `{"version":1,"hosts":[{"id":"` + newID() + `","name":"old","host":"localhost","port":22,"user":"orvo","auth":{"kind":"agent"},"executable":"orvo"}]}`
 	if err := host.CreatePrivateFile(filepath.Join(dir, "remote-hosts.json"), []byte(old)); err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func TestAgentSocketIsOptionalAndOnlyKeptForAgentProfiles(t *testing.T) {
 	if err != nil || len(hosts) != 1 || hosts[0].Auth.AgentSocket != "" {
 		t.Fatalf("old profile = %+v, %v", hosts, err)
 	}
-	saved, err := store.Upsert(HostProfile{Name: "agent", Host: "localhost", User: "cage", Auth: AuthConfig{Kind: "agent", AgentSocket: " " + socket + " "}})
+	saved, err := store.Upsert(HostProfile{Name: "agent", Host: "localhost", User: "orvo", Auth: AuthConfig{Kind: "agent", AgentSocket: " " + socket + " "}})
 	if err != nil || saved.Auth.AgentSocket != socket {
 		t.Fatalf("saved = %+v, %v", saved.Auth, err)
 	}
@@ -64,11 +64,11 @@ func TestAgentSocketIsOptionalAndOnlyKeptForAgentProfiles(t *testing.T) {
 		t.Fatalf("stored file = %s", data)
 	}
 	keyFile := filepath.Join(dir, "id")
-	switched, err := store.Upsert(HostProfile{ID: saved.ID, Name: "agent", Host: "localhost", User: "cage", Auth: AuthConfig{Kind: "key_file", IdentityFile: keyFile, AgentSocket: socket}})
+	switched, err := store.Upsert(HostProfile{ID: saved.ID, Name: "agent", Host: "localhost", User: "orvo", Auth: AuthConfig{Kind: "key_file", IdentityFile: keyFile, AgentSocket: socket}})
 	if err != nil || switched.Auth.AgentSocket != "" {
 		t.Fatalf("key file profile kept agent socket: %+v, %v", switched.Auth, err)
 	}
-	_, err = store.Upsert(HostProfile{Name: "bad", Host: "localhost", User: "cage", Auth: AuthConfig{Kind: "agent", AgentSocket: "agent.sock"}})
+	_, err = store.Upsert(HostProfile{Name: "bad", Host: "localhost", User: "orvo", Auth: AuthConfig{Kind: "agent", AgentSocket: "agent.sock"}})
 	var invalid *Error
 	if !errors.As(err, &invalid) || invalid.Code != "invalid_profile" {
 		t.Fatalf("relative socket accepted: %v", err)

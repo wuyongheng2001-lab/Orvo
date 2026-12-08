@@ -15,7 +15,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 // These tests use the real middleware, handler, and private record writer, but
@@ -27,19 +27,19 @@ func initializationWaitServer(t *testing.T) *Server {
 	if w := initializationRequest(s, "install", true); w.Code != http.StatusOK {
 		t.Fatalf("prepare tracked initialization: %d %s", w.Code, w.Body.String())
 	}
-	if err := writePrivate(filepath.Join(s.instanceDir(), "cage-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
+	if err := writePrivate(filepath.Join(s.instanceDir(), "orvo-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
 		t.Fatal(err)
 	}
 	s.ready = true
-	cfg, err := cage.Load(s.configPath)
+	cfg, err := orvo.Load(s.configPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	report := cage.SafetyReport{Policy: cage.SafetyPolicyVersion, ID: "initialization-wait", RunID: "fixture-vm", CheckID: "fixture-check", Configuration: cfg.Fingerprint(), CreatedAt: time.Now()}
+	report := orvo.SafetyReport{Policy: orvo.SafetyPolicyVersion, ID: "initialization-wait", RunID: "fixture-vm", CheckID: "fixture-check", Configuration: cfg.Fingerprint(), CreatedAt: time.Now()}
 	for _, id := range []string{"egress_policy", "proxy_transport", "dns_transport", "guest_settings", "browser_settings", "filesystem_boundary", "management_boundary", "fail_closed", "udp_policy", "ipv6_policy", "exit_consistency"} {
-		report.Checks = append(report.Checks, cage.SafetyCheck{ID: id, Critical: true, State: cage.CheckPassed, Evidence: "isolated test", CheckedAt: report.CreatedAt})
+		report.Checks = append(report.Checks, orvo.SafetyCheck{ID: id, Critical: true, State: orvo.CheckPassed, Evidence: "isolated test", CheckedAt: report.CreatedAt})
 	}
-	s.safety.Gate = &cage.GateStatus{Mode: cage.GateOpen, PolicyVerified: true, RunID: report.RunID, Configuration: cfg.Fingerprint(), Until: time.Now().Add(time.Minute), Report: &report}
+	s.safety.Gate = &orvo.GateStatus{Mode: orvo.GateOpen, PolicyVerified: true, RunID: report.RunID, Configuration: cfg.Fingerprint(), Until: time.Now().Add(time.Minute), Report: &report}
 	return s
 }
 
@@ -271,7 +271,7 @@ func TestInitializationCompletionRechecksStateAfterWait(t *testing.T) {
 				time.Sleep(6 * time.Second)
 				initializationWaitPending(t, done)
 				if change == "guest-stopped" {
-					if err := os.Remove(filepath.Join(s.instanceDir(), "cage-running.json")); err != nil {
+					if err := os.Remove(filepath.Join(s.instanceDir(), "orvo-running.json")); err != nil {
 						t.Fatal(err)
 					}
 				}
@@ -280,7 +280,7 @@ func TestInitializationCompletionRechecksStateAfterWait(t *testing.T) {
 				case "not-ready":
 					s.ready = false
 				case "gate-closed":
-					s.safety.Gate.Mode = cage.GateClosed
+					s.safety.Gate.Mode = orvo.GateClosed
 				case "storage-recovery":
 					s.storageRecoveryError = "isolated recovery failure"
 				case "not-local":
@@ -290,7 +290,7 @@ func TestInitializationCompletionRechecksStateAfterWait(t *testing.T) {
 				}
 				s.mu.Unlock()
 				if change == "config-changed" {
-					cfg, err := cage.Load(s.configPath)
+					cfg, err := orvo.Load(s.configPath)
 					if err != nil {
 						t.Fatal(err)
 					}

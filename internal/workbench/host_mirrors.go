@@ -12,7 +12,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 // Debian APT sources the guest may use. The probe downloads a package index
@@ -138,11 +138,11 @@ func sampleMirror(ctx context.Context, client *http.Client, target string) (int6
 	return received, float64(received) / elapsed, ""
 }
 
-// mirrorProbeClient reaches the mirrors only through the selected Cage
+// mirrorProbeClient reaches the mirrors only through the selected Orvo
 // proxy. The egress dialer has no direct fallback and passes host names to
 // the proxy unresolved; environment proxies and redirects are not followed.
-func mirrorProbeClient(cfg cage.Config) (*http.Client, func(), error) {
-	egress, err := cage.NewEgress(cfg)
+func mirrorProbeClient(cfg orvo.Config) (*http.Client, func(), error) {
+	egress, err := orvo.NewEgress(cfg)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -191,7 +191,7 @@ func (s *Server) chooseDebianMirror(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &input) {
 		return
 	}
-	if !cage.ValidDebianMirror(input.Preference) {
+	if !orvo.ValidDebianMirror(input.Preference) {
 		http.Error(w, "Debian 软件源只能选择官方源优先、指定国内镜像优先或固定官方源。", http.StatusBadRequest)
 		return
 	}

@@ -18,7 +18,7 @@ import (
 )
 
 func TestResourceProbeProcess(t *testing.T) {
-	if mode := os.Getenv("CAGE_RESOURCE_PROBE_TEST"); mode != "" {
+	if mode := os.Getenv("ORVO_RESOURCE_PROBE_TEST"); mode != "" {
 		input := bufio.NewReader(os.Stdin)
 		for {
 			if _, err := input.ReadString('\n'); err != nil {
@@ -48,7 +48,7 @@ func TestResourceProbeProcess(t *testing.T) {
 			session := &resourceProbeSession{command: func(ctx context.Context, _ string) *exec.Cmd {
 				starts.Add(1)
 				cmd := exec.CommandContext(ctx, exe, "-test.run=^TestResourceProbeProcess$")
-				cmd.Env = append(os.Environ(), "CAGE_RESOURCE_PROBE_TEST="+mode)
+				cmd.Env = append(os.Environ(), "ORVO_RESOURCE_PROBE_TEST="+mode)
 				cmd.WaitDelay = time.Second
 				hideResourceProbe(cmd)
 				if mode == "start" {

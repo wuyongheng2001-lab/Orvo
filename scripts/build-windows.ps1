@@ -9,12 +9,12 @@ param(
 )
 . (Join-Path $PSScriptRoot 'windows-common.ps1')
 
-function Assert-NoCageDataInBuildOutput {
+function Assert-NoOrvoDataInBuildOutput {
     param([string]$Directory)
 
-    $dataPath = Join-Path $Directory 'CageData'
+    $dataPath = Join-Path $Directory 'OrvoData'
     if (Test-Path -LiteralPath $dataPath) {
-        throw "Build output contains CageData user data at '$dataPath'. Choose a separate -OutputDirectory or move the storage using Cage Settings."
+        throw "Build output contains OrvoData user data at '$dataPath'. Choose a separate -OutputDirectory or move the storage using Orvo Settings."
     }
 }
 
@@ -23,13 +23,13 @@ if (-not $OutputDirectory) { $OutputDirectory = Join-Path $repository '_output/w
 if (-not $DependencyCache) { $DependencyCache = Join-Path $repository '_output/windows-deps' }
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath (Join-Path $OutputDirectory 'Uninstall.exe')) { throw 'Do not build over an installed application. Choose a separate output directory and use the installer to upgrade.' }
-Assert-NoCageDataInBuildOutput $OutputDirectory
+Assert-NoOrvoDataInBuildOutput $OutputDirectory
 Assert-WindowsWorkbenchTestBase
 Assert-WindowsRepositoryLinks $repository
 Assert-WindowsInteractiveDesktop
 Assert-WindowsBuildDirectoryIntegrity $repository
 if (Test-Path -LiteralPath $OutputDirectory) { Assert-WindowsBuildDirectoryIntegrity $OutputDirectory }
-$version = Get-CageVersion $repository
+$version = Get-OrvoVersion $repository
 $signed = $Release -or $Sign
 if ($signed) { Assert-WindowsSigningConfiguration }
 $requiredTools = [ordered]@{
@@ -51,6 +51,7 @@ if ($missing) { throw "Missing Windows build tools on PATH: $($missing -join ', 
 $go = $tools['Go']
 $dotnet = $tools['.NET SDK']
 $node = $tools['Node.js']
+Invoke-BuildTool $node @((Join-Path $repository 'scripts/verify-product-identity.mjs'))
 $sevenZip = $tools['7-Zip']
 Assert-SevenZipFormats $sevenZip
 $dependencies = Get-Content -LiteralPath (Join-Path $repository 'packaging/windows/dependencies.json') -Raw | ConvertFrom-Json
@@ -104,31 +105,31 @@ try {
     New-Item -ItemType Directory -Path $tailnetAssets -Force | Out-Null
     foreach ($tailnetArch in @('amd64','arm64')) {
         $env:GOOS = 'linux'; $env:GOARCH = $tailnetArch; $env:CGO_ENABLED = '0'
-        $tailnetOutput = Join-Path $stage ('cage-tailnet-linux-'+$tailnetArch)
+        $tailnetOutput = Join-Path $stage ('orvo-tailnet-linux-'+$tailnetArch)
         Push-Location (Join-Path $repository 'tools/tailnet')
         try { Invoke-BuildTool $go @('build','-trimpath','-ldflags','-s -w','-o',$tailnetOutput,'.') } finally { Pop-Location }
         $source = [IO.File]::OpenRead($tailnetOutput)
-        $target = [IO.File]::Create((Join-Path $tailnetAssets ('cage-tailnet-linux-'+$tailnetArch+'.gz')))
+        $target = [IO.File]::Create((Join-Path $tailnetAssets ('orvo-tailnet-linux-'+$tailnetArch+'.gz')))
         try { $compressed = [IO.Compression.GZipStream]::new($target,[IO.Compression.CompressionMode]::Compress); try { $source.CopyTo($compressed) } finally { $compressed.Dispose() } } finally { $source.Dispose(); $target.Dispose() }
     }
     $env:GOARCH = 'amd64'
     $env:GOOS = 'windows'
     $tags = 'external_hcs,external_wsl2,yq_noxml,yq_nolua,yq_noini,yq_nohcl,yq_notoml,yq_noprops,yq_nocsv,yq_nouri,yq_nobase64,yq_nosh,yq_noshell'
-    $ldflags = "-s -w -X github.com/Lee-xeo/Claude-Cage/internal/version.Version=$version -X github.com/lima-vm/lima/v2/pkg/version.Version=$limaVersion"
-    Invoke-BuildTool $go @('build', '-trimpath', '-tags', $tags, '-ldflags', $ldflags, '-o', (Join-Path $resources 'cage.exe'), './cmd/cage')
+    $ldflags = "-s -w -X github.com/wuyongheng2001-lab/Orvo/internal/version.Version=$version -X github.com/lima-vm/lima/v2/pkg/version.Version=$limaVersion"
+    Invoke-BuildTool $go @('build', '-trimpath', '-tags', $tags, '-ldflags', $ldflags, '-o', (Join-Path $resources 'orvo.exe'), './cmd/orvo')
     $savedVerifyTemp = $env:TEMP; $savedVerifyTmp = $env:TMP
     try {
-        if ($env:CAGE_TEMP) {
-            $verifyTemp = [IO.Path]::GetFullPath($env:CAGE_TEMP)
+        if ($env:ORVO_TEMP) {
+            $verifyTemp = [IO.Path]::GetFullPath($env:ORVO_TEMP)
             New-Item -ItemType Directory -Path $verifyTemp -Force | Out-Null
             $env:TEMP = $verifyTemp; $env:TMP = $verifyTemp
         }
-        Invoke-BuildTool (Join-Path $resources 'cage.exe') @('verify-vm-assets')
-        Invoke-BuildTool (Join-Path $resources 'cage.exe') @('verify-web-assets')
+        Invoke-BuildTool (Join-Path $resources 'orvo.exe') @('verify-vm-assets')
+        Invoke-BuildTool (Join-Path $resources 'orvo.exe') @('verify-web-assets')
     } finally {
         $env:TEMP = $savedVerifyTemp; $env:TMP = $savedVerifyTmp
     }
-    Invoke-BuildTool $dotnet @('publish', 'desktop/windows/Cage.Windows.csproj', '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
+    Invoke-BuildTool $dotnet @('publish', 'desktop/windows/Orvo.Windows.csproj', '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
         '-p:EnableWindowsTargeting=true', '-p:PublishSingleFile=true', '-p:RestoreLockedMode=true', "-p:Version=$version", "-p:InformationalVersion=$version", '-o', $app)
     Get-ChildItem -LiteralPath $app -File | Where-Object { $_.Extension -in @('.pdb', '.xml') } | Remove-Item -Force
     Invoke-BuildTool $node @('scripts/bundle-cloud-kit.mjs', $resources)
@@ -143,7 +144,7 @@ try {
     Expand-BuildArchive $sshArchive $ssh $sevenZip
     $sshTarget = Join-Path $resources 'runtime/openssh'
     Copy-Item -LiteralPath (Join-Path $ssh 'OpenSSH-Win64') -Destination $sshTarget -Recurse
-    # No SSH service is installed. Only the client is used by Cage/Lima.
+    # No SSH service is installed. Only the client is used by Orvo/Lima.
     foreach ($serverFile in @('sshd.exe', 'sshd-session.exe', 'sshd-auth.exe', 'install-sshd.ps1', 'uninstall-sshd.ps1')) {
         Remove-Item -LiteralPath (Join-Path $sshTarget $serverFile) -Force -ErrorAction SilentlyContinue
     }
@@ -174,8 +175,8 @@ try {
     $qemuArchive = Get-VerifiedDependency $dependencies.qemu $DependencyCache
     $qemuTarget = [IO.Path]::GetFullPath((Join-Path $resources 'runtime/qemu'))
     Expand-BuildArchive $qemuArchive $qemuTarget $sevenZip
-    $runtimeManifest = Get-Content (Join-Path $qemuBuilt 'cage-build.json') -Raw | ConvertFrom-Json
-    $ownedRuntime = @($runtimeManifest.files | ForEach-Object { $_.name }) + @('cage-build.json')
+    $runtimeManifest = Get-Content (Join-Path $qemuBuilt 'orvo-build.json') -Raw | ConvertFrom-Json
+    $ownedRuntime = @($runtimeManifest.files | ForEach-Object { $_.name }) + @('orvo-build.json')
     foreach ($name in $ownedRuntime) {
         if ([IO.Path]::GetFileName($name) -ne $name) { throw 'Invalid QEMU runtime manifest path.' }
         Copy-Item -LiteralPath (Join-Path $qemuBuilt $name) -Destination $qemuTarget -Force
@@ -230,23 +231,23 @@ try {
     Copy-Item -LiteralPath 'packaging/windows/dependencies.json' -Destination (Join-Path $resources 'dependencies.json')
     Copy-Item -LiteralPath 'packaging/windows/README.txt' -Destination (Join-Path $app 'README.txt')
     Copy-Item -LiteralPath 'LICENSE' -Destination (Join-Path $app 'LICENSE.txt')
-    [IO.File]::WriteAllText((Join-Path $app 'Cage.install-id'), 'io.github.lee-xeo.cage-agents')
+    [IO.File]::WriteAllText((Join-Path $app 'Orvo.install-id'), 'io.github.wuyongheng2001-lab.orvo')
     [IO.File]::WriteAllText((Join-Path $app 'version.txt'), $version)
     if ($signed) {
         $signTool = Get-SigningTool
-        foreach ($file in @('Cage.exe', 'resources/cage.exe', 'resources/mihomo.exe')) { Sign-CageFile (Join-Path $app $file) $signTool }
+        foreach ($file in @('Orvo.exe', 'resources/orvo.exe', 'resources/mihomo.exe')) { Sign-OrvoFile (Join-Path $app $file) $signTool }
         foreach ($file in (Get-WindowsQemuBinaries $qemuTarget)) {
-            Sign-CageFile $file.FullName $signTool
-            Assert-CageReleaseSignature $file.FullName
+            Sign-OrvoFile $file.FullName $signTool
+            Assert-OrvoReleaseSignature $file.FullName
         }
         # Preserve the original unsigned build identity for corresponding
         # sources. The shipped manifest hashes the final Authenticode files.
         $runtimeManifest | Add-Member -NotePropertyName unsignedManifestSha256 -NotePropertyValue (
-            (Get-FileHash -LiteralPath (Join-Path $qemuBuilt 'cage-build.json') -Algorithm SHA256).Hash)
+            (Get-FileHash -LiteralPath (Join-Path $qemuBuilt 'orvo-build.json') -Algorithm SHA256).Hash)
         foreach ($file in $runtimeManifest.files) {
             $file.sha256 = (Get-FileHash -LiteralPath (Join-Path $qemuTarget $file.name) -Algorithm SHA256).Hash
         }
-        $runtimeManifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $qemuTarget 'cage-build.json') -Encoding utf8
+        $runtimeManifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $qemuTarget 'orvo-build.json') -Encoding utf8
     } else {
         [IO.File]::WriteAllText((Join-Path $app 'DEVELOPMENT-BUILD.txt'), "Unsigned development build. Automatic update installation is disabled. Windows 10/11 runtime acceptance is still required.`n")
     }
@@ -257,13 +258,13 @@ try {
         Write-Warning "Workbench acceptance failed. Build candidate retained at $app"
         throw
     }
-    # Cage may have initialized storage in the old build while this build was running.
-    Assert-NoCageDataInBuildOutput $OutputDirectory
+    # Orvo may have initialized storage in the old build while this build was running.
+    Assert-NoOrvoDataInBuildOutput $OutputDirectory
     $previousOutput = $null
     if (Test-Path -LiteralPath $OutputDirectory) {
-        $marker = Join-Path $OutputDirectory 'Cage.install-id'
-        if (-not (Test-Path -LiteralPath $marker) -or (Get-Content -LiteralPath $marker -Raw) -ne 'io.github.lee-xeo.cage-agents') {
-            throw 'Output directory exists and is not a Cage build.'
+        $marker = Join-Path $OutputDirectory 'Orvo.install-id'
+        if (-not (Test-Path -LiteralPath $marker) -or (Get-Content -LiteralPath $marker -Raw) -ne 'io.github.wuyongheng2001-lab.orvo') {
+            throw 'Output directory exists and is not a Orvo build.'
         }
         $previousOutput = $OutputDirectory + '.previous-' + [guid]::NewGuid().ToString('N')
         Move-Item -LiteralPath $OutputDirectory -Destination $previousOutput

@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/exitpolicy"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/exitpolicy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 )
 
 func TestDesktopCatalogUsesStableNumbersWithoutStartingGuest(t *testing.T) {
@@ -162,7 +162,7 @@ func TestDesktopDeleteHTTP(t *testing.T) {
 	if w := request(s, "DELETE", "/api/desktop-instances/"+instanceID, s.origin, "", true); w.Code != http.StatusConflict {
 		t.Fatalf("stopped vm delete must return 409: %d", w.Code)
 	}
-	if err := writePrivate(filepath.Join(s.instanceDir(), "cage-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
+	if err := writePrivate(filepath.Join(s.instanceDir(), "orvo-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
 		t.Fatal(err)
 	}
 	// Guest cleanup failure keeps the registry entry intact for retry.
@@ -260,7 +260,7 @@ func TestDesktopInstanceResizeHTTP(t *testing.T) {
 	if w := request(s, "POST", path, s.origin, `{"width":1000,"height":800,"scale":1.5}`, true); w.Code != http.StatusConflict {
 		t.Fatalf("resize with a stopped environment: %d", w.Code)
 	}
-	if err := writePrivate(filepath.Join(s.instanceDir(), "cage-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
+	if err := writePrivate(filepath.Join(s.instanceDir(), "orvo-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
 		t.Fatal(err)
 	}
 	if w := request(s, "POST", "/api/desktop-instances/"+strings.Repeat("f", 24)+"/resize", s.origin, `{"width":1000,"height":800}`, true); w.Code != http.StatusNotFound {
@@ -320,7 +320,7 @@ func TestLinuxAccountDesktopDeleteScript(t *testing.T) {
 	otherID := strings.Repeat("b", 24)
 	targetDir := filepath.Join(home, ".local/share/desktop-profiles", targetID)
 	otherDir := filepath.Join(home, ".local/share/desktop-profiles", otherID)
-	accountDir := filepath.Join(home, ".local/share/cage/claude-accounts", targetID, "config")
+	accountDir := filepath.Join(home, ".local/share/orvo/claude-accounts", targetID, "config")
 	for _, dir := range []string{filepath.Join(targetDir, "data"), otherDir, accountDir} {
 		if err := os.MkdirAll(dir, 0700); err != nil {
 			t.Fatal(err)
@@ -364,7 +364,7 @@ func TestLinuxAccountDesktopDeleteScript(t *testing.T) {
 	if !strings.Contains(string(logged), "stop desktop-"+targetID+".service") || !strings.Contains(string(logged), "reset-failed desktop-"+targetID+".service") {
 		t.Fatalf("expected systemctl stop and reset-failed, got:\n%s", logged)
 	}
-	// Deleting the default desktop stops cage-claude-desktop.service and clears default app data and keyring without touching other desktops or Claude Code CLI data.
+	// Deleting the default desktop stops orvo-claude-desktop.service and clears default app data and keyring without touching other desktops or Claude Code CLI data.
 	defaultDirs := []string{
 		filepath.Join(home, ".config/Claude"),
 		filepath.Join(home, ".cache/Claude"),
@@ -427,8 +427,8 @@ func TestLinuxAccountDesktopScriptWiresPortalAndIsolatedInput(t *testing.T) {
 		"--property=EnvironmentFile=-/etc/workbench/environment",
 		// Not TZ= or BROWSER_LANG= on the unit: the environment file's
 		// values would win over them.
-		"--property=Environment=account_tz=${CAGE_ACCOUNT_TZ}",
-		"--property=Environment=account_language=${CAGE_ACCOUNT_LANGUAGE}",
+		"--property=Environment=account_tz=${ORVO_ACCOUNT_TZ}",
+		"--property=Environment=account_language=${ORVO_ACCOUNT_LANGUAGE}",
 		"export TZ=$account_tz",
 		"client_runtime=(/usr/bin/python3 -I /usr/local/bin/client_runtime.py)",
 		`${client_runtime[@]+"${client_runtime[@]}"} claude-desktop`,
@@ -520,7 +520,7 @@ func TestHostCanRestoreRetiredDefaultForPhone(t *testing.T) {
 		if err := s.saveClaudeAccounts(list); err != nil {
 			t.Fatal(err)
 		}
-		if err := writePrivate(filepath.Join(s.instanceDir(), "cage-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
+		if err := writePrivate(filepath.Join(s.instanceDir(), "orvo-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
 			t.Fatal(err)
 		}
 		if s.hasDefaultDesktop() {

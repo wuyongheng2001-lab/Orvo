@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 )
 
 func TestLegacyLocalProxyCanBeReplacedWithoutApplyingIt(t *testing.T) {
@@ -94,7 +94,7 @@ func TestStartupRevokesGateWhenStaleCoreHadLocalAccountRoute(t *testing.T) {
 		t.Fatal(err)
 	}
 	status := gate.Status()
-	if status.Mode != cage.GateClosed || !strings.Contains(status.Reason, "本机") || s.networkPaused {
+	if status.Mode != orvo.GateClosed || !strings.Contains(status.Reason, "本机") || s.networkPaused {
 		t.Fatal("inherited core was not revoked without changing manual intent", status.Mode, status.Reason)
 	}
 }
@@ -122,10 +122,10 @@ func TestNetworkMonitorRetiresOnlyTheObservedLegacyRuntime(t *testing.T) {
 		s.op.Unlock()
 		_, err := os.Stat(path)
 		if replace {
-			if gate.Status().Mode != cage.GateOpen || s.proxyNetworkLost || err != nil {
+			if gate.Status().Mode != orvo.GateOpen || s.proxyNetworkLost || err != nil {
 				t.Fatal("stale observation retired a replacement core")
 			}
-		} else if gate.Status().Mode != cage.GateClosed || !s.proxyNetworkLost || !os.IsNotExist(err) {
+		} else if gate.Status().Mode != orvo.GateClosed || !s.proxyNetworkLost || !os.IsNotExist(err) {
 			t.Fatal("legacy runtime or gate survived")
 		}
 	}

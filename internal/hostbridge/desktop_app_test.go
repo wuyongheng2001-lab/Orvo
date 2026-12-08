@@ -9,7 +9,7 @@ const desktopAppsManifest = `{
   "name": "workshop",
   "version": "1.0.0",
   "description": "Runs two vendor applications.",
-  "engines": { "cage": ">=0.2.1" },
+  "engines": { "orvo": ">=0.2.1" },
   "kind": "guest",
   "permissions": [],
   "contributes": {

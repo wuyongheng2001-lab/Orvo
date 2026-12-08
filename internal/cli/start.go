@@ -13,18 +13,18 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/env"
-	"github.com/Lee-xeo/Claude-Cage/internal/guard"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostimage"
-	"github.com/Lee-xeo/Claude-Cage/internal/mounts"
-	"github.com/Lee-xeo/Claude-Cage/internal/netguard"
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
-	"github.com/Lee-xeo/Claude-Cage/internal/runscript"
-	"github.com/Lee-xeo/Claude-Cage/internal/state"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/env"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guard"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostimage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mounts"
+	"github.com/wuyongheng2001-lab/Orvo/internal/netguard"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/runscript"
+	"github.com/wuyongheng2001-lab/Orvo/internal/state"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 )
 
 var errStop = errors.New("stop")
@@ -488,13 +488,13 @@ func (s *start) ensureRunningLocked() error {
 		return errStop
 	}
 	want, _ := s.shares(wantWritable)
-	if isCageMode() && wasRunning && !s.opts.Scratch {
+	if isOrvoMode() && wasRunning && !s.opts.Scratch {
 		currentRoot := false
 		for _, mount := range inst.Mounts {
 			currentRoot = currentRoot || paths.Equal(paths.Host(mount.Location), paths.Host(s.dir)) && mount.MountPoint == paths.Guest(s.dir)
 		}
 		if !currentRoot {
-			s.warnf("下载目录与运行中的文件共享不一致。请先保存工作，运行 cage stop 后重新启动；项目文件、会话和登录状态会保留。")
+			s.warnf("下载目录与运行中的文件共享不一致。请先保存工作，运行 orvo stop 后重新启动；项目文件、会话和登录状态会保留。")
 			return errStop
 		}
 	}
@@ -719,14 +719,14 @@ func (s *start) afterBoot(isNew, wasRunning, wantWritable bool) error {
 		s.runHostScript(projectRuntime)
 	}
 	s.bindFiles(isNew)
-	if path := os.Getenv(cage.ConfigEnv); path != "" {
-		cfg, err := cage.Load(path)
+	if path := os.Getenv(orvo.ConfigEnv); path != "" {
+		cfg, err := orvo.Load(path)
 		if err != nil {
 			return err
 		}
 		code, err := s.shellRun(strings.NewReader(cfg.EnvironmentScript()), paths.Guest(s.dir), "bash", "-s")
 		if err != nil || code != 0 {
-			return fmt.Errorf("cage environment could not be applied (exit %d): %w", code, err)
+			return fmt.Errorf("orvo environment could not be applied (exit %d): %w", code, err)
 		}
 	}
 	return nil

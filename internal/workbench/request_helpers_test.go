@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/mobilelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mobilelink"
 )
 
-// desktopRequestForTest sends a JSON request as the trusted local Cage window.
+// desktopRequestForTest sends a JSON request as the trusted local Orvo window.
 func desktopRequestForTest(s *Server, method, path string, body []byte) *httptest.ResponseRecorder {
 	r := httptest.NewRequest(method, s.origin+path, bytes.NewReader(body))
 	r.Header.Set("Origin", s.origin)

@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 )
 
 // AgentTarget separates the desktop's client configuration from its selected
@@ -39,7 +39,7 @@ func agentConnectTarget(ctx context.Context, configPath string, target AgentTarg
 	}
 	c, err := connectController(filepath.Dir(path))
 	if err != nil {
-		return nil, &AgentError{Code: "service_unavailable", Message: "Open the Cage desktop before managing client configuration.", NextAction: "open_desktop"}
+		return nil, &AgentError{Code: "service_unavailable", Message: "Open the Orvo desktop before managing client configuration.", NextAction: "open_desktop"}
 	}
 	want, err := currentController()
 	if err != nil || !want.matches(c.launch.Controller) || (target.Scope != "client" && !c.launch.DesktopGateway) || (target.Scope == "client" && !c.launch.ClientOnly) || !sameControllerConfig(c.launch.ConfigPath, path) {
@@ -129,7 +129,7 @@ func AgentRequest(ctx context.Context, configPath string, target AgentTarget, me
 	defer response.Body.Close()
 	result.HTTPStatus = response.StatusCode
 	result.ContentType = response.Header.Get("Content-Type")
-	result.Recovery = response.Header.Get("X-Cage-Recovery")
+	result.Recovery = response.Header.Get("X-Orvo-Recovery")
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		body, _ := io.ReadAll(io.LimitReader(response.Body, 64<<10))
 		e := agentResponseError(response.StatusCode, result.Recovery)
@@ -149,7 +149,7 @@ func AgentRequest(ctx context.Context, configPath string, target AgentTarget, me
 		if !filepath.IsAbs(output) {
 			return result, &AgentError{Code: "invalid_input", Message: "output must be an absolute new file path.", NextAction: "capabilities"}
 		}
-		f, err := os.CreateTemp(filepath.Dir(output), ".cage-agent-response-*")
+		f, err := os.CreateTemp(filepath.Dir(output), ".orvo-agent-response-*")
 		if err != nil {
 			return result, err
 		}

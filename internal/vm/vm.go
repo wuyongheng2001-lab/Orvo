@@ -8,7 +8,7 @@ import (
 	"errors"
 	"io"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/mounts/spec"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mounts/spec"
 )
 
 // ErrNotFound is returned for a VM that does not exist.
@@ -97,7 +97,7 @@ type Settings struct {
 
 	// noEphemeralPorts: see ephemeralPorts.
 	noEphemeralPorts bool
-	// noImplicitPortForwards leaves only explicit forwards on a Cage VM.
+	// noImplicitPortForwards leaves only explicit forwards on a Orvo VM.
 	noImplicitPortForwards bool
 }
 

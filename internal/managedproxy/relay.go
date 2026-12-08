@@ -12,7 +12,7 @@ const (
 	RelayStrategyFallback = "fallback"
 	RelayStrategyURLTest  = "url-test"
 
-	relayGroupPrefix      = "CAGE-RELAY-"
+	relayGroupPrefix      = "ORVO-RELAY-"
 	MaxRelayGroupNodes    = 300
 	relayProbeURL         = "https://www.gstatic.com/generate_204"
 	relayProbeIntervalSec = 180

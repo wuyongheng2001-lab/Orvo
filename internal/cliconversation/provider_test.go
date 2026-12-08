@@ -36,7 +36,7 @@ func TestResultRequiresMatchingCompletedSession(t *testing.T) {
 }
 
 func TestIdentityFailureExplainsFirstLaunch(t *testing.T) {
-	result, err := readResult(strings.NewReader(`{"type":"system","subtype":"cage_identity_unverified_start"}`), testSessionID, nil, nil, nil)
+	result, err := readResult(strings.NewReader(`{"type":"system","subtype":"orvo_identity_unverified_start"}`), testSessionID, nil, nil, nil)
 	if result.Started || err == nil || !strings.Contains(err.Error(), "当前 Claude 账号") || strings.Contains(err.Error(), "新建会话") {
 		t.Fatalf("unexpected first-launch failure: %#v %v", result, err)
 	}
@@ -44,7 +44,7 @@ func TestIdentityFailureExplainsFirstLaunch(t *testing.T) {
 
 func TestSupervisedInputKeepsConnectionOpenAfterPrompt(t *testing.T) {
 	const prompt = "a quoted \"argument\"\non another line"
-	if os.Getenv("CAGE_CLI_SUPERVISOR_FIXTURE") == "1" {
+	if os.Getenv("ORVO_CLI_SUPERVISOR_FIXTURE") == "1" {
 		input := bufio.NewReader(os.Stdin)
 		line, err := input.ReadBytes('\n')
 		var received string
@@ -64,7 +64,7 @@ func TestSupervisedInputKeepsConnectionOpenAfterPrompt(t *testing.T) {
 	}
 	runner := Runner{SupervisedStdin: true, Command: func(ctx context.Context, _ string, _ []string) (*exec.Cmd, error) {
 		cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestSupervisedInputKeepsConnectionOpenAfterPrompt$")
-		cmd.Env = append(os.Environ(), "CAGE_CLI_SUPERVISOR_FIXTURE=1")
+		cmd.Env = append(os.Environ(), "ORVO_CLI_SUPERVISOR_FIXTURE=1")
 		return cmd, nil
 	}}
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
@@ -76,7 +76,7 @@ func TestSupervisedInputKeepsConnectionOpenAfterPrompt(t *testing.T) {
 }
 
 func TestCancelStopsRunningProcess(t *testing.T) {
-	if os.Getenv("CAGE_CLI_CANCEL_FIXTURE") == "1" {
+	if os.Getenv("ORVO_CLI_CANCEL_FIXTURE") == "1" {
 		fmt.Printf("{\"type\":\"stream_event\",\"session_id\":%q,\"event\":{\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"started\"}}}\n", testSessionID)
 		time.Sleep(30 * time.Second)
 		os.Exit(0)
@@ -85,7 +85,7 @@ func TestCancelStopsRunningProcess(t *testing.T) {
 	defer cancel()
 	runner := Runner{Command: func(ctx context.Context, _ string, _ []string) (*exec.Cmd, error) {
 		cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestCancelStopsRunningProcess$")
-		cmd.Env = append(os.Environ(), "CAGE_CLI_CANCEL_FIXTURE=1")
+		cmd.Env = append(os.Environ(), "ORVO_CLI_CANCEL_FIXTURE=1")
 		return cmd, nil
 	}}
 	_, err := runner.Run(ctx, Turn{Workspace: t.TempDir(), SessionID: testSessionID, Prompt: "synthetic"}, func(string) { cancel() })
@@ -94,13 +94,13 @@ func TestCancelStopsRunningProcess(t *testing.T) {
 	}
 }
 
-// CAGE_TEST_CLAUDE_CLI points to an installed official executable. This test
+// ORVO_TEST_CLAUDE_CLI points to an installed official executable. This test
 // drives that actual process and its real session files; only its model is a
 // fixture. Bare mode and an isolated environment keep personal credentials out.
 func TestRealClaudeCodeWithLocalUpstream(t *testing.T) {
-	binary := os.Getenv("CAGE_TEST_CLAUDE_CLI")
+	binary := os.Getenv("ORVO_TEST_CLAUDE_CLI")
 	if binary == "" {
-		t.Skip("set CAGE_TEST_CLAUDE_CLI to an absolute official Claude Code executable")
+		t.Skip("set ORVO_TEST_CLAUDE_CLI to an absolute official Claude Code executable")
 	}
 	if !filepath.IsAbs(binary) {
 		t.Fatal("use an absolute executable path")
@@ -140,7 +140,7 @@ func TestRealClaudeCodeWithLocalUpstream(t *testing.T) {
 			w.(http.Flusher).Flush()
 		}
 		event("message_start", map[string]any{"type": "message_start", "message": map[string]any{
-			"id": "msg_synthetic_cage", "type": "message", "role": "assistant", "model": payload.Model,
+			"id": "msg_synthetic_orvo", "type": "message", "role": "assistant", "model": payload.Model,
 			"content": []any{}, "stop_reason": nil, "stop_sequence": nil,
 			"usage": map[string]int{"input_tokens": 64, "output_tokens": 1},
 		}})
@@ -148,7 +148,7 @@ func TestRealClaudeCodeWithLocalUpstream(t *testing.T) {
 		if strings.Contains(history, "write-fixture") && !strings.Contains(history, `"tool_result"`) {
 			stop = "tool_use"
 			event("content_block_start", map[string]any{"type": "content_block_start", "index": 0,
-				"content_block": map[string]any{"type": "tool_use", "id": "toolu_cage", "name": "Bash", "input": map[string]any{}}})
+				"content_block": map[string]any{"type": "tool_use", "id": "toolu_orvo", "name": "Bash", "input": map[string]any{}}})
 			input, _ := json.Marshal(map[string]string{"command": "printf synthetic > would-write.txt", "description": "Create a synthetic test file"})
 			event("content_block_delta", map[string]any{"type": "content_block_delta", "index": 0,
 				"delta": map[string]string{"type": "input_json_delta", "partial_json": string(input)}})
@@ -177,7 +177,7 @@ func TestRealClaudeCodeWithLocalUpstream(t *testing.T) {
 		event("message_stop", map[string]string{"type": "message_stop"})
 	}))
 	defer upstream.Close()
-	supervisor := os.Getenv("CAGE_TEST_CLI_SUPERVISOR")
+	supervisor := os.Getenv("ORVO_TEST_CLI_SUPERVISOR")
 	runner := Runner{SupervisedStdin: supervisor != "", Command: func(ctx context.Context, workspace string, args []string) (*exec.Cmd, error) {
 		command := append([]string{binary, "--bare"}, args...)
 		if supervisor != "" {

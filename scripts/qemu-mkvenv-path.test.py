@@ -18,7 +18,7 @@ spec = importlib.util.spec_from_file_location("mkvenv", sys.argv.pop(1))
 mkvenv = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mkvenv)
 
-UNRESOLVABLE = r"C:\cage-issue-1397-unresolvable"
+UNRESOLVABLE = r"C:\orvo-issue-1397-unresolvable"
 UNRESOLVABLE_PATH = Path(UNRESOLVABLE)
 ENTRIES = ["relative\\tools", "C:\\\u00dcn\u00efcode tools", UNRESOLVABLE, "C:\\Windows", "C:\\Windows", ""]
 real_resolve = Path.resolve

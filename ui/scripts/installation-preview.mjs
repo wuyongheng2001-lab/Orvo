@@ -1,10 +1,10 @@
 // Local copy preview of the production workbench. API requests stay in this
-// process; none are forwarded to Cage or used to install a guest.
+// process; none are forwarded to Orvo or used to install a guest.
 import http from "node:http";
 import { defaultAppearance } from "../src/appearance-state.mjs";
 
-const port = Number(process.env.CAGE_INSTALL_PREVIEW_PORT || 5208);
-const upstream = new URL(process.env.CAGE_UI_URL || "http://127.0.0.1:5198");
+const port = Number(process.env.ORVO_INSTALL_PREVIEW_PORT || 5208);
+const upstream = new URL(process.env.ORVO_UI_URL || "http://127.0.0.1:5198");
 // Every host installs Debian 13; only the host platform differs.
 const imageBytes = 420000000;
 const hosts = { macos: { platform: "darwin" }, windows: { platform: "windows" }, linux: { platform: "linux" } };
@@ -39,7 +39,7 @@ http.createServer(async (req, res) => {
       }
       value=session;
     }
-    else if (url.pathname === "/api/environment/storage") value={directory: host.platform === "windows" ? "D:\\Cage\\CageData" : "/preview/cage-state",has_environment:false};
+    else if (url.pathname === "/api/environment/storage") value={directory: host.platform === "windows" ? "D:\\Orvo\\OrvoData" : "/preview/orvo-state",has_environment:false};
     else if (url.pathname === "/api/settings") value = { workspace: "/preview/workspace", browser_home_url: "https://www.bing.com/", timezone: "Asia/Shanghai", locale: "zh_CN.UTF-8", keyboard: status.keyboard };
     else if (url.pathname === "/api/appearance") value = { ...defaultAppearance, mode: "light" };
     else if (url.pathname === "/api/proxy") value = { active: true, selected: "preview-node", port: 17896, core_available: true, state: "prepared", sources: [{ id: "preview", name: "预览代理", nodes: [{ id: "preview-node", name: "预览节点", type: "http" }] }] };
@@ -63,12 +63,12 @@ http.createServer(async (req, res) => {
         const links = Object.keys(hosts).map(key => `<a href="/?host=${key}&state=${scenario}" ${key === selected ? 'aria-current="page"' : ""}>${key === "macos" ? "Mac" : key === "windows" ? "Windows" : "Linux"}</a>`).join("");
         const states = [["download", "首次配置"], ["progress", "安装进度"], ["failure", "安装失败"], ["ready", "环境就绪"]].map(([key, label]) => `<a href="/?host=${selected}&state=${key}" ${key === scenario ? 'aria-current="page"' : ""}>${label}</a>`).join("");
         const banner = `<aside class="installation-preview"><strong>安装界面预览</strong><span>模拟数据 · 不会安装</span><nav>${links}</nav><nav>${states}</nav></aside>`;
-        body = Buffer.from(body.toString().replace("</head>", `<style>.installation-preview{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 18px;background:#f5f5f5;border-bottom:1px solid #ddd;font:13px -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif}.installation-preview span{color:#777}.installation-preview nav{display:flex;gap:12px}.installation-preview a{color:#666;text-decoration:none}.installation-preview a[aria-current]{color:#111;text-decoration:underline;text-underline-offset:4px}.client-shell{height:calc(100dvh - 45px)!important}.client-shell>.app{height:auto;flex:1;min-height:0}</style><script>window.cageNativeBridge={postMessage:async()=>null};</script></head>`).replace('<div id="root">', banner + '<div id="root">'));
+        body = Buffer.from(body.toString().replace("</head>", `<style>.installation-preview{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 18px;background:#f5f5f5;border-bottom:1px solid #ddd;font:13px -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif}.installation-preview span{color:#777}.installation-preview nav{display:flex;gap:12px}.installation-preview a{color:#666;text-decoration:none}.installation-preview a[aria-current]{color:#111;text-decoration:underline;text-underline-offset:4px}.client-shell{height:calc(100dvh - 45px)!important}.client-shell>.app{height:auto;flex:1;min-height:0}</style><script>window.orvoNativeBridge={postMessage:async()=>null};</script></head>`).replace('<div id="root">', banner + '<div id="root">'));
         delete headers["content-length"];
       }
       res.writeHead(response.statusCode, headers); res.end(body);
     });
   });
-  request.on("error", () => { res.writeHead(502); res.end("Start the Cage frontend preview server first."); });
+  request.on("error", () => { res.writeHead(502); res.end("Start the Orvo frontend preview server first."); });
   req.pipe(request);
 }).listen(port, "127.0.0.1", () => console.log(`Installation copy preview: http://127.0.0.1:${port}/?host=macos`));

@@ -2,7 +2,7 @@ import { setMessages, translate } from "../message-catalog.mjs";
 import { localizeBackendMessage } from "../backend-message.mjs";
 
 export const mobileLocale = typeof location !== "undefined" && location.pathname === "/" &&
-  navigator.userAgent.endsWith(" CageMobile/1 CageLocale/ru") ? "ru" : "zh-CN";
+  navigator.userAgent.endsWith(" OrvoMobile/1 OrvoLocale/ru") ? "ru" : "zh-CN";
 
 if (mobileLocale === "ru") {
   const [{ default: desktopRussian }, { default: mobileRussian }] = await Promise.all([

@@ -8,7 +8,7 @@ await mkdir(out,{recursive:true});
 const scheduling={mode:"balanced",switch_policy:"ask"};
 let profiles=[{id:"a",label:"账号 A",email:"a@example.invalid",status:"ready",enabled:true},{id:"b",label:"账号 B",email:"b@example.invalid",status:"ready",enabled:true}];
 const sid="12345678-1234-4321-aaaa-123456789abc";
-const session={id:sid,workspace:"/Users/shihao/.cage-agents-workspace",title:"调度验证",terminal_available:true,desktop_terminal_id:"first",can_send:true,revision:1,account_id:"a",account_label:"账号 A",switch_policy:"ask",turns:[]};
+const session={id:sid,workspace:"/Users/shihao/.orvo-workspace",title:"调度验证",terminal_available:true,desktop_terminal_id:"first",can_send:true,revision:1,account_id:"a",account_label:"账号 A",switch_policy:"ask",turns:[]};
 let switchCalls=[];
 const account=(route,body)=>{
   if(body.action==="policy")session.switch_policy=body.policy;
@@ -56,20 +56,20 @@ try{
   await page.getByRole("button",{name:"Claude 账号管理",exact:true}).click();
   await page.getByRole("button",{name:"顺序优先",exact:true}).waitFor();
 
-  const phoneContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:"CageMobile/1"});
+  const phoneContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:"OrvoMobile/1"});
   const phone=await phoneContext.newPage();
   const phoneErrors=[];phone.on("pageerror",e=>phoneErrors.push(e.message));
   await phone.route("**/api/**",async route=>{
     const path=new URL(route.request().url()).pathname;const body=route.request().postDataJSON();
     if(path.endsWith("/account"))return account(route,body);
-    if(path.endsWith("/projects"))return route.fulfill({json:{host:"测试电脑",ready:true,shared_sessions:true,projects:[{path:session.workspace,name:".cage-agents-workspace"}]}});
+    if(path.endsWith("/projects"))return route.fulfill({json:{host:"测试电脑",ready:true,shared_sessions:true,projects:[{path:session.workspace,name:".orvo-workspace"}]}});
     if(path.endsWith("/sessions"))return route.fulfill({json:{sessions:[session]}});
     return route.fulfill({json:session});
   });
-  await phone.goto((process.env.CAGE_UI_URL || "http://127.0.0.1:5198")+"/mobile.html");
+  await phone.goto((process.env.ORVO_UI_URL || "http://127.0.0.1:5198")+"/mobile.html");
   const drawer=phone.getByRole("dialog",{name:"工作区侧栏"});
   await drawer.waitFor();
-  const folder=drawer.getByRole("button",{name:"项目 .cage-agents-workspace",exact:true});
+  const folder=drawer.getByRole("button",{name:"项目 .orvo-workspace",exact:true});
   if(await folder.getAttribute("aria-expanded")==="false")await folder.click();
   await phone.getByRole("button",{name:"调度验证",exact:true}).click();
   await phone.getByRole("button",{name:"账号 A · 会话绑定",exact:true}).click();

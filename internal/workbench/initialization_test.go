@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func initializationRequest(s *Server, action string, trusted bool) *httptest.ResponseRecorder {
@@ -133,7 +133,7 @@ func TestInitializationCompletionRequiresReadyGuestAndCurrentNetworkEvidence(t *
 	if w := initializationRequest(s, "complete", true); w.Code == 200 {
 		t.Fatal("unready guest accepted")
 	}
-	marker := filepath.Join(s.instanceDir(), "cage-running.json")
+	marker := filepath.Join(s.instanceDir(), "orvo-running.json")
 	if err := writePrivate(marker, map[string]int{"pid": os.Getpid()}); err != nil {
 		t.Fatal(err)
 	}
@@ -141,15 +141,15 @@ func TestInitializationCompletionRequiresReadyGuestAndCurrentNetworkEvidence(t *
 	if w := initializationRequest(s, "complete", true); w.Code == 200 {
 		t.Fatal("missing network report accepted")
 	}
-	cfg, err := cage.Load(s.configPath)
+	cfg, err := orvo.Load(s.configPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	report := cage.SafetyReport{Policy: cage.SafetyPolicyVersion, ID: "initialization", RunID: "test-vm", CheckID: "test-check", Configuration: cfg.Fingerprint(), CreatedAt: time.Now()}
+	report := orvo.SafetyReport{Policy: orvo.SafetyPolicyVersion, ID: "initialization", RunID: "test-vm", CheckID: "test-check", Configuration: cfg.Fingerprint(), CreatedAt: time.Now()}
 	for _, id := range []string{"egress_policy", "proxy_transport", "dns_transport", "guest_settings", "browser_settings", "filesystem_boundary", "management_boundary", "fail_closed", "udp_policy", "ipv6_policy", "exit_consistency"} {
-		report.Checks = append(report.Checks, cage.SafetyCheck{ID: id, Critical: true, State: cage.CheckPassed, Evidence: "isolated test", CheckedAt: report.CreatedAt})
+		report.Checks = append(report.Checks, orvo.SafetyCheck{ID: id, Critical: true, State: orvo.CheckPassed, Evidence: "isolated test", CheckedAt: report.CreatedAt})
 	}
-	s.safety.Gate = &cage.GateStatus{Mode: cage.GateOpen, PolicyVerified: true, RunID: report.RunID, Configuration: cfg.Fingerprint(), Until: time.Now().Add(time.Minute), Report: &report}
+	s.safety.Gate = &orvo.GateStatus{Mode: orvo.GateOpen, PolicyVerified: true, RunID: report.RunID, Configuration: cfg.Fingerprint(), Until: time.Now().Add(time.Minute), Report: &report}
 	s.setJobForTest(Job{Running: true, Kind: "start"})
 	if w := initializationRequest(s, "complete", true); w.Code == 200 {
 		t.Fatal("unfinished job accepted")

@@ -8,18 +8,18 @@ import { spawn } from 'node:child_process';
 
 const [nativeArgument, outputArgument] = process.argv.slice(2);
 if (!nativeArgument || !outputArgument || process.argv.length !== 4) {
-  console.error('Usage: test-smoke.mjs /path/to/cage-desktop /absolute/report.json');
+  console.error('Usage: test-smoke.mjs /path/to/orvo-desktop /absolute/report.json');
   process.exit(2);
 }
 const native = resolve(nativeArgument);
-const backend = join(dirname(native), 'cage');
+const backend = join(dirname(native), 'orvo');
 const output = resolve(outputArgument);
-const root = await mkdtemp(join(tmpdir(), 'cage-linux-smoke-'));
-// Cage places the default workspace beside the profile; both stay in this
+const root = await mkdtemp(join(tmpdir(), 'orvo-linux-smoke-'));
+// Orvo places the default workspace beside the profile; both stay in this
 // fixture directory so cleanup also removes the temporary workspace.
 // Keep the selected gateway alive for the two native storage phases. The
 // native windows register their own owners in addition to this test process.
-const env = { ...process.env, CAGE_AGENTS_CONFIG: join(root, 'profile', 'config.json'), CAGE_DESKTOP_OWNER_PID: String(process.pid) };
+const env = { ...process.env, ORVO_CONFIG: join(root, 'profile', 'config.json'), ORVO_DESKTOP_OWNER_PID: String(process.pid) };
 let clean = false;
 let result = 1;
 
@@ -83,7 +83,7 @@ try {
   async function api(path, body, generation) {
     const headers = { Origin: url.origin, Cookie: cookie };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    if (generation) headers['X-Cage-Connection'] = generation;
+    if (generation) headers['X-Orvo-Connection'] = generation;
     const response = await fetch(url.origin + '/api/' + path, {
       method: body === undefined ? 'GET' : 'POST', redirect: 'error', headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -92,7 +92,7 @@ try {
     return response.json();
   }
   let current = await api('client/context');
-  if (!current.desktop_gateway || current.mode !== 'none') throw new Error('A fresh full Cage must start at the environment picker.');
+  if (!current.desktop_gateway || current.mode !== 'none') throw new Error('A fresh full Orvo must start at the environment picker.');
   const idle = await api('client/local-status');
   if (!idle.known || idle.service_running || idle.running) throw new Error('The desktop picker started a local workload.');
   const original = current.connection_id;
@@ -110,9 +110,9 @@ try {
   const password = randomBytes(24).toString('base64url');
   const account = await api('account/create', { username: 'Linux Smoke', password, confirm_password: password }, current.connection_id);
   if (!account.unlocked) throw new Error('Could not prepare the isolated unlocked test account.');
-  env.CAGE_SMOKE_STORAGE_MARKER = randomBytes(24).toString('hex');
+  env.ORVO_SMOKE_STORAGE_MARKER = randomBytes(24).toString('hex');
   for (const phase of ['seed', 'verify']) {
-    env.CAGE_SMOKE_STORAGE_PHASE = phase;
+    env.ORVO_SMOKE_STORAGE_PHASE = phase;
     await rm(output, { force: true });
     const nativeRun = await execute(native, ['--smoke-test', output], 150000);
     if (nativeRun.code !== 0) throw new Error(`Native WebKit workbench ${phase} test failed.`);

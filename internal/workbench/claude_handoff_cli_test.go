@@ -24,9 +24,9 @@ import (
 // sandbox denies personal credentials and Internet access. This proves local
 // resume/tool semantics, not acceptance by Anthropic of real account switching.
 func TestClaudeCrossAccountTranscriptResume(t *testing.T) {
-	binary := os.Getenv("CAGE_TEST_CLAUDE_CLI")
+	binary := os.Getenv("ORVO_TEST_CLAUDE_CLI")
 	if !filepath.IsAbs(binary) || runtime.GOOS != "darwin" {
-		t.Skip("requires an absolute CAGE_TEST_CLAUDE_CLI and macOS sandbox-exec")
+		t.Skip("requires an absolute ORVO_TEST_CLAUDE_CLI and macOS sandbox-exec")
 	}
 	binary, err := filepath.EvalSymlinks(binary)
 	if err != nil {

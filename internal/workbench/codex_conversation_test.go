@@ -15,9 +15,9 @@ import (
 	"time"
 )
 
-// Set CAGE_TEST_LOCAL_CODEX to exercise the installed CLI and model.
+// Set ORVO_TEST_LOCAL_CODEX to exercise the installed CLI and model.
 func TestLocalCodexConversation(t *testing.T) {
-	if os.Getenv("CAGE_TEST_LOCAL_CODEX") != "1" {
+	if os.Getenv("ORVO_TEST_LOCAL_CODEX") != "1" {
 		t.Skip("requires installed Codex and a signed-in account")
 	}
 	root, err := filepath.EvalSymlinks(t.TempDir())
@@ -111,7 +111,7 @@ func TestStartCodexConversationPassesLoopbackNoProxy(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			out := filepath.Join(t.TempDir(), "env.json")
 			t.Setenv("TEST_CODEX_ENV_OUT", out)
-			t.Setenv("CAGE_TEST_HIDDEN", "secret")
+			t.Setenv("ORVO_TEST_HIDDEN", "secret")
 			t.Setenv("NO_PROXY", tc.noProxy)
 			if runtime.GOOS != "windows" {
 				t.Setenv("no_proxy", tc.lower)
@@ -135,7 +135,7 @@ func TestStartCodexConversationPassesLoopbackNoProxy(t *testing.T) {
 				if !ok {
 					continue
 				}
-				if k == "CAGE_TEST_HIDDEN" {
+				if k == "ORVO_TEST_HIDDEN" {
 					t.Fatalf("app env leaked to codex child: %q", entry)
 				}
 				switch k {
@@ -165,7 +165,7 @@ func TestCodexEnvForOS(t *testing.T) {
 		{
 			name: "darwin_gui_without_no_proxy",
 			goos: "darwin",
-			in:   []string{"HOME=/Users/a", "CAGE_UPDATE_CONFIRMATION=1", "CAGE_AGENTS_CONFIG=/x"},
+			in:   []string{"HOME=/Users/a", "ORVO_UPDATE_CONFIRMATION=1", "ORVO_CONFIG=/x"},
 			want: []string{"HOME=/Users/a", "NO_PROXY=127.0.0.1,localhost,::1", "no_proxy=127.0.0.1,localhost,::1"},
 		},
 		{

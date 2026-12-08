@@ -29,7 +29,7 @@ try {
       const brandBox = await sidebar.locator(".sidebar-brand").boundingBox();
       const collapseBox = await sidebar.getByRole("button", { name: "收起侧栏" }).boundingBox();
       assert.ok(iconBox.x > brandBox.x && iconBox.x + iconBox.width < collapseBox.x);
-      if (process.env.CAGE_TEST_CAPTURE) await page.screenshot({ path: `${process.env.CAGE_TEST_CAPTURE}-${label}.png` });
+      if (process.env.ORVO_TEST_CAPTURE) await page.screenshot({ path: `${process.env.ORVO_TEST_CAPTURE}-${label}.png` });
       await page.reload();
       await icon.waitFor();
       assert.deepEqual(errors, []);

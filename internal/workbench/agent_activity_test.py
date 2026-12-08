@@ -56,7 +56,7 @@ class GuestActivityTests(unittest.TestCase):
 
     def test_parallel_accounts_approval_and_exit(self):
         session = str(uuid.uuid4())
-        other = self.root / ".local/share/cage/claude-accounts/private-account/config/sessions"
+        other = self.root / ".local/share/orvo/claude-accounts/private-account/config/sessions"
         owner, child = self.process(314), self.process(315)
         self.claude(self.registry, session, 314, "waiting", "permission prompt")
         self.claude(other, session, 315, "busy")

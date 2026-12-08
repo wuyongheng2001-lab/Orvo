@@ -1,10 +1,10 @@
-package cagemobile
+package orvomobile
 
 import (
 	"encoding/json"
 	"errors"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/appupdate/catalog"
+	"github.com/wuyongheng2001-lab/Orvo/internal/appupdate/catalog"
 )
 
 func AndroidReleasesURL() string { return catalog.ReleasesURL }

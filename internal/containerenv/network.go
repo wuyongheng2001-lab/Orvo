@@ -1,4 +1,4 @@
-// Package containerenv runs the Linux Cage environment without a nested VM.
+// Package containerenv runs the Linux Orvo environment without a nested VM.
 // The host owns the network stack and its policy; a container only exchanges
 // Ethernet frames over a process pipe and receives no host network interface.
 package containerenv
@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 	"github.com/containers/gvisor-tap-vsock/pkg/types"
 	"github.com/containers/gvisor-tap-vsock/pkg/virtualnetwork"
 	"github.com/lima-vm/lima/v2/pkg/guestidentity"
@@ -23,7 +23,7 @@ const (
 	GatewayIP  = "192.168.64.1"
 	GuestMAC   = "5a:94:ef:e4:0c:02"
 	GatewayMAC = "5a:94:ef:e4:0c:01"
-	TapName    = "cagetap0"
+	TapName    = "orvotap0"
 	NetworkMTU = 1500
 )
 
@@ -31,12 +31,12 @@ const (
 // The caller must close the process endpoint when Run returns. A gate starts
 // closed; connecting SSH does not authorize any guest outbound traffic.
 type Network struct {
-	Gate     *cage.EgressGate
+	Gate     *orvo.EgressGate
 	stack    *virtualnetwork.VirtualNetwork
 	guestMAC net.HardwareAddr
 }
 
-func networkConfiguration(gate *cage.EgressGate, identity *guestidentity.Identity) types.Configuration {
+func networkConfiguration(gate *orvo.EgressGate, identity *guestidentity.Identity) types.Configuration {
 	guestMAC, gatewayMAC := GuestMAC, GatewayMAC
 	if identity != nil {
 		guestMAC, gatewayMAC = identity.MACAddress, identity.GatewayMACAddress
@@ -54,15 +54,15 @@ func networkConfiguration(gate *cage.EgressGate, identity *guestidentity.Identit
 	}
 }
 
-func NewNetwork(cfg cage.Config) (*Network, error) { return newNetwork(cfg, nil) }
+func NewNetwork(cfg orvo.Config) (*Network, error) { return newNetwork(cfg, nil) }
 
-func newNetwork(cfg cage.Config, identity *guestidentity.Identity) (*Network, error) {
+func newNetwork(cfg orvo.Config, identity *guestidentity.Identity) (*Network, error) {
 	if identity != nil {
 		if err := identity.Validate(); err != nil {
 			return nil, err
 		}
 	}
-	gate, err := cage.NewEgressGate(cfg)
+	gate, err := orvo.NewEgressGate(cfg)
 	if err != nil {
 		return nil, err
 	}

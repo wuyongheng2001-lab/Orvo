@@ -3,8 +3,8 @@ package workbench
 import (
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 )
 
 // Diagnostic evidence only. The gate remains the sole owner of permission.
@@ -20,18 +20,18 @@ type networkInterruption struct {
 
 // Called when publishing an accepted gate state, with s.mu held. A status poll
 // after a controller restart cannot identify the first reason of an old closure.
-func (s *Server) observeInterruptionLocked(old *cage.GateStatus, state cage.GateStatus) string {
+func (s *Server) observeInterruptionLocked(old *orvo.GateStatus, state orvo.GateStatus) string {
 	incident := s.safety.interruption
 	if s.networkPaused || s.closing || (incident != nil && (incident.runID != state.RunID || incident.configuration != state.Configuration)) {
 		s.safety.interruption = nil
 		return ""
 	}
 	at := state.ChangedAt
-	if incident != nil && state.Mode == cage.GateOpen {
+	if incident != nil && state.Mode == orvo.GateOpen {
 		s.safety.interruption = nil
 		return "reopened" + transitionTime(at)
 	}
-	if old == nil || old.Mode != cage.GateOpen || state.Mode != cage.GateClosed || old.RunID != state.RunID || old.Configuration != state.Configuration || state.Epoch != old.Epoch+1 {
+	if old == nil || old.Mode != orvo.GateOpen || state.Mode != orvo.GateClosed || old.RunID != state.RunID || old.Configuration != state.Configuration || state.Epoch != old.Epoch+1 {
 		return ""
 	}
 	incident = &networkInterruption{runID: state.RunID, configuration: state.Configuration, Reason: diagnostics.Redact(state.Reason)}
@@ -64,7 +64,7 @@ func (s *Server) recordInterruptionCheckLocked(incident *networkInterruption, me
 // supersede its timer between status polls.
 func (s *Server) interruptionStatusLocked(now time.Time) *networkInterruption {
 	gate := s.safety.Gate
-	if gate == nil || s.networkPaused || s.closing || gate.Mode == cage.GateOpen {
+	if gate == nil || s.networkPaused || s.closing || gate.Mode == orvo.GateOpen {
 		return nil
 	}
 	recovery, next := s.networkRecoveryStatusLocked(now)

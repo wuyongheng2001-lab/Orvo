@@ -34,7 +34,7 @@ func TestDesktopLocalProbeLeavesColdProfileUntouched(t *testing.T) {
 
 func TestDesktopLocalReleaseHasIndependentLauncherAndAccountGuards(t *testing.T) {
 	s := testServer(t)
-	path := filepath.Join(s.profile, "state", "lima", "fixture", "cage-running.json")
+	path := filepath.Join(s.profile, "state", "lima", "fixture", "orvo-running.json")
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +127,7 @@ func TestDesktopLocalAuthenticatedViewAndIdleExit(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe, "-test.run=^TestServeShutdownHandoff$", "-test.timeout=25s")
-	cmd.Env = append(os.Environ(), "CAGE_TEST_SHUTDOWN_CONFIG="+config)
+	cmd.Env = append(os.Environ(), "ORVO_TEST_SHUTDOWN_CONFIG="+config)
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -229,9 +229,9 @@ func TestDesktopLocalReleaseIdleStandaloneRestartsOnlyNonDesktopIdleController(t
 			ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 			defer cancel()
 			cmd := exec.CommandContext(ctx, exe, "-test.run=^TestServeShutdownHandoff$", "-test.timeout=25s")
-			env := append(os.Environ(), "CAGE_TEST_SHUTDOWN_CONFIG="+config)
+			env := append(os.Environ(), "ORVO_TEST_SHUTDOWN_CONFIG="+config)
 			if tc.launchID != "" {
-				env = append(env, "CAGE_DESKTOP_START_ID="+tc.launchID)
+				env = append(env, "ORVO_DESKTOP_START_ID="+tc.launchID)
 			}
 			cmd.Env = env
 			if err := cmd.Start(); err != nil {
@@ -291,7 +291,7 @@ func TestDesktopLocalReleaseIdleStandaloneRestartsOnlyNonDesktopIdleController(t
 
 func TestDesktopLocalPreserveVMReleaseGuards(t *testing.T) {
 	s := testServer(t)
-	marker := filepath.Join(s.profile, "state", "lima", "fixture", "cage-running.json")
+	marker := filepath.Join(s.profile, "state", "lima", "fixture", "orvo-running.json")
 	if err := os.MkdirAll(filepath.Dir(marker), 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -341,7 +341,7 @@ func TestDesktopLocalReleaseStaleSessionPreservesRunningVM(t *testing.T) {
 	}
 	profile := filepath.Join(t.TempDir(), "local")
 	config := filepath.Join(profile, "config.json")
-	marker := filepath.Join(profile, "state", "lima", "fixture", "cage-running.json")
+	marker := filepath.Join(profile, "state", "lima", "fixture", "orvo-running.json")
 	if err := os.MkdirAll(filepath.Dir(marker), 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -353,9 +353,9 @@ func TestDesktopLocalReleaseStaleSessionPreservesRunningVM(t *testing.T) {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe, "-test.run=^TestServeShutdownHandoff$", "-test.timeout=25s")
 	cmd.Env = append(os.Environ(),
-		"CAGE_TEST_SHUTDOWN_CONFIG="+config,
-		"CAGE_DESKTOP_START_ID=desktop-launch-old",
-		"CAGE_TEST_DESKTOP_SESSION=darwin-gui:100002",
+		"ORVO_TEST_SHUTDOWN_CONFIG="+config,
+		"ORVO_DESKTOP_START_ID=desktop-launch-old",
+		"ORVO_TEST_DESKTOP_SESSION=darwin-gui:100002",
 	)
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)

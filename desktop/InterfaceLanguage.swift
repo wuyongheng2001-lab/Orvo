@@ -1,6 +1,6 @@
 import Foundation
 
-enum CageLanguage {
+enum OrvoLanguage {
     private struct Catalog: Decodable {
         let messages: [String: String]
     }
@@ -8,7 +8,7 @@ enum CageLanguage {
     private static var messages: [String: String] = [:]
 
     static func refresh() {
-        guard let executable = Bundle.main.url(forResource: "cage", withExtension: nil) else { return }
+        guard let executable = Bundle.main.url(forResource: "orvo", withExtension: nil) else { return }
         let process = Process()
         process.executableURL = executable
         process.arguments = ["interface-language", "--json"]

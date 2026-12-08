@@ -42,7 +42,7 @@ test("project appearance keeps each project independent, rejects unknown values 
 });
 
 test("changes and resets touch only the saved project and preserve older appearance settings", () => {
-  const key = "cage-sidebar-project-appearance";
+  const key = "orvo-sidebar-project-appearance";
   const original = { "/env": { "/alpha": { icon: "book" }, "/beta": { color: "red" } } };
   const backing = new Map([[key, JSON.stringify(original)]]);
   const storage = {
@@ -135,7 +135,7 @@ test("orderedProjects places pinned projects first and respects saved order with
   );
   assert.deepEqual(togglePinnedProject(["/p/a"], "/p/b"), ["/p/a", "/p/b"]);
   assert.deepEqual(togglePinnedProject(["/p/a", "/p/b"], "/p/a"), ["/p/b"]);
-  assert.equal(isClientProjectPath("/run/cage-client-projects/0123456789abcdef0123456789abcdef"), true);
+  assert.equal(isClientProjectPath("/run/orvo-client-projects/0123456789abcdef0123456789abcdef"), true);
   assert.equal(isClientProjectPath("/projects/alpha"), false);
 });
 

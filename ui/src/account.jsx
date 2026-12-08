@@ -35,7 +35,7 @@ export function AccountProvider({ children }) {
           await api("/session", { token: location.hash.slice(1) });
           history.replaceState(null, "", location.pathname);
         }
-        window.dispatchEvent(new Event("cage-session-ready"));
+        window.dispatchEvent(new Event("orvo-session-ready"));
         if (active) await poll();
       } catch (error) { if (active) setError(error.message); }
     };
@@ -59,9 +59,4 @@ export function AccountGate({ children }) {
     {account && !account.unlocked && <p>{tr("本机工作区尚未就绪，请检查本地服务或使用独立配置目录。")}</p>}
     <button onClick={() => refresh().catch(() => {})}><RefreshCw size={16} />{tr("重新连接")}</button>
   </main>;
-}
-
-export function AccountMenu() {
-  const tr = useTranslation();
-  return <span className="sidebar-workspace-label">{tr("本机工作区")}</span>;
 }

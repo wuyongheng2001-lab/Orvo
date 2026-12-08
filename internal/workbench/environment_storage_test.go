@@ -9,16 +9,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func TestStorageFirstSelectionAndMigrationThroughWorkbench(t *testing.T) {
 	s := testServer(t)
 	const endpoint = "/api/environment/storage"
-	query := func() cage.StorageLocation {
+	query := func() orvo.StorageLocation {
 		t.Helper()
 		r := request(s, "GET", endpoint, s.origin, "", true)
-		var loc cage.StorageLocation
+		var loc orvo.StorageLocation
 		if r.Code != 200 || json.Unmarshal(r.Body.Bytes(), &loc) != nil {
 			t.Fatalf("%d %s", r.Code, r.Body.String())
 		}
@@ -28,8 +28,8 @@ func TestStorageFirstSelectionAndMigrationThroughWorkbench(t *testing.T) {
 	if previous.HasEnvironment {
 		t.Fatal("fresh profile reported an environment")
 	}
-	target := filepath.Join(t.TempDir(), "Cage 空间")
-	write := func(target string, prior cage.StorageLocation) Job {
+	target := filepath.Join(t.TempDir(), "Orvo 空间")
+	write := func(target string, prior orvo.StorageLocation) Job {
 		t.Helper()
 		body, _ := json.Marshal(map[string]any{"directory": target, "previous": prior.Directory, "migrate": prior.HasEnvironment})
 		r := request(s, "POST", endpoint, s.origin, string(body), true)
@@ -75,7 +75,7 @@ func TestStorageFirstSelectionAndMigrationThroughWorkbench(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(target, relativeDisk), []byte("isolated VM disk"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	second := filepath.Join(t.TempDir(), "Cage 环境")
+	second := filepath.Join(t.TempDir(), "Orvo 环境")
 	if job := write(second, location); job.Error == "" {
 		t.Fatal("unconfirmed migration was accepted")
 	}
@@ -120,7 +120,7 @@ func TestDeletedStorageDirectoryCanBeReplaced(t *testing.T) {
 	s := agentTestController(t)
 	const endpoint = "/api/environment/storage"
 	type view struct {
-		cage.StorageLocation
+		orvo.StorageLocation
 		Error string `json:"error"`
 	}
 	query := func() (int, view, string) {
@@ -139,7 +139,7 @@ func TestDeletedStorageDirectoryCanBeReplaced(t *testing.T) {
 		return awaitJobIdle(t, &s.jobs)
 	}
 	_, initial, _ := query()
-	target := filepath.Join(t.TempDir(), "CageData")
+	target := filepath.Join(t.TempDir(), "OrvoData")
 	if job := write(map[string]any{"directory": target, "previous": initial.Directory, "migrate": false}); job.Error != "" {
 		t.Fatal(job)
 	}
@@ -165,7 +165,7 @@ func TestDeletedStorageDirectoryCanBeReplaced(t *testing.T) {
 	if !statusMissing() {
 		t.Fatal("reopening with a deleted environment folder did not offer a replacement")
 	}
-	if err := s.startEnvironment(false); !errors.Is(err, cage.ErrStorageMissing) || !strings.Contains(err.Error(), "请选择一个还在的本地文件夹后再启动") {
+	if err := s.startEnvironment(false); !errors.Is(err, orvo.ErrStorageMissing) || !strings.Contains(err.Error(), "请选择一个还在的本地文件夹后再启动") {
 		t.Fatalf("start did not explain that the folder is gone: %v", err)
 	}
 	if !statusMissing() {
@@ -175,7 +175,7 @@ func TestDeletedStorageDirectoryCanBeReplaced(t *testing.T) {
 	if code != http.StatusOK || !gone.Missing || gone.Directory != moved.Directory || gone.HasEnvironment || !strings.Contains(gone.Error, "已不存在") {
 		t.Fatal("deleted storage hid the location from settings", code, raw)
 	}
-	next := filepath.Join(t.TempDir(), "New CageData")
+	next := filepath.Join(t.TempDir(), "New OrvoData")
 	if job := write(map[string]any{"directory": next, "previous": gone.Directory, "migrate": false}); job.Error == "" {
 		t.Fatal("a request unaware of the deleted directory was accepted")
 	}
@@ -183,7 +183,7 @@ func TestDeletedStorageDirectoryCanBeReplaced(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var previous cage.StorageLocation
+	var previous orvo.StorageLocation
 	if err := json.Unmarshal(observed, &previous); err != nil || !previous.Missing {
 		t.Fatalf("agent did not report the deleted storage: %s, %v", observed, err)
 	}

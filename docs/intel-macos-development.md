@@ -1,10 +1,10 @@
 # Intel Mac 构建与验证
 
-公开发行版提供 Intel Mac 安装包 `Cage-<版本>-macos-amd64.dmg`，与 Apple Silicon 一样经过 Developer ID 签名和公证，并支持应用内更新。Intel Mac 上的环境同样是 Debian 13（x86_64），沿用其他平台的工作台；主机最低版本为 macOS 14，并需要可用的硬件虚拟化（`sysctl kern.hv_support` 为 1）。本文说明源码构建、CI 与验收范围。
+公开发行版提供 Intel Mac 安装包 `Orvo-<版本>-macos-amd64.dmg`，与 Apple Silicon 一样经过 Developer ID 签名和公证，并支持应用内更新。Intel Mac 上的环境同样是 Debian 13（x86_64），沿用其他平台的工作台；主机最低版本为 macOS 14，并需要可用的硬件虚拟化（`sysctl kern.hv_support` 为 1）。本文说明源码构建、CI 与验收范围。
 
 ## 运行方式
 
-Intel Mac 使用随包的 QEMU 和 Hypervisor.framework 硬件虚拟化运行环境，Apple Silicon 继续使用 Virtualization.framework。两者共用 Cage 的账户、工作台、项目共享和网络检查流程。
+Intel Mac 使用随包的 QEMU 和 Hypervisor.framework 硬件虚拟化运行环境，Apple Silicon 继续使用 Virtualization.framework。两者共用 Orvo 的账户、工作台、项目共享和网络检查流程。
 
 ## 构建独立测试包
 
@@ -15,21 +15,21 @@ QEMU 配置阶段（`mkvenv`）除源码归档自带的 `qemu.qmp` 外，还需�
 若当前网络无法直连 `files.pythonhosted.org` 或需要离线构建，可任选以下方式之一：
 
 - 预先通过可用渠道获取上述四个固定版本 `.whl` 文件并核对 SHA-256，放入 `_output/intel-runtime/python-wheels/` 后再运行构建（脚本会直接复用并校验缓存，不触发下载），或通过 `PIP_FIND_LINKS` 指定本地 wheel 目录。
-- 在 `CAGE_BUILD_PYTHON` 指向的独立 Python 环境中先运行 `python -m ensurepip --upgrade`，安装已校验的 `wheel` 与 QEMU 源码归档中 `python/wheels/qemu_qmp-0.0.6-py3-none-any.whl`，再在构建会话中设置 `PIP_NO_INDEX=1`。
+- 在 `ORVO_BUILD_PYTHON` 指向的独立 Python 环境中先运行 `python -m ensurepip --upgrade`，安装已校验的 `wheel` 与 QEMU 源码归档中 `python/wheels/qemu_qmp-0.0.6-py3-none-any.whl`，再在构建会话中设置 `PIP_NO_INDEX=1`。
 
 ```sh
 bash scripts/build-app.sh --intel-macos-test
 ```
 
-输出 `_output/Cage Intel.app`，可通过 `CAGE_BUILD_OUTPUT` 指定另一个绝对 `.app` 路径。包内包含独立运行时、许可证及所需源码材料，不包含系统盘、账户或代理配置。测试包使用独立的应用标识和 `~/.cage-agents-intel-test` 默认配置目录；更新使用新的测试包。
+输出 `_output/Orvo Intel.app`，可通过 `ORVO_BUILD_OUTPUT` 指定另一个绝对 `.app` 路径。包内包含独立运行时、许可证及所需源码材料，不包含系统盘、账户或代理配置。测试包使用独立的应用标识和 `~/.orvo-intel-test` 默认配置目录；更新使用新的测试包。
 
 ### QEMU 下游补丁
 
 Intel 运行时在固定的 `qemu-11.1.3.tar.xz` 上应用 `patches/qemu-intel-macos/` 中的补丁（按文件名顺序、`patch -p1 -F 0`），该目录只用于 Intel Mac；Windows 运行时只读取 `patches/qemu/`，Apple Silicon 不带 QEMU。`0001-hvf-unmap-only-mapped-ranges.patch` 修复 #1423：HVF 内存监听器按 MemoryRegion 的当前状态判断，对从未映射的 section（非 romd 模式的 ROM 设备、未按页对齐的范围）也调用 `hv_vm_unmap()`；固件 flash 退出 romd 时，`region_del` 解除旧范围后，新范围的 `region_add` 又解除一次，导致 UEFI 开机时退出。QEMU 的 FlatRange 本已记录 `romd_mode`（`flatrange_equal()` 比较它），`region_del` 收到的正是当初 `region_add` 的旧快照，只是 `MemoryRegionSection` 没有携带该位。补丁在 `section_from_flat_range()` 中复制 `romd_mode`，`hvf_set_phys_mem()` 对不映射的 section（非 RAM 且快照不在 romd 模式、未对齐或长度为 0）直接返回；会被映射的 section 保留原有的 map/unmap、权限 flags 与 `assert_hvf_ok()` 检查。
 
-构建脚本把归档摘要与各补丁的 SHA-256 写入 `_output/intel-runtime/source/qemu-11.1.3/.cage-qemu-patches`，并在配置时写入构建目录。补丁集变化时源码树整体重新解压并打补丁（从不在已打补丁的树上重复应用），构建目录与安装前缀一并丢弃后重新配置；CI 缓存键同时包含补丁目录。打包时核对两处标记与随附补丁一致，补丁复制到运行时 `licenses/sources/patches/qemu-intel-macos/` 并记入 `provenance.json`。
+构建脚本把归档摘要与各补丁的 SHA-256 写入 `_output/intel-runtime/source/qemu-11.1.3/.orvo-qemu-patches`，并在配置时写入构建目录。补丁集变化时源码树整体重新解压并打补丁（从不在已打补丁的树上重复应用），构建目录与安装前缀一并丢弃后重新配置；CI 缓存键同时包含补丁目录。打包时核对两处标记与随附补丁一致，补丁复制到运行时 `licenses/sources/patches/qemu-intel-macos/` 并记入 `provenance.json`。
 
-从安装包重建 Intel 运行时时，将 `Cage.app/Contents/Resources/intel-macos/licenses/sources/` 整个复制到可写目录。进入该目录后，将随包源码归档放入 `_output/intel-runtime/downloads/` 可复用已下载的文件。准备好上文列出的 Intel Mac 构建依赖后，运行 `bash scripts/build-intel-macos-runtime.sh "$PWD/rebuilt-runtime"`，输出目录须为尚不存在的路径。
+从安装包重建 Intel 运行时时，将 `Orvo.app/Contents/Resources/intel-macos/licenses/sources/` 整个复制到可写目录。进入该目录后，将随包源码归档放入 `_output/intel-runtime/downloads/` 可复用已下载的文件。准备好上文列出的 Intel Mac 构建依赖后，运行 `bash scripts/build-intel-macos-runtime.sh "$PWD/rebuilt-runtime"`，输出目录须为尚不存在的路径。
 
 受控回归（不使用 Hypervisor.framework，不启动客体）：
 
@@ -38,7 +38,7 @@ Intel 运行时在固定的 `qemu-11.1.3.tar.xz` 上应用 `patches/qemu-intel-m
 bash scripts/test-intel-hvf-mapping.sh _output/intel-runtime/downloads/qemu-11.1.3.tar.xz
 # 或构建已准备好的源码树
 bash scripts/test-intel-hvf-mapping.sh _output/intel-runtime/source/qemu-11.1.3
-# 源码准备、打包身份与上述回归（CAGE_QEMU_SOURCE 可指向归档或源码树）
+# 源码准备、打包身份与上述回归（ORVO_QEMU_SOURCE 可指向归档或源码树）
 node --test scripts/build-intel-macos-runtime.test.mjs
 ```
 
@@ -46,13 +46,13 @@ node --test scripts/build-intel-macos-runtime.test.mjs
 
 ## GitHub Actions 产物
 
-三平台检查在 `macos-15-intel` 上独立运行 Intel 构建，产物名为 `cage-macos-amd64-test`，与 `cage-macos-arm64-test` 并列。Intel 任务使用标准的 `scripts/build-app.sh` 构建完整 `Cage.app`，包含 QEMU/HVF、Linux 启动固件和相应源代码材料；本地独立测试包只是额外的应用标识与配置隔离选项。
+三平台检查在 `macos-15-intel` 上独立运行 Intel 构建，产物名为 `orvo-macos-amd64-test`，与 `orvo-macos-arm64-test` 并列。Intel 任务使用标准的 `scripts/build-app.sh` 构建完整 `Orvo.app`，包含 QEMU/HVF、Linux 启动固件和相应源代码材料；本地独立测试包只是额外的应用标识与配置隔离选项。
 
 上传前执行 Go、工作台、更新和账户检查，核对主程序与运行时的 x86_64 架构，并解压回验签名及可执行权限。GitHub 托管 runner 不启动嵌套虚拟机；环境首次安装和工作台验收仍需 Intel Mac 实机记录。
 
 ## 正式发行
 
-发版流程（`release.yml`）在 `macos-15-intel` 上运行 `macos-intel-build.yml` 的 release 任务：从固定版本源码编译 QEMU 运行时（不读取缓存），以同一 Developer ID 证书签名并公证 App 与 DMG，产出 `Cage-<版本>-macos-amd64.dmg`。两个 macOS 安装包随附相同的 Mihomo，对应源码只由 Apple Silicon 任务发布一份。发布前要求 Apple Silicon、Intel、Windows、Linux 四个安装包全部通过校验；发布后官网构建会重新下载两个 DMG，逐个核对签名、公证、版本与架构。
+发版流程（`release.yml`）在 `macos-15-intel` 上运行 `macos-intel-build.yml` 的 release 任务：从固定版本源码编译 QEMU 运行时（不读取缓存），以同一 Developer ID 证书签名并公证 App 与 DMG，产出 `Orvo-<版本>-macos-amd64.dmg`。两个 macOS 安装包随附相同的 Mihomo，对应源码只由 Apple Silicon 任务发布一份。发布前要求 Apple Silicon、Intel、Windows、Linux 四个安装包全部通过校验；发布后官网构建会重新下载两个 DMG，逐个核对签名、公证、版本与架构。
 
 应用内更新按处理器选择安装包：Intel 版只接受 `macos-amd64.dmg`，某个版本没有 Intel 安装包时不会改用 Apple Silicon 安装包。`--intel-macos-test` 测试包使用独立的应用标识，不进入更新通道。
 

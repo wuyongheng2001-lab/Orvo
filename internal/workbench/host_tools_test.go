@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
-	"github.com/Lee-xeo/Claude-Cage/internal/version"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/version"
 )
 
 func TestHostToolDirsListsTheCurrentProjectFirst(t *testing.T) {
@@ -441,7 +441,7 @@ func TestMarketFloatingViewFloorRejectsUpdateBeforeDownload(t *testing.T) {
 		Version:     "0.2.0",
 		Kind:        hostbridge.KindGuest,
 		Permissions: []string{},
-		Engines:     &hostbridge.Engines{Cage: ">=0.2.0"},
+		Engines:     &hostbridge.Engines{Orvo: ">=0.2.0"},
 		Contributes: &hostbridge.Contributes{
 			Views: []hostbridge.View{{
 				ID:           "status",
@@ -460,7 +460,7 @@ func TestMarketFloatingViewFloorRejectsUpdateBeforeDownload(t *testing.T) {
 	if err := os.MkdirAll(installed, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	oldManifest := `{"name":"system-status","version":"0.1.0","description":"Status.","permissions":[],"engines":{"cage":">=0.1.9"},"kind":"guest","contributes":{"mcpServers":[{"id":"status","command":["python3","server.py"]}]}}`
+	oldManifest := `{"name":"system-status","version":"0.1.0","description":"Status.","permissions":[],"engines":{"orvo":">=0.1.9"},"kind":"guest","contributes":{"mcpServers":[{"id":"status","command":["python3","server.py"]}]}}`
 	if err := os.WriteFile(filepath.Join(installed, hostbridge.ManifestFile), []byte(oldManifest), 0o644); err != nil {
 		t.Fatal(err)
 	}

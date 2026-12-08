@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Win32.SafeHandles;
 
-namespace Cage.Windows;
+namespace Orvo.Windows;
 
 internal static class CliUpdatePipe
 {
@@ -28,10 +28,10 @@ internal static class CliUpdatePipe
 
     internal static async Task<int> Connect(string key, UpdateProcess? terminal, Stream input, Stream output)
     {
-        using var pipe = new NamedPipeClientStream(".", "Cage-Update-" + key, PipeDirection.InOut,
+        using var pipe = new NamedPipeClientStream(".", "Orvo-Update-" + key, PipeDirection.InOut,
             PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         try { await pipe.ConnectAsync(3000); }
-        catch (TimeoutException) { return await CliUpdate.Failure(output, "另一个 Cage 正在更新或尚未准备就绪，请稍后重试"); }
+        catch (TimeoutException) { return await CliUpdate.Failure(output, "另一个 Orvo 正在更新或尚未准备就绪，请稍后重试"); }
         if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle, out int server)) throw new IOException("无法识别工作台更新进程");
         _ = UpdateProcess.Identify(server, Environment.ProcessPath!);
         var header = new byte[12];
@@ -61,7 +61,7 @@ internal static class CliUpdatePipe
     {
         while (!lifetime.IsCancellationRequested)
         {
-            using var pipe = new NamedPipeServerStream("Cage-Update-" + key, PipeDirection.InOut, 1,
+            using var pipe = new NamedPipeServerStream("Orvo-Update-" + key, PipeDirection.InOut, 1,
                 PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
             try
             {

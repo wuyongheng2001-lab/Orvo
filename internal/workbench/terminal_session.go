@@ -275,7 +275,7 @@ func (t *terminalSession) subscribe() *terminalSubscription {
 	return t.subscribeLocked(t.history)
 }
 
-const terminalLoginHistory = "请在 Cage 浏览器的临时登录页完成授权。若页面提供验证码，可返回此终端输入。\r\n"
+const terminalLoginHistory = "请在 Orvo 浏览器的临时登录页完成授权。若页面提供验证码，可返回此终端输入。\r\n"
 
 func (t *terminalSession) subscribeLocked(tail []byte) *terminalSubscription {
 	channel := make(chan []byte, 64)

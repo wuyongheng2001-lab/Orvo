@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { parseArgs, selectAsset, selectStaticAsset, checksumFor, makePlan, downloadPlan, httpsResponse, envProxyHint } from '../www/public/agent-bootstrap.mjs';
 
 const tag = 'v0.1.0-test';
-const prefix = `https://github.com/Lee-xeo/Claude-Cage/releases/download/${tag}/`;
+const prefix = `https://github.com/wuyongheng2001-lab/Orvo/releases/download/${tag}/`;
 const data = Buffer.from('fake package fixture');
 const hash = createHash('sha256').update(data).digest('hex');
 const proxyNames = ['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy', 'NODE_USE_ENV_PROXY', 'NODE_OPTIONS'];
@@ -24,7 +24,7 @@ async function withProxyEnv(vars, fn) {
 const credentialedProxy = { HTTPS_PROXY: 'http://user:proxy-secret@127.0.0.1:61214' };
 function release(platform) {
   const suffix = { 'darwin-arm64': 'macos-arm64.dmg', 'darwin-amd64': 'macos-amd64.dmg', 'linux-amd64': 'linux-amd64.deb', 'win32-amd64': 'windows-amd64-setup-unsigned.exe' }[platform];
-  const name = `Cage-${tag.slice(1)}-${suffix}`;
+  const name = `Orvo-${tag.slice(1)}-${suffix}`;
   return { tag_name: tag, assets: [{ name, size: data.length, browser_download_url: prefix + name }, { name: 'SHA256SUMS', browser_download_url: prefix + 'SHA256SUMS' }] };
 }
 
@@ -44,9 +44,9 @@ test('select only exact platform artifacts and explicit unsigned consent', () =>
 });
 
 test('checksum manifest must identify exactly one package', () => {
-  assert.equal(checksumFor(`${hash}  Cage.deb\r\n`, 'Cage.deb'), hash);
-  assert.throws(() => checksumFor(`${hash}  other.deb`, 'Cage.deb'), { code: 'invalid_checksum_manifest' });
-  assert.throws(() => checksumFor(`${hash}  Cage.deb\n${hash} *Cage.deb`, 'Cage.deb'), { code: 'invalid_checksum_manifest' });
+  assert.equal(checksumFor(`${hash}  Orvo.deb\r\n`, 'Orvo.deb'), hash);
+  assert.throws(() => checksumFor(`${hash}  other.deb`, 'Orvo.deb'), { code: 'invalid_checksum_manifest' });
+  assert.throws(() => checksumFor(`${hash}  Orvo.deb\n${hash} *Orvo.deb`, 'Orvo.deb'), { code: 'invalid_checksum_manifest' });
 });
 
 test('plan pins metadata and sums to one release; downloads are verified and exclusive', async t => {
@@ -60,8 +60,8 @@ test('plan pins metadata and sums to one release; downloads are verified and exc
   };
   const plan = await makePlan(options, fetchFixture);
   assert.equal(plan.sha256, hash);
-  assert.equal(plan.cli, '/usr/bin/claude-cage');
-  const directory = await mkdtemp(join(tmpdir(), 'cage-bootstrap-'));
+  assert.equal(plan.cli, '/usr/bin/orvo');
+  const directory = await mkdtemp(join(tmpdir(), 'orvo-bootstrap-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const result = await downloadPlan(plan, directory, fetchFixture);
   assert.deepEqual(await readFile(result.path), data);
@@ -95,9 +95,9 @@ test('env proxy hints depend on Node support and never echo proxy values', () =>
 });
 
 test('stalled and interrupted package downloads keep specific network codes', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'cage-bootstrap-'));
+  const directory = await mkdtemp(join(tmpdir(), 'orvo-bootstrap-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  const plan = { asset: 'Cage-0.1.0-test-linux-amd64.deb', url: prefix + 'Cage-0.1.0-test-linux-amd64.deb', size: data.length, sha256: hash, installation: {} };
+  const plan = { asset: 'Orvo-0.1.0-test-linux-amd64.deb', url: prefix + 'Orvo-0.1.0-test-linux-amd64.deb', size: data.length, sha256: hash, installation: {} };
   const stalled = async (url, init) => new Response(new ReadableStream({ start(controller) {
     controller.enqueue(data.subarray(0, 4));
     init.signal.addEventListener('abort', () => controller.error(init.signal.reason));
@@ -109,8 +109,8 @@ test('stalled and interrupted package downloads keep specific network codes', as
 });
 
 test('static release files select the package, its checksum and unsigned consent', () => {
-  const manifest = `${hash}  Cage-0.1.0-test-windows-amd64-setup-unsigned.exe\n${hash} *Cage-0.1.0-test-linux-amd64.deb\n`;
-  assert.equal(selectStaticAsset(tag, manifest, { platform: 'linux-amd64' }).name, 'Cage-0.1.0-test-linux-amd64.deb');
+  const manifest = `${hash}  Orvo-0.1.0-test-windows-amd64-setup-unsigned.exe\n${hash} *Orvo-0.1.0-test-linux-amd64.deb\n`;
+  assert.equal(selectStaticAsset(tag, manifest, { platform: 'linux-amd64' }).name, 'Orvo-0.1.0-test-linux-amd64.deb');
   assert.throws(() => selectStaticAsset(tag, manifest, { platform: 'win32-amd64' }), { code: 'unsigned_package_requires_consent' });
   assert.equal(selectStaticAsset(tag, manifest, { platform: 'win32-amd64', allowUnsigned: true }).unsigned, true);
   assert.throws(() => selectStaticAsset(tag, manifest, { platform: 'darwin-arm64' }), { code: 'asset_unavailable' });
@@ -119,12 +119,12 @@ test('static release files select the package, its checksum and unsigned consent
 
 test('a rate-limited latest lookup falls back to the release redirect and static files', async () => {
   const options = parseArgs(['plan', '--platform', 'linux-amd64']);
-  const name = 'Cage-0.1.0-test-linux-amd64.deb';
+  const name = 'Orvo-0.1.0-test-linux-amd64.deb';
   const seen = [];
   const fetchFixture = async (url, init = {}) => {
     seen.push(`${init.method ?? 'GET'} ${url}`);
     if (String(url).startsWith('https://api.github.com/')) return new Response('limit', { status: 403 });
-    if (String(url).endsWith('/releases/latest')) return new Response(null, { status: 302, headers: { location: `https://github.com/Lee-xeo/Claude-Cage/releases/tag/${tag}` } });
+    if (String(url).endsWith('/releases/latest')) return new Response(null, { status: 302, headers: { location: `https://github.com/wuyongheng2001-lab/Orvo/releases/tag/${tag}` } });
     if (String(url).endsWith('SHA256SUMS')) return new Response(`${hash}  ${name}\n`);
     if (init.method === 'HEAD') return new Response(null, { headers: { 'content-length': String(data.length) } });
     return assert.fail(`unexpected ${url}`);
@@ -134,7 +134,7 @@ test('a rate-limited latest lookup falls back to the release redirect and static
   assert.equal(plan.url, prefix + name);
   assert.equal(plan.size, data.length);
   assert.equal(plan.sha256, hash);
-  assert.ok(seen.some(line => line.startsWith('HEAD https://github.com/Lee-xeo/Claude-Cage/releases/latest')));
+  assert.ok(seen.some(line => line.startsWith('HEAD https://github.com/wuyongheng2001-lab/Orvo/releases/latest')));
   const unresolved = async url => String(url).startsWith('https://api.github.com/') ? new Response('limit', { status: 429 }) : new Response('page', { status: 200 });
   await assert.rejects(makePlan(options, unresolved), error => error.code === 'rate_limited' && error.next_action === 'choose_version' && error.message.includes('--version'));
 });

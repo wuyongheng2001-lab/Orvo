@@ -7,7 +7,7 @@ import { applyTerminalLayoutChanges, changeTerminalLayoutState, createTerminalLa
 import { transactPreference } from "./preference-store.mjs";
 
 function activeLayoutKey(scope) {
-  return `${clientStorageKey("cage-active")}:${encodeURIComponent(scope)}`;
+  return `${clientStorageKey("orvo-active")}:${encodeURIComponent(scope)}`;
 }
 
 export function savedLayoutTab(scope, tabs) {
@@ -30,8 +30,8 @@ function storedPaneIDs(groups) {
 }
 
 export function useWorkspaceLayout({ tabs, scope, tabsScope, ready }) {
-  const activeKey = clientStorageKey("cage-active");
-  const groupsKey = `${clientStorageKey("cage-terminal-splits")}:${encodeURIComponent(scope)}`;
+  const activeKey = clientStorageKey("orvo-active");
+  const groupsKey = `${clientStorageKey("orvo-terminal-splits")}:${encodeURIComponent(scope)}`;
   const [layout, setLayout] = useState(() => {
     try { return { active: localStorage.getItem(activeKey) || "" }; }
     catch { return { active: "" }; }

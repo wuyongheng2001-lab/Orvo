@@ -4,7 +4,7 @@ param(
     [string]$DependencyCache,
     [string]$OutputDirectory,
     [switch]$UseFingerprintCache,
-    [string]$MsysDirectory = $env:CAGE_MSYS2_ROOT,
+    [string]$MsysDirectory = $env:ORVO_MSYS2_ROOT,
     [switch]$TestPythonBootstrap
 )
 . (Join-Path $PSScriptRoot 'windows-common.ps1')
@@ -25,12 +25,12 @@ function Build-WindowsQemuRuntime {
         $MsysDirectory = @('C:\msys64', 'D:\msys64') | Where-Object { Test-Path (Join-Path $_ 'ucrt64/bin/gcc.exe') } | Select-Object -First 1
     }
     if (-not $MsysDirectory) {
-        throw 'Set CAGE_MSYS2_ROOT to an MSYS2 installation with the UCRT64 packages listed in docs/windows.md#windows-源码构建.'
+        throw 'Set ORVO_MSYS2_ROOT to an MSYS2 installation with the UCRT64 packages listed in docs/windows.md#windows-源码构建.'
     }
     $MsysDirectory = [IO.Path]::GetFullPath($MsysDirectory)
     $shortPath = '^[A-Za-z]:[\\/][A-Za-z0-9_.\\/-]*$'
     if ($MsysDirectory -notmatch $shortPath) {
-        throw 'CAGE_MSYS2_ROOT must be a short local path with ASCII characters and no spaces (for example C:\msys64).'
+        throw 'ORVO_MSYS2_ROOT must be a short local path with ASCII characters and no spaces (for example C:\msys64).'
     }
     $required = @('usr/bin/bash.exe', 'usr/bin/cygpath.exe', 'usr/bin/tar.exe', 'usr/bin/gzip.exe',
         'usr/bin/make.exe', 'usr/bin/patch.exe', 'usr/bin/git.exe', 'usr/bin/diff.exe', 'usr/bin/pacman.exe',
@@ -41,7 +41,7 @@ function Build-WindowsQemuRuntime {
 
     # A system-wide MSYS2 installation may have an unwritable /tmp. All QEMU
     # paths and native compiler scratch files must stay under a usable short path.
-    $roots = if ($env:CAGE_QEMU_BUILD_ROOT) { @($env:CAGE_QEMU_BUILD_ROOT) } else {
+    $roots = if ($env:ORVO_QEMU_BUILD_ROOT) { @($env:ORVO_QEMU_BUILD_ROOT) } else {
         @((Join-Path $MsysDirectory 'tmp'), $env:RUNNER_TEMP, [IO.Path]::GetTempPath())
     }
     $stage = $null
@@ -49,7 +49,7 @@ function Build-WindowsQemuRuntime {
         if (-not $root) { continue }
         $root = [IO.Path]::GetFullPath($root)
         if ($root -notmatch $shortPath) { continue }
-        $candidate = Join-Path $root ('cage-qemu-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
+        $candidate = Join-Path $root ('orvo-qemu-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
         try { $stage = (New-Item -Path $candidate -ItemType Directory -Force -ErrorAction Stop).FullName; break }
         catch [UnauthorizedAccessException], [IO.IOException] { continue }
     }
@@ -57,12 +57,12 @@ function Build-WindowsQemuRuntime {
     # cache paths below this directory can exceed MAX_PATH. SUBST drives do not
     # help because Python expands them to the physical path.
     if ($stage -and $stage.Length -gt 48) {
-        Write-Warning "QEMU build directory $stage is long; pip may fail with 'The filename or extension is too long'. Set CAGE_QEMU_BUILD_ROOT to a short physical path such as C:\CageBuildTemp."
+        Write-Warning "QEMU build directory $stage is long; pip may fail with 'The filename or extension is too long'. Set ORVO_QEMU_BUILD_ROOT to a short physical path such as C:\OrvoBuildTemp."
     }
     if (-not $stage) {
-        throw 'QEMU needs a writable, short local build path with ASCII characters and no spaces. Create one and set CAGE_QEMU_BUILD_ROOT to it.'
+        throw 'QEMU needs a writable, short local build path with ASCII characters and no spaces. Create one and set ORVO_QEMU_BUILD_ROOT to it.'
     }
-    $built = Join-Path $outputParent ('.cage-qemu-' + [guid]::NewGuid().ToString('N'))
+    $built = Join-Path $outputParent ('.orvo-qemu-' + [guid]::NewGuid().ToString('N'))
     $savedSystem, $savedPath = $env:MSYSTEM, $env:PATH
     $savedTemp, $savedTmp, $savedTmpDir = $env:TEMP, $env:TMP, $env:TMPDIR
     $complete = $false
@@ -117,7 +117,7 @@ function Build-WindowsQemuRuntime {
             [ordered]@{ name = $_.Name; sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }
         })
         [ordered]@{ fingerprint = $fingerprint; source = $dependencies.qemuSource.commit; files = $files } |
-            ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $packaged 'cage-build.json')
+            ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $packaged 'orvo-build.json')
         if (-not (Test-WindowsQemuBuildManifest $packaged $fingerprint)) { throw 'The staged QEMU runtime fails manifest verification.' }
         [void][IO.Directory]::CreateDirectory($built)
         foreach ($file in (Get-ChildItem -LiteralPath $packaged -File -Force)) {
@@ -137,7 +137,7 @@ function Build-WindowsQemuRuntime {
     Write-Host "Built Windows QEMU runtime at $OutputDirectory"
 }
 
-$defaultOutput = Join-Path $DependencyCache 'qemu-cage'
+$defaultOutput = Join-Path $DependencyCache 'qemu-orvo'
 if ($UseFingerprintCache) {
     # Consumers can use this exact runtime while another configuration builds.
     $OutputDirectory = Join-Path $DependencyCache "qemu-runtimes/$fingerprint"

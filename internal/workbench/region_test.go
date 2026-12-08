@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func TestAutomaticRegionSettingsPreserveManualOverrides(t *testing.T) {
-	cfg := cage.DefaultConfig()
+	cfg := orvo.DefaultConfig()
 	loc := Location{CountryCode: "JP", Timezone: "Asia/Tokyo"}
 	manual := autoRegionSettings(cfg, Preferences{}, loc)
 	if manual != cfg {
@@ -33,18 +33,18 @@ func TestAutomaticRegionSettingsPreserveManualOverrides(t *testing.T) {
 }
 
 // The node timezone reaches login shells through the namespace's environment
-// file, set up as root before privileges drop, and never as a CAGE_ variable.
+// file, set up as root before privileges drop, and never as a ORVO_ variable.
 func TestAccountTimezoneEnvironmentRunsBeforePrivilegeDrop(t *testing.T) {
 	setup := accountTimezoneEnvironment("America/New_York")
-	if strings.Contains(setup, "CAGE_") {
-		t.Fatalf("setup exposes a Cage variable:\n%s", setup)
+	if strings.Contains(setup, "ORVO_") {
+		t.Fatalf("setup exposes a Orvo variable:\n%s", setup)
 	}
 	wrapped := wrapAccountNamespace("ip netns exec net-a unshare -m", setup, "true")
 	mount, drop := strings.Index(wrapped, "mount --bind \"$account_environment\""), strings.Index(wrapped, "setpriv")
 	if mount < 0 || drop < mount {
 		t.Fatalf("environment is not replaced before setpriv:\n%s", wrapped)
 	}
-	if plain := wrapAccountNamespace("ip netns exec net-a unshare -m", "", "true"); strings.Contains(plain, "claude-cage/environment") {
+	if plain := wrapAccountNamespace("ip netns exec net-a unshare -m", "", "true"); strings.Contains(plain, "orvo/environment") {
 		t.Fatalf("account without a node timezone replaced the environment:\n%s", plain)
 	}
 }
@@ -56,8 +56,8 @@ func TestAccountTimezoneEnvironmentReplacesOnlyTimezone(t *testing.T) {
 	cases := []struct {
 		name, mount, want string
 	}{
-		{"mounted", `cp "$2" "$3"`, "LANG=zh_CN.UTF-8\nLC_ALL=zh_CN.UTF-8\nBROWSER=/usr/local/bin/cage-open\nTZ=America/New_York\n"},
-		{"mount fails", "exit 32", "TZ=Asia/Shanghai\nLANG=zh_CN.UTF-8\nLC_ALL=zh_CN.UTF-8\nBROWSER=/usr/local/bin/cage-open"},
+		{"mounted", `cp "$2" "$3"`, "LANG=zh_CN.UTF-8\nLC_ALL=zh_CN.UTF-8\nBROWSER=/usr/local/bin/orvo-open\nTZ=America/New_York\n"},
+		{"mount fails", "exit 32", "TZ=Asia/Shanghai\nLANG=zh_CN.UTF-8\nLC_ALL=zh_CN.UTF-8\nBROWSER=/usr/local/bin/orvo-open"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -73,10 +73,10 @@ func TestAccountTimezoneEnvironmentReplacesOnlyTimezone(t *testing.T) {
 			}
 			environment := filepath.Join(dir, "environment")
 			// Existing guests have the file without a final newline.
-			if err := os.WriteFile(environment, []byte("TZ=Asia/Shanghai\nLANG=zh_CN.UTF-8\nLC_ALL=zh_CN.UTF-8\nBROWSER=/usr/local/bin/cage-open"), 0644); err != nil {
+			if err := os.WriteFile(environment, []byte("TZ=Asia/Shanghai\nLANG=zh_CN.UTF-8\nLC_ALL=zh_CN.UTF-8\nBROWSER=/usr/local/bin/orvo-open"), 0644); err != nil {
 				t.Fatal(err)
 			}
-			script := strings.NewReplacer("/etc/workbench/environment", environment, "/etc/claude-cage/environment", filepath.Join(dir, "legacy-env"), "/run/", run+"/").Replace(accountTimezoneEnvironment("America/New_York"))
+			script := strings.NewReplacer("/etc/workbench/environment", environment, "/etc/orvo/environment", filepath.Join(dir, "legacy-env"), "/run/", run+"/").Replace(accountTimezoneEnvironment("America/New_York"))
 			cmd := exec.Command("bash", "-c", "set -eu\n"+script)
 			cmd.Env = []string{"PATH=" + bin + ":/usr/bin:/bin"}
 			if out, err := cmd.CombinedOutput(); err != nil {
@@ -98,10 +98,10 @@ func TestAccountTimezoneEnvironmentReplacesOnlyTimezone(t *testing.T) {
 
 func TestMissingExitPolicyDoesNotRelaxSavedStaticRule(t *testing.T) {
 	s := testServer(t)
-	old := cage.DefaultConfig()
-	old.ExitPolicy = cage.ExitPolicy{Mode: "static", Scope: "country", IP: "8.8.8.8"}
+	old := orvo.DefaultConfig()
+	old.ExitPolicy = orvo.ExitPolicy{Mode: "static", Scope: "country", IP: "8.8.8.8"}
 	input := settingsView(old, Preferences{Keyboard: "mac"})
-	input.ExitPolicy = cage.ExitPolicy{}
+	input.ExitPolicy = orvo.ExitPolicy{}
 	got, _, err := proposedSettings(input, old, s.profile)
 	if err != nil {
 		t.Fatal(err)

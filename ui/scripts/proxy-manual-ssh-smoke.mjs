@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { createWorkbench, chooseInline } from "./workbench-fixture.mjs";
 
-const output = path.resolve(process.env.CAGE_SSH_QA_OUTPUT || "_output/qa/manual-ssh");
+const output = path.resolve(process.env.ORVO_SSH_QA_OUTPUT || "_output/qa/manual-ssh");
 await fs.mkdir(output, { recursive: true });
 const { privateKey } = generateKeyPairSync("ed25519", {
   privateKeyEncoding: { type: "pkcs8", format: "pem" },

@@ -22,8 +22,8 @@ if present:
     if any(source.parent.resolve() != source.parent for source in present):
         raise OSError("Refusing to archive through a linked profile parent")
     data = home / ".local/share/workbench"
-    if not os.path.lexists(data) and (home / ".local/share/cage").is_dir():
-        data = home / ".local/share/cage"
+    if not os.path.lexists(data) and (home / ".local/share/orvo").is_dir():
+        data = home / ".local/share/orvo"
     archives = data / "desktop-archives"
     if archives.resolve() != archives:
         raise OSError("Refusing to archive through a linked destination")
@@ -122,11 +122,11 @@ if [[ $scope == dedicated || $scope == node-* ]]; then
   props+=("--property=BindReadOnlyPaths=$bindings"
           "--property=InaccessiblePaths=-/run/systemd/resolve/io.systemd.Resolve -/run/dbus/system_bus_socket -/run/nscd/socket")
 elif [[ $scope != shared ]]; then exit 2; fi
-if [[ "${CAGE_ACCOUNT_TZ:-}" =~ ^[A-Za-z0-9_/+.-]{1,64}$ && "${CAGE_ACCOUNT_TZ}" != *..* ]]; then
-  props+=("--property=Environment=account_tz=${CAGE_ACCOUNT_TZ}")
+if [[ "${ORVO_ACCOUNT_TZ:-}" =~ ^[A-Za-z0-9_/+.-]{1,64}$ && "${ORVO_ACCOUNT_TZ}" != *..* ]]; then
+  props+=("--property=Environment=account_tz=${ORVO_ACCOUNT_TZ}")
 fi
-if [[ "${CAGE_ACCOUNT_LANGUAGE:-}" =~ ^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$ ]]; then
-  props+=("--property=Environment=account_language=${CAGE_ACCOUNT_LANGUAGE}")
+if [[ "${ORVO_ACCOUNT_LANGUAGE:-}" =~ ^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$ ]]; then
+  props+=("--property=Environment=account_language=${ORVO_ACCOUNT_LANGUAGE}")
 fi
 program=$(mktemp "$base/session.XXXXXX")
 trap 'rm -f -- "$program"' EXIT
@@ -143,11 +143,11 @@ else
   # Components older than the current names keep the data under the former
   # one until the update moves it.
   data="$HOME/.local/share/workbench"
-  if [[ ! -e $data && ! -L $data && -d $HOME/.local/share/cage ]]; then data="$HOME/.local/share/cage"; fi
+  if [[ ! -e $data && ! -L $data && -d $HOME/.local/share/orvo ]]; then data="$HOME/.local/share/orvo"; fi
   config="$data/claude-accounts/$code/config"
 fi
 mkdir -p "$config"
-# Desktop's Code tab starts the CLI without Cage's launch flags. Link the
+# Desktop's Code tab starts the CLI without Orvo's launch flags. Link the
 # shared skills and instructions and add shared settings first; a conflict
 # keeps the original files, is logged by this unit and does not block Desktop.
 if [[ $code != default ]]; then

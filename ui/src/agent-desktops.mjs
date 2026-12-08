@@ -1,12 +1,42 @@
-export const BUILTIN_AGENT_PLUGIN = "cage-agents";
+export const BUILTIN_AGENT_PLUGIN = "orvo";
 
-// These fixed desktop entries do not depend on old visibility preferences or
-// CLI catalogs, including while the backend is still connecting.
+// Definitions remain available when hidden; visibility never changes installs.
 export const desktopAgents = Object.freeze([
-  { id: "codex", label: "Codex", title: "Codex · Linux Preview" },
-  { id: "opencode", label: "OpenCode", title: "OpenCode Desktop" },
-  { id: "cursor", label: "Cursor", title: "Cursor · Linux" },
-  { id: "antigravity", label: "Antigravity", title: "Antigravity · Linux" },
+  {
+    "id": "codex",
+    "label": "Codex",
+    "title": "Codex"
+  },
+  {
+    "id": "opencode",
+    "label": "OpenCode",
+    "title": "OpenCode"
+  },
+  {
+    "id": "cursor",
+    "label": "Cursor",
+    "title": "Cursor"
+  },
+  {
+    "id": "antigravity",
+    "label": "Antigravity",
+    "title": "Antigravity"
+  },
+  {
+    "id": "claude",
+    "label": "Claude",
+    "title": "Claude"
+  },
+  {
+    "id": "grok",
+    "label": "Grok",
+    "title": "Grok"
+  },
+  {
+    "id": "copilot",
+    "label": "GitHub Copilot",
+    "title": "GitHub Copilot"
+  }
 ].map(Object.freeze));
 
 export function agentDesktopPages() {

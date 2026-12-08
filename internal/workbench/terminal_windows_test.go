@@ -30,12 +30,12 @@ func runWindowsTerminalSession(t *testing.T, start func(*exec.Cmd) (terminalPTY,
 	}
 	output := make(chan string, 1)
 	go func() { b, _ := io.ReadAll(terminal); output <- string(b) }()
-	if _, err = io.WriteString(terminal, "cage-terminal\r"); err != nil {
+	if _, err = io.WriteString(terminal, "orvo-terminal\r"); err != nil {
 		t.Fatal(err)
 	}
 	select {
 	case text := <-output:
-		if !strings.Contains(text, "received:cage-terminal") {
+		if !strings.Contains(text, "received:orvo-terminal") {
 			t.Fatalf("ConPTY input did not reach child: %q", text)
 		}
 		if err := terminal.Wait(); err != nil {

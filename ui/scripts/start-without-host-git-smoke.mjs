@@ -9,7 +9,7 @@ for (const platform of ["darwin", "windows", "linux"]) {
       waitForReady: !install,
       clientContext: { mode: "local", connection_id: "local", client_platform: platform, server_platform: platform },
       beforeNavigate: async page => {
-        if (install) await page.route("**/api/environment/storage", route => route.fulfill({ json: { directory: "/preview/cage-state", has_environment: false } }));
+        if (install) await page.route("**/api/environment/storage", route => route.fulfill({ json: { directory: "/preview/orvo-state", has_environment: false } }));
         await page.route("**/api/host/git", route => { gitRequests++; return route.fulfill({ status: 503, body: "Git is unavailable" }); });
       },
     });
@@ -19,9 +19,9 @@ for (const platform of ["darwin", "windows", "linux"]) {
         await page.getByRole("button", { name: "下一步：配置代理" }).click();
         await page.getByRole("button", { name: "开始安装", exact: true }).click();
       } else {
-        await page.getByRole("button", { name: "启动 Cage 环境", exact: true }).click();
+        await page.getByRole("button", { name: "启动 Orvo 环境", exact: true }).click();
       }
-      await page.getByRole(install ? "button" : "heading", { name: install ? "进入工作台" : "Cage 环境已就绪", exact: true }).waitFor();
+      await page.getByRole(install ? "button" : "heading", { name: install ? "进入工作台" : "Orvo 环境已就绪", exact: true }).waitFor();
       assert.equal(state.requests.filter(request => request.path === "/start").length, 1);
       assert.equal(state.requests.some(request => request.path === "/host/git"), false);
       assert.equal(await page.getByText(/启用.*Git.*保护|保护本机 Git/).count(), 0);

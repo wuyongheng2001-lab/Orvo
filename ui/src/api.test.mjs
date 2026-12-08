@@ -9,8 +9,8 @@ test("address input retains loopback inside guest and rejects active schemes", (
   );
   assert.equal(normalizeURL("example.com"), "https://example.com/");
   assert.equal(
-    normalizeURL("hello cage"),
-    "https://www.google.com/search?q=hello%20cage",
+    normalizeURL("hello orvo"),
+    "https://www.google.com/search?q=hello%20orvo",
   );
   assert.throws(() => normalizeURL("javascript:alert(1)"));
   assert.throws(() => normalizeURL("file:///etc/passwd"));
@@ -25,7 +25,7 @@ function nativeRuntime(t, fetcher, bridge) {
   };
   globalThis.fetch = fetcher;
   globalThis.window = {
-    webkit: { messageHandlers: { cage: { postMessage: bridge } } },
+    webkit: { messageHandlers: { orvo: { postMessage: bridge } } },
   };
   globalThis.location = new URL("http://localhost:17777/");
   t.after(() => {
@@ -76,7 +76,7 @@ test("Linux native calls survive WebKit's transient messageHandlers objects", as
   Object.defineProperty(window, "webkit", {
     get: () => ({ messageHandlers: {} }),
   });
-  window.cageNativeBridge = {
+  window.orvoNativeBridge = {
     postMessage: async (request) => { calls.push(request); return "clipboard text"; },
   };
   assert.equal(nativeAvailable(), true);

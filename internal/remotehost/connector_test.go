@@ -29,7 +29,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 	"github.com/gorilla/websocket"
 	"golang.org/x/crypto/ssh"
 )
@@ -61,7 +61,7 @@ func newFixture(t *testing.T, handler http.Handler, extraHostKeys ...ssh.Signer)
 		t.Fatal(err)
 	}
 	f := &sshFixture{listener: listener, commands: make(chan string, 8), manifest: ServerManifest{APIProtocol: 1, InstanceID: strings.Repeat("a", 64), Version: "test", Platform: "linux", Runtime: "container", Origin: httpServer.URL, Ticket: strings.Repeat("t", 64), Capabilities: map[string]bool{"terminal": true}}}
-	f.profile = HostProfile{ID: newID(), Name: "fixture", Host: "127.0.0.1", Port: listener.Addr().(*net.TCPAddr).Port, User: "cage", Auth: AuthConfig{Kind: "key_file", IdentityFile: keyPath}, HostKey: &HostKey{Algorithm: hostSigner.PublicKey().Type(), Fingerprint: ssh.FingerprintSHA256(hostSigner.PublicKey())}}
+	f.profile = HostProfile{ID: newID(), Name: "fixture", Host: "127.0.0.1", Port: listener.Addr().(*net.TCPAddr).Port, User: "orvo", Auth: AuthConfig{Kind: "key_file", IdentityFile: keyPath}, HostKey: &HostKey{Algorithm: hostSigner.PublicKey().Type(), Fingerprint: ssh.FingerprintSHA256(hostSigner.PublicKey())}}
 	config := &ssh.ServerConfig{PublicKeyCallback: func(_ ssh.ConnMetadata, key ssh.PublicKey) (*ssh.Permissions, error) {
 		if string(key.Marshal()) != string(clientSigner.PublicKey().Marshal()) {
 			return nil, errors.New("wrong key")
@@ -226,7 +226,7 @@ func TestSSHSessionHTTPWebSocketSSEAndCancellation(t *testing.T) {
 		}
 	})))
 	s := connectFixture(t, f)
-	if command := <-f.commands; !strings.Contains(command, "server-entry --json") || strings.Contains(command, "'cage-cloud'") {
+	if command := <-f.commands; !strings.Contains(command, "server-entry --json") || strings.Contains(command, "'orvo-cloud'") {
 		t.Fatalf("command = %q", command)
 	}
 	req, _ := http.NewRequest("GET", s.Origin+"/check", nil)
@@ -361,8 +361,8 @@ func TestServerEntryCommandQuotesPaths(t *testing.T) {
 		t.Skip("POSIX server command is executed by the remote Linux shell")
 	}
 	dir := t.TempDir()
-	executable := filepath.Join(dir, "cage ' literal")
-	if err := os.WriteFile(executable, []byte("#!/bin/sh\nprintf '%s\\n%s\\n%s\\n' \"$CAGE_AGENTS_CONFIG\" \"$1\" \"$2\"\n"), 0700); err != nil {
+	executable := filepath.Join(dir, "orvo ' literal")
+	if err := os.WriteFile(executable, []byte("#!/bin/sh\nprintf '%s\\n%s\\n%s\\n' \"$ORVO_CONFIG\" \"$1\" \"$2\"\n"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	p := HostProfile{Name: "test", Host: "localhost", User: "user", Auth: AuthConfig{Kind: "agent"}, Executable: executable, ConfigPath: filepath.Join(dir, "a'$(touch injected).json")}
@@ -384,7 +384,7 @@ func TestServerEntryCommandQuotesPaths(t *testing.T) {
 	}
 }
 
-func TestLinuxCloudEntryChecksControlBeforeRunningCage(t *testing.T) {
+func TestLinuxCloudEntryChecksControlBeforeRunningOrvo(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("探测命令由远端 Linux shell 执行")
 	}
@@ -397,15 +397,15 @@ func TestLinuxCloudEntryChecksControlBeforeRunningCage(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 模拟旧程序的副作用，确认空配置不会产生诊断目录。
-	stub := "#!/bin/sh\nprintf '%s' \"$CAGE_AGENTS_CONFIG\" > \"$HOME/entry-ran\"\nprintf '%s' \"$CAGE_AGENTS_CONFIG\"\n"
-	if err := os.WriteFile(filepath.Join(dir, "cage"), []byte(stub), 0700); err != nil {
+	stub := "#!/bin/sh\nprintf '%s' \"$ORVO_CONFIG\" > \"$HOME/entry-ran\"\nprintf '%s' \"$ORVO_CONFIG\"\n"
+	if err := os.WriteFile(filepath.Join(dir, "orvo"), []byte(stub), 0700); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("HOME", dir)
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	envConfig := filepath.Join(profileDir, "env.json")
 	explicitConfig := dir + "/missing/../existing 'profile'/renamed.json"
-	t.Setenv("CAGE_AGENTS_CONFIG", envConfig)
+	t.Setenv("ORVO_CONFIG", envConfig)
 	for _, tc := range []struct{ name, config, want string }{
 		{"empty profile", filepath.Join(dir, "fresh", "config.json"), ""},
 		{"existing with explicit path", explicitConfig, explicitConfig},
@@ -418,7 +418,7 @@ func TestLinuxCloudEntryChecksControlBeforeRunningCage(t *testing.T) {
 			out, err := exec.Command("sh", "-c", <-f.commands).CombinedOutput()
 			if tc.want == "" {
 				if err == nil || len(out) != 0 {
-					t.Fatalf("空配置执行了 Cage：%q, %v", out, err)
+					t.Fatalf("空配置执行了 Orvo：%q, %v", out, err)
 				}
 				if _, err = os.Stat(filepath.Join(dir, "entry-ran")); !os.IsNotExist(err) {
 					t.Fatalf("空配置探测产生了副作用：%v", err)
@@ -599,7 +599,7 @@ func TestStorePreservesIndependentUpdatesAndRejectsUnsafeFiles(t *testing.T) {
 		group.Add(1)
 		go func(i int) {
 			defer group.Done()
-			_, err := NewStore(dir).Upsert(HostProfile{Name: fmt.Sprint(i), Host: "localhost", User: "cage", Auth: AuthConfig{Kind: "agent"}})
+			_, err := NewStore(dir).Upsert(HostProfile{Name: fmt.Sprint(i), Host: "localhost", User: "orvo", Auth: AuthConfig{Kind: "agent"}})
 			errs <- err
 		}(i)
 	}
@@ -655,7 +655,7 @@ func TestWindowsEntryTreatsConfigPathAsLiteral(t *testing.T) {
 	}
 	// Simulate the installed server entry and execute the actual script using PowerShell's parser.
 	cmd := exec.Command(shell, "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", `
-function cage { [Console]::WriteLine($env:CAGE_AGENTS_CONFIG); [Console]::WriteLine($args -join ' ') }
+function orvo { [Console]::WriteLine($env:ORVO_CONFIG); [Console]::WriteLine($args -join ' ') }
 & ([ScriptBlock]::Create([Text.Encoding]::Unicode.GetString([Convert]::FromBase64String($env:ENTRY_SCRIPT))))`)
 	cmd.Env = append(os.Environ(), "ENTRY_SCRIPT="+encoded)
 	output, err := cmd.CombinedOutput()

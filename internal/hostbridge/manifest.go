@@ -14,9 +14,33 @@ import (
 
 // Engines is the application version a plugin needs.
 type Engines struct {
-	// Cage is a range: >=X.Y.Z, or ^X.Y.Z for that version up to the next
+	// Orvo is a range: >=X.Y.Z, or ^X.Y.Z for that version up to the next
 	// incompatible one.
-	Cage string `json:"cage"`
+	Orvo       string `json:"orvo"`
+	vendorOnly bool
+}
+
+// UnmarshalJSON accepts the community repository's existing engine metadata
+// without exposing its vendor field as this product's identity.
+func (e *Engines) UnmarshalJSON(data []byte) error {
+	var input struct {
+		Orvo   string `json:"orvo"`
+		Vendor string `json:"cage"`
+	}
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&input); err != nil {
+		return err
+	}
+	if input.Orvo != "" && input.Vendor != "" && input.Orvo != input.Vendor {
+		return fmt.Errorf("conflicting plugin engine versions")
+	}
+	e.Orvo = input.Orvo
+	e.vendorOnly = input.Orvo == "" && input.Vendor != ""
+	if e.Orvo == "" {
+		e.Orvo = input.Vendor
+	}
+	return nil
 }
 
 // Contributes lists what a plugin adds.
@@ -278,8 +302,8 @@ func (m *Manifest) check() error {
 	switch {
 	case len(m.Command) > 0:
 		return fmt.Errorf("command belongs in contributes.mcpServers")
-	case m.Engines == nil || !engineRange.MatchString(m.Engines.Cage):
-		return fmt.Errorf("engines.cage must be >=X.Y.Z or ^X.Y.Z")
+	case m.Engines == nil || !engineRange.MatchString(m.Engines.Orvo):
+		return fmt.Errorf("engines.orvo must be >=X.Y.Z or ^X.Y.Z")
 	case m.Kind != KindHost && m.Kind != KindGuest:
 		return fmt.Errorf("kind must be host or guest")
 	case m.Kind == KindGuest && len(m.Platforms) > 0:
@@ -317,8 +341,8 @@ func (m *Manifest) check() error {
 			return fmt.Errorf("views %s: height must be between %d and %d", view.ID, floatingViewMinHeight, floatingViewMaxHeight)
 		}
 		if view.Presentation != "" || view.Width != 0 || view.Height != 0 {
-			if floor, ok := engineFloor(m.Engines.Cage); !ok || slices.Compare(floor[:], floatingViewsSince[:]) < 0 {
-				return fmt.Errorf("views %s: presentation needs engines.cage of at least %d.%d.%d", view.ID, floatingViewsSince[0], floatingViewsSince[1], floatingViewsSince[2])
+			if floor, ok := engineFloor(m.Engines.Orvo); !ok || slices.Compare(floor[:], floatingViewsSince[:]) < 0 {
+				return fmt.Errorf("views %s: presentation needs engines.orvo of at least %d.%d.%d", view.ID, floatingViewsSince[0], floatingViewsSince[1], floatingViewsSince[2])
 			}
 		}
 		for _, pattern := range view.OpenURLs {
@@ -347,8 +371,8 @@ func (m *Manifest) check() error {
 		return err
 	}
 	if len(m.Contributes.Settings) > 0 {
-		if floor, ok := engineFloor(m.Engines.Cage); !ok || slices.Compare(floor[:], settingsSince[:]) < 0 {
-			return fmt.Errorf("settings need engines.cage of at least %d.%d.%d", settingsSince[0], settingsSince[1], settingsSince[2])
+		if floor, ok := engineFloor(m.Engines.Orvo); !ok || slices.Compare(floor[:], settingsSince[:]) < 0 {
+			return fmt.Errorf("settings need engines.orvo of at least %d.%d.%d", settingsSince[0], settingsSince[1], settingsSince[2])
 		}
 		if len(m.Contributes.Settings) > 20 {
 			return fmt.Errorf("at most twenty settings")
@@ -403,10 +427,15 @@ func (m Manifest) requiredEngineFloor() [3]int {
 // plugin's engines range and any minimum version required by its declared
 // features. A build without a version always does.
 func (m Manifest) EngineSatisfied(version string) bool {
+	// Read legacy community metadata for listing, but require an explicit Orvo
+	// contract before running code against renamed APIs and environment keys.
+	if m.Engines != nil && m.Engines.vendorOnly {
+		return false
+	}
 	if version == "" {
 		return true
 	}
-	if m.Engines != nil && !engineSatisfied(m.Engines.Cage, version) {
+	if m.Engines != nil && !engineSatisfied(m.Engines.Orvo, version) {
 		return false
 	}
 	if need := m.requiredEngineFloor(); need != ([3]int{}) {

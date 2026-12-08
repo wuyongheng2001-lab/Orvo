@@ -11,8 +11,8 @@ import (
 
 	"github.com/lima-vm/lima/v2/pkg/hostagent/events"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/desktop"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/desktop"
 )
 
 // eventWatch passes the hostagent's events (one JSON object a line) to w,
@@ -29,9 +29,9 @@ type eventWatch struct {
 }
 
 func hostagentEventOutput(w io.Writer, vm string) io.Writer {
-	// Cage starts several local services together. Keep their forwarding
+	// Orvo starts several local services together. Keep their forwarding
 	// events in the hostagent log without posting a desktop alert for each.
-	if os.Getenv(cage.ConfigEnv) != "" || os.Getenv("AGENT_VM_NOTIFY") == "0" {
+	if os.Getenv(orvo.ConfigEnv) != "" || os.Getenv("AGENT_VM_NOTIFY") == "0" {
 		return w
 	}
 	return &eventWatch{w: w, vm: vm, notify: desktop.Notify}

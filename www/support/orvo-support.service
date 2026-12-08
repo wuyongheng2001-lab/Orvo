@@ -1,0 +1,23 @@
+[Unit]
+Description=Website support assistant
+After=network-online.target
+
+[Service]
+User=orvo-support
+Group=orvo-support
+Environment=HOME=/var/lib/orvo-support
+Environment=SUPPORT_LEARNING_DIR=/var/lib/orvo-support/knowledge
+Environment=SUPPORT_FEISHU_CLI=/opt/orvo-support/lark-cli
+EnvironmentFile=-/etc/orvo-support/feishu.env
+WorkingDirectory=/opt/orvo-support
+EnvironmentFile=/etc/orvo-support/model.env
+ExecStart=/opt/orvo-support/server
+Restart=on-failure
+RestartSec=4
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

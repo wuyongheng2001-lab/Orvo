@@ -45,9 +45,9 @@ test("a guest that follows its viewer renders one pixel per screen pixel", () =>
 test("fractional CSS panes on 2x displays snap to even framebuffers within exact 1:1 pixel scale", async () => {
   const previousWindow = globalThis.window;
   if (previousWindow === undefined) globalThis.window = { console, devicePixelRatio: 2 };
-  let cagePixelScale;
+  let orvoPixelScale;
   try {
-    ({ cagePixelScale } = await import("../vendor/novnc/core/cage-display.js"));
+    ({ orvoPixelScale } = await import("../vendor/novnc/core/orvo-display.js"));
   } finally {
     if (previousWindow === undefined) delete globalThis.window;
   }
@@ -57,7 +57,7 @@ test("fractional CSS panes on 2x displays snap to even framebuffers within exact
     assert.equal(geom.height % 2, 0, `height ${geom.height} for CSS ${cssH} should be even`);
     assert.equal(geom.scale, 2);
     assert.equal(
-      cagePixelScale(geom.width, geom.height, cssW, cssH, 2),
+      orvoPixelScale(geom.width, geom.height, cssW, cssH, 2),
       0.5,
       `even framebuffer ${geom.width}x${geom.height} must stay within 1:1 exact fit for ${cssW}x${cssH}`,
     );
@@ -256,7 +256,7 @@ function displayFixture({ ratio = 2, framebuffer = { width: 0, height: 0 } } = {
     addEventListener: (type, listener) => listeners.add(listener),
     removeEventListener: (type, listener) => listeners.delete(listener),
   };
-  const client = { cageFramebufferSize: framebuffer, scaleViewport: false };
+  const client = { orvoFramebufferSize: framebuffer, scaleViewport: false };
   return {
     view, container, client, observers, listeners,
     click: () => { for (const listener of listeners) listener(); },
@@ -330,7 +330,7 @@ test("a guest that kept another size is asked again, at most every three seconds
     await pause(50);
     assert.equal(requests, 3);
     // A matching framebuffer is left alone.
-    fixture.client.cageFramebufferSize = { width: 2000, height: 1400 };
+    fixture.client.orvoFramebufferSize = { width: 2000, height: 1400 };
     fixture.advance(3000);
     fixture.click();
     await pause(50);
@@ -340,15 +340,15 @@ test("a guest that kept another size is asked again, at most every three seconds
 
 test("Linux X11 host DPI scale updates guest density while keeping a 1:1 physical framebuffer", async () => {
   assert.equal(hostDisplayScale({}), 1);
-  assert.equal(hostDisplayScale({ cageHostDisplayScale: 0.5 }), 1);
-  assert.equal(hostDisplayScale({ cageHostDisplayScale: 1.5 }), 1.5);
-  assert.equal(hostDisplayScale({ cageHostDisplayScale: 8 }), 4);
+  assert.equal(hostDisplayScale({ orvoHostDisplayScale: 0.5 }), 1);
+  assert.equal(hostDisplayScale({ orvoHostDisplayScale: 1.5 }), 1.5);
+  assert.equal(hostDisplayScale({ orvoHostDisplayScale: 8 }), 4);
 
   const fixture = displayFixture({ ratio: 1 });
   const scaleListeners = new Set();
-  fixture.view.cageHostDisplayScale = 1.5;
-  fixture.view.addEventListener = (type, fn) => { if (type === "cage-display-scale") scaleListeners.add(fn); };
-  fixture.view.removeEventListener = (type, fn) => { if (type === "cage-display-scale") scaleListeners.delete(fn); };
+  fixture.view.orvoHostDisplayScale = 1.5;
+  fixture.view.addEventListener = (type, fn) => { if (type === "orvo-display-scale") scaleListeners.add(fn); };
+  fixture.view.removeEventListener = (type, fn) => { if (type === "orvo-display-scale") scaleListeners.delete(fn); };
   const requests = [];
   const sizing = followDisplaySize({
     ...fixture, desktop: true, density: 2, follow: true,
@@ -357,7 +357,7 @@ test("Linux X11 host DPI scale updates guest density while keeping a 1:1 physica
   try {
     await pause(200);
     assert.deepEqual(requests, [{ width: 1000, height: 700, scale: 1.5 }]);
-    fixture.view.cageHostDisplayScale = 1.25;
+    fixture.view.orvoHostDisplayScale = 1.25;
     for (const fn of scaleListeners) fn();
     await pause(200);
     assert.deepEqual(requests.at(-1), { width: 1000, height: 700, scale: 1.25 });
@@ -366,7 +366,7 @@ test("Linux X11 host DPI scale updates guest density while keeping a 1:1 physica
 
   // Legacy fixed-density guests ignore hostDisplayScale and keep their CSS size.
   const fixedFixture = displayFixture({ ratio: 1 });
-  fixedFixture.view.cageHostDisplayScale = 1.5;
+  fixedFixture.view.orvoHostDisplayScale = 1.5;
   const fixedRequests = [];
   const fixedSizing = followDisplaySize({
     ...fixedFixture, desktop: true, density: 1, follow: false,
@@ -380,7 +380,7 @@ test("Linux X11 host DPI scale updates guest density while keeping a 1:1 physica
 
 test("Linux fractional DPI follows short and narrow browser panes without enlarging the framebuffer", async () => {
   const fixture = displayFixture({ ratio: 1 });
-  fixture.view.cageHostDisplayScale = 1.5;
+  fixture.view.orvoHostDisplayScale = 1.5;
   let pane = {width: 800, height: 300};
   fixture.container.getBoundingClientRect = () => pane;
   const requests = [];

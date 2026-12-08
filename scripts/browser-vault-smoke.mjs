@@ -1,9 +1,9 @@
 // Real Chromium, isolated profile, intercepted HTTPS fixtures; no personal sites.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { BrowserVault } from "../internal/cage/browser-vault.mjs";
+import { BrowserVault } from "../internal/orvo/browser-vault.mjs";
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.CAGE_PLAYWRIGHT_MODULE || "playwright");
+const { chromium } = require(process.env.ORVO_PLAYWRIGHT_MODULE || "playwright");
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext();
 const page = await context.newPage();

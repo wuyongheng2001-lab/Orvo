@@ -31,7 +31,7 @@ test('a subtest is matched with its own reason', () => {
   const output = [
     '=== RUN   TestRelay',
     '=== RUN   TestRelay/live',
-    '    relay_test.go:424: set CAGE_TEST_REAL_MIHOMO or provide the bundled Mihomo binary',
+    '    relay_test.go:424: set ORVO_TEST_REAL_MIHOMO or provide the bundled Mihomo binary',
     '=== RUN   TestRelay/static',
     '    relay_test.go:90: no non-loopback IPv4 interface',
     '--- PASS: TestRelay (0.00s)',

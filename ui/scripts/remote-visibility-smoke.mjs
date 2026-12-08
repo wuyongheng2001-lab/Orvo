@@ -5,12 +5,12 @@ import fs from "node:fs/promises";
 import { createWorkbench } from "./workbench-fixture.mjs";
 
 const { startDisplay } = await import("./rfb-wire-fixture.mjs");
-const display = await startDisplay(process.env.CAGE_UI_URL || "http://127.0.0.1:5199");
+const display = await startDisplay(process.env.ORVO_UI_URL || "http://127.0.0.1:5199");
 const fixture = await createWorkbench({
   mockWebSockets: false,
   url: display.url,
   beforeNavigate: page => page.addInitScript(() => {
-    localStorage.setItem("cage-browser-tab-layout", JSON.stringify("vertical"));
+    localStorage.setItem("orvo-browser-tab-layout", JSON.stringify("vertical"));
   }),
 });
 const { page, state, browser, errors } = fixture;
@@ -21,8 +21,8 @@ page.on("console", (message) => {
   if (message.type() === "error") browserErrors.push(message.text());
 });
 try {
-  await page.getByRole("button", { name: "启动 Cage 环境", exact: true }).click();
-  await page.getByRole("heading", { name: "Cage 环境已就绪", exact: true }).waitFor();
+  await page.getByRole("button", { name: "启动 Orvo 环境", exact: true }).click();
+  await page.getByRole("heading", { name: "Orvo 环境已就绪", exact: true }).waitFor();
   await page.getByRole("button", { name: "打开浏览器", exact: true }).click();
   await page.waitForFunction(() => Boolean(document.querySelector(".remote-canvas canvas")));
   await page.getByText("正在连接画面", { exact: true }).waitFor({ state: "hidden" });
@@ -70,7 +70,7 @@ try {
   await new Promise((resolve) => setTimeout(resolve, 1000));
   report.hiddenFrames = report.frames - hiddenStart;
   report.visibleFrames = before;
-  if (!process.env.CAGE_PERF_BASELINE) {
+  if (!process.env.ORVO_PERF_BASELINE) {
     assert.equal(report.hiddenFrames, 0, "hidden workbench continued receiving frames");
     assert.ok(report.closed > 0, "display connection was not closed");
   }
@@ -81,26 +81,26 @@ try {
   const resumed = report.frames;
   await new Promise((resolve) => setTimeout(resolve, 250));
   assert.ok(report.frames > resumed, "display frames did not resume");
-  if (!process.env.CAGE_PERF_BASELINE) {
+  if (!process.env.ORVO_PERF_BASELINE) {
     await page.evaluate(() => {
-      window.cageWindowVisible = false;
-      window.dispatchEvent(new Event("cage-window-visibility"));
+      window.orvoWindowVisible = false;
+      window.dispatchEvent(new Event("orvo-window-visibility"));
     });
     await new Promise((resolve) => setTimeout(resolve, 300));
     const paused = report.frames;
     await new Promise((resolve) => setTimeout(resolve, 300));
     assert.equal(report.frames, paused, "occluded native window continued receiving frames");
     await page.evaluate(() => {
-      window.cageWindowVisible = true;
-      window.dispatchEvent(new Event("cage-window-visibility"));
+      window.orvoWindowVisible = true;
+      window.dispatchEvent(new Event("orvo-window-visibility"));
     });
     await page.getByText("正在连接画面", { exact: true }).waitFor({ state: "hidden" });
     await new Promise((resolve) => setTimeout(resolve, 250));
     assert.ok(report.frames > paused, "native window visibility did not resume frames");
   }
   report.checks.push("real RFB frames", "tabs preserved", "frames resumed");
-  if (!process.env.CAGE_PERF_BASELINE) report.checks.push("hidden frames stopped", "native occlusion paused");
-  const soakSeconds = Number(process.env.CAGE_PERF_SOAK_SECONDS || 0);
+  if (!process.env.ORVO_PERF_BASELINE) report.checks.push("hidden frames stopped", "native occlusion paused");
+  const soakSeconds = Number(process.env.ORVO_PERF_SOAK_SECONDS || 0);
   if (soakSeconds > 0) {
     const session = await page.context().newCDPSession(page);
     await session.send("Performance.enable");
@@ -108,18 +108,18 @@ try {
     const started = Date.now();
     while ((Date.now() - started) / 1000 < soakSeconds) {
       const beforeResume = report.frames;
-      await page.evaluate(() => { window.cageWindowVisible = true; window.dispatchEvent(new Event("cage-window-visibility")); });
+      await page.evaluate(() => { window.orvoWindowVisible = true; window.dispatchEvent(new Event("orvo-window-visibility")); });
       await page.getByText("正在连接画面", { exact: true }).waitFor({ state: "hidden" });
       await new Promise((resolve) => setTimeout(resolve, 1000));
       assert.ok(report.frames > beforeResume, "soak: visible display did not resume frames");
-      await page.evaluate(() => { window.cageWindowVisible = false; window.dispatchEvent(new Event("cage-window-visibility")); });
+      await page.evaluate(() => { window.orvoWindowVisible = false; window.dispatchEvent(new Event("orvo-window-visibility")); });
       await new Promise((resolve) => setTimeout(resolve, 500));
       const hidden = report.frames;
       await new Promise((resolve) => setTimeout(resolve, 8500));
       assert.equal(report.frames, hidden, "soak: frames continued in hidden window");
       const { metrics } = await session.send("Performance.getMetrics");
       report.soak.push({ seconds: (Date.now() - started) / 1000, ...Object.fromEntries(metrics.filter((x) => ["JSHeapUsedSize", "JSHeapTotalSize", "TaskDuration", "Documents", "Nodes"].includes(x.name)).map((x) => [x.name, x.value])) });
-      if (process.env.CAGE_PERF_REPORT) await fs.writeFile(process.env.CAGE_PERF_REPORT, JSON.stringify(report, null, 2));
+      if (process.env.ORVO_PERF_REPORT) await fs.writeFile(process.env.ORVO_PERF_REPORT, JSON.stringify(report, null, 2));
     }
     report.checks.push(`${soakSeconds}s repeated display reconnect soak`);
     await session.detach();
@@ -132,7 +132,7 @@ try {
   assert.equal(await rail.isVisible(), false, "the browser tab rail remained visible in the terminal");
   assert.deepEqual(errors, []);
   report.checks.push("held keys released on entering settings", "vertical browser rail hidden in terminal");
-  const output = process.env.CAGE_PERF_REPORT;
+  const output = process.env.ORVO_PERF_REPORT;
   if (output) await fs.writeFile(output, JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report));
 } catch (error) {

@@ -3,29 +3,29 @@
 import { clientStorageKey } from "./client-context.mjs";
 
 export const agentClientPreferences = Object.freeze([
-  { key: "cage-active", scoped: true, format: "string", description: "当前标签 ID" },
-  { key: "cage-sidebar-collapsed", scoped: true, format: "JSON boolean", description: "侧栏收起状态" },
-  { key: "cage-browser-tab-layout", scoped: true, format: 'JSON "horizontal" | "vertical"', description: "浏览器标签排列" },
-  { key: "cage-tab-layout", scoped: true, format: "JSON object", description: "按工作区保存的标签名称、固定与顺序" },
-  { key: "cage-keyboard", scoped: true, remoteOnly: true, format: 'string "mac" | "native"', description: "远端环境在当前客户端的快捷键习惯；本机使用 settings.keyboard" },
-  { key: "cage.audio", scoped: false, format: "JSON {muted:boolean, volume:number 0..1}", description: "当前客户端的声音偏好" },
-  { key: "cage-desktop-zoom", scoped: false, format: "string number: 0.75, 0.9, 1, 1.1, 1.25, 1.5", description: "Claude Desktop 显示比例" },
-  { key: "cage-recent-environment", scoped: false, format: "string", description: "最近选择的 local 或主机 ID" },
+  { key: "orvo-active", scoped: true, format: "string", description: "当前标签 ID" },
+  { key: "orvo-sidebar-collapsed", scoped: true, format: "JSON boolean", description: "侧栏收起状态" },
+  { key: "orvo-browser-tab-layout", scoped: true, format: 'JSON "horizontal" | "vertical"', description: "浏览器标签排列" },
+  { key: "orvo-tab-layout", scoped: true, format: "JSON object", description: "按工作区保存的标签名称、固定与顺序" },
+  { key: "orvo-keyboard", scoped: true, remoteOnly: true, format: 'string "mac" | "native"', description: "远端环境在当前客户端的快捷键习惯；本机使用 settings.keyboard" },
+  { key: "orvo.audio", scoped: false, format: "JSON {muted:boolean, volume:number 0..1}", description: "当前客户端的声音偏好" },
+  { key: "orvo-desktop-zoom", scoped: false, format: "string number: 0.75, 0.9, 1, 1.1, 1.25, 1.5", description: "应用显示比例" },
+  { key: "orvo-recent-environment", scoped: false, format: "string", description: "最近选择的 local 或主机 ID" },
 ]);
 
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 function validPreference(key, raw) {
   if (raw === null) return true;
   if (typeof raw !== "string") return false;
-  if (["cage-active", "cage-recent-environment"].includes(key)) return true;
-  if (key === "cage-keyboard") return ["mac", "native"].includes(raw);
-  if (key === "cage-desktop-zoom") return [0.75, 0.9, 1, 1.1, 1.25, 1.5].includes(Number(raw));
+  if (["orvo-active", "orvo-recent-environment"].includes(key)) return true;
+  if (key === "orvo-keyboard") return ["mac", "native"].includes(raw);
+  if (key === "orvo-desktop-zoom") return [0.75, 0.9, 1, 1.1, 1.25, 1.5].includes(Number(raw));
   let value;
   try { value = JSON.parse(raw); } catch { return false; }
-  if (key === "cage-sidebar-collapsed") return typeof value === "boolean";
-  if (key === "cage-browser-tab-layout") return ["horizontal", "vertical"].includes(value);
-  if (key === "cage.audio") return object(value) && typeof value.muted === "boolean" && Number.isFinite(value.volume) && value.volume >= 0 && value.volume <= 1 && Object.keys(value).every(field => ["muted", "volume"].includes(field));
-  if (key === "cage-tab-layout") {
+  if (key === "orvo-sidebar-collapsed") return typeof value === "boolean";
+  if (key === "orvo-browser-tab-layout") return ["horizontal", "vertical"].includes(value);
+  if (key === "orvo.audio") return object(value) && typeof value.muted === "boolean" && Number.isFinite(value.volume) && value.volume >= 0 && value.volume <= 1 && Object.keys(value).every(field => ["muted", "volume"].includes(field));
+  if (key === "orvo-tab-layout") {
     if (!object(value)) return false;
     return Object.values(value).every(workspace => object(workspace) && Object.entries(workspace).every(([id, metadata]) => {
       if (id === "order") return Array.isArray(metadata) && metadata.every(item => typeof item === "string");
@@ -105,10 +105,10 @@ export function createAgentNativeConsumer({ api, native, nativeAvailable, getCon
   const registerWindow = async () => {
     const entry = await native("refreshSession");
     let url;
-    try { url = new URL(entry?.url); } catch { throw new Error("无法验证原生窗口入口，请重新连接 Cage。"); }
-    if (url.origin !== getOrigin() || !url.hash.slice(1)) throw new Error("原生窗口入口已改变；未把验证票据发送到其他地址，请重新连接 Cage。");
+    try { url = new URL(entry?.url); } catch { throw new Error("无法验证原生窗口入口，请重新连接 Orvo。"); }
+    if (url.origin !== getOrigin() || !url.hash.slice(1)) throw new Error("原生窗口入口已改变；未把验证票据发送到其他地址，请重新连接 Orvo。");
     const value = await api("/agent/native/window", { ticket: url.hash.slice(1) });
-    if (typeof value?.window_proof !== "string" || !value.window_proof) throw new Error("原生窗口认证未完成，请重新连接 Cage。");
+    if (typeof value?.window_proof !== "string" || !value.window_proof) throw new Error("原生窗口认证未完成，请重新连接 Orvo。");
     proof = value.window_proof;
   };
   const poll = async () => {
@@ -122,7 +122,7 @@ export function createAgentNativeConsumer({ api, native, nativeAvailable, getCon
         if (stopped) return;
         const started = now();
         const path = waitSeconds > 0 ? `/agent/native?consumer=window&wait=${waitSeconds}` : "/agent/native?consumer=window";
-        const item = await api(path, undefined, undefined, { "X-Cage-Agent-Window": proof });
+        const item = await api(path, undefined, undefined, { "X-Orvo-Agent-Window": proof });
         if (item?.id) {
           nextDelay = 0;
           if (stopped) {
@@ -141,7 +141,7 @@ export function createAgentNativeConsumer({ api, native, nativeAvailable, getCon
       }
       if (completion) {
         const pending = completion;
-        await api(`/agent/native/${encodeURIComponent(pending.id)}/complete`, pending.body, undefined, { "X-Cage-Agent-Window": proof });
+        await api(`/agent/native/${encodeURIComponent(pending.id)}/complete`, pending.body, undefined, { "X-Orvo-Agent-Window": proof });
         completion = undefined;
         if (pending.reload && !stopped) { stopped = true; reload(); }
       }
@@ -177,7 +177,7 @@ export function installAgentNativeConsumer(dependencies, environment = globalThi
   });
   installedConsumer = consumer;
   const start = () => { if (dependencies.nativeAvailable()) consumer.start(); };
-  environment.window.addEventListener("cage-session-ready", start);
+  environment.window.addEventListener("orvo-session-ready", start);
   environment.window.addEventListener("pagehide", () => consumer.stop());
   environment.window.addEventListener("pageshow", start);
   // A fresh launch URL must first be exchanged by ClientRoot/AccountProvider.

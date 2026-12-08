@@ -5,14 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestprofile"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestprofile"
 	"io"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 	"github.com/lima-vm/lima/v2/pkg/guestidentity"
 )
 
@@ -52,7 +52,7 @@ func (r *Runtime) Prepare(ctx context.Context, log io.Writer) error {
 		return err
 	}
 	if !rootless {
-		return errors.New("Cage 只允许使用独立 rootless 容器引擎")
+		return errors.New("Orvo 只允许使用独立 rootless 容器引擎")
 	}
 	if err := r.ensureResourceSlice(ctx); err != nil {
 		return err
@@ -109,7 +109,7 @@ func (r *Runtime) Prepare(ctx context.Context, log io.Writer) error {
 		return err
 	}
 	if log != nil {
-		fmt.Fprintln(log, "Cage container prepared with a persistent filesystem and no default network.")
+		fmt.Fprintln(log, "Orvo container prepared with a persistent filesystem and no default network.")
 	}
 	return nil
 }

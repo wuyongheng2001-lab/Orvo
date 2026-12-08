@@ -22,7 +22,7 @@ func TestAccountDesktopResizeScriptReachesTheInstanceDisplay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	root, err := os.MkdirTemp(filepath.Dir(executable), "cage-instance-resize-")
+	root, err := os.MkdirTemp(filepath.Dir(executable), "orvo-instance-resize-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,12 +44,12 @@ func TestAccountDesktopResizeScriptReachesTheInstanceDisplay(t *testing.T) {
 		data, _ := os.ReadFile(path)
 		return string(data)
 	}
-	t.Setenv("CAGE_RESIZE_FIXTURE", root)
-	write(filepath.Join(bin, "systemctl"), "#!/bin/sh\ncat \"$CAGE_RESIZE_FIXTURE/main-pid\"\n", 0o700)
+	t.Setenv("ORVO_RESIZE_FIXTURE", root)
+	write(filepath.Join(bin, "systemctl"), "#!/bin/sh\ncat \"$ORVO_RESIZE_FIXTURE/main-pid\"\n", 0o700)
 	// The stand-in enters nothing: it records the namespace request and runs the command.
-	write(filepath.Join(bin, "sudo"), "#!/bin/sh\necho \"$*\" >> \"$CAGE_RESIZE_FIXTURE/sudo\"\nwhile [ \"$1\" != -- ]; do shift; done\nshift\nexec \"$@\"\n", 0o700)
-	write(filepath.Join(bin, "xrandr"), "#!/bin/sh\necho \"$DISPLAY $XAUTHORITY $*\" >> \"$CAGE_RESIZE_FIXTURE/modes\"\n", 0o700)
-	write(filepath.Join(bin, "xsettingsd"), "#!/bin/sh\ntrap 'echo reload >> \"$CAGE_RESIZE_FIXTURE/reloads\"' HUP\nwhile :; do sleep 1 & wait $!; done\n", 0o700)
+	write(filepath.Join(bin, "sudo"), "#!/bin/sh\necho \"$*\" >> \"$ORVO_RESIZE_FIXTURE/sudo\"\nwhile [ \"$1\" != -- ]; do shift; done\nshift\nexec \"$@\"\n", 0o700)
+	write(filepath.Join(bin, "xrandr"), "#!/bin/sh\necho \"$DISPLAY $XAUTHORITY $*\" >> \"$ORVO_RESIZE_FIXTURE/modes\"\n", 0o700)
+	write(filepath.Join(bin, "xsettingsd"), "#!/bin/sh\ntrap 'echo reload >> \"$ORVO_RESIZE_FIXTURE/reloads\"' HUP\nwhile :; do sleep 1 & wait $!; done\n", 0o700)
 	write(filepath.Join(root, "main-pid"), "4242\n", 0o600)
 	write(filepath.Join(run, "display"), "3\n", 0o600)
 	resize := func(scale string) (string, error) {

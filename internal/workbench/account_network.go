@@ -18,9 +18,9 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 )
 
 //go:embed account-network.sh
@@ -247,7 +247,7 @@ func (s *Server) ensureAccountNetwork(ctx context.Context, id, node string) erro
 	m := &s.accountNetworks
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	gate, err := cage.OpenGateClient(s.instanceDir())
+	gate, err := orvo.OpenGateClient(s.instanceDir())
 	if err != nil {
 		return err
 	}
@@ -255,7 +255,7 @@ func (s *Server) ensureAccountNetwork(ctx context.Context, id, node string) erro
 	if err != nil {
 		diagnostics.Log("warn", "account-network", fmt.Sprintf("prepare node failed err=%v", err))
 		return &accountRouteError{
-			message: "账号节点尚未就绪，请更新 Cage 环境并应用代理配置",
+			message: "账号节点尚未就绪，请更新 Orvo 环境并应用代理配置",
 			cause:   err,
 		}
 	}
@@ -510,8 +510,8 @@ func (s *Server) routeSelected(ctx context.Context, a claudeAccount, command str
 // environment's timezone rather than blocking the command.
 func accountTimezoneEnvironment(tz string) string {
 	return `environment=/etc/workbench/environment
-if [ ! -f "$environment" ] && [ -f /etc/claude-cage/environment ]; then
-  environment=/etc/claude-cage/environment
+if [ ! -f "$environment" ] && [ -f /etc/orvo/environment ]; then
+  environment=/etc/orvo/environment
 fi
 if [ -f "$environment" ] && account_environment=$(mktemp /run/account-environment.XXXXXX); then
   { grep -v '^TZ=' "$environment" || [ $? -eq 1 ]; } >"$account_environment" &&

@@ -3,7 +3,7 @@ import test from "node:test";
 import { initializationDirectoryLocked, storageFormLocked } from "./storage-controls.mjs";
 
 test("a deleted environment folder keeps the settings control usable during another job", () => {
-  const location = { directory: "D:\\Cage\\CageData", missing: true };
+  const location = { directory: "D:\\Orvo\\OrvoData", missing: true };
   const job = { running: true, kind: "start" };
   assert.equal(storageFormLocked({ submitting: false, pending: null, job, location }), false);
   assert.equal(storageFormLocked({ submitting: true, pending: null, job, location }), true);
@@ -16,7 +16,7 @@ test("a deleted environment folder keeps the settings control usable during anot
 });
 
 test("an existing environment folder still waits for a running job", () => {
-  const location = { directory: "/data/cage", missing: false };
+  const location = { directory: "/data/orvo", missing: false };
   assert.equal(storageFormLocked({
     submitting: false,
     pending: null,
@@ -30,11 +30,11 @@ test("an existing environment folder still waits for a running job", () => {
 test("first-run storage stays editable after the recorded directory is deleted", () => {
   assert.equal(initializationDirectoryLocked({
     disabled: false,
-    value: { location: { has_environment: true, missing: true, directory: "D:\\Cage\\CageData" } },
+    value: { location: { has_environment: true, missing: true, directory: "D:\\Orvo\\OrvoData" } },
   }), false);
   assert.equal(initializationDirectoryLocked({
     disabled: false,
-    value: { location: { has_environment: true, directory: "D:\\Cage\\CageData" } },
+    value: { location: { has_environment: true, directory: "D:\\Orvo\\OrvoData" } },
   }), true);
   assert.equal(initializationDirectoryLocked({ disabled: true, value: { location: { missing: true } } }), true);
   assert.equal(initializationDirectoryLocked({ disabled: false, value: null }), true);

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func TestLinuxDNSRequiresTCPObservations(t *testing.T) {
@@ -25,8 +25,8 @@ func TestLinuxBoundaryRequiresEveryObservation(t *testing.T) {
 		"dns_udp_attempted": true, "dns_tcp_connected": false, "dot_connected": false,
 		"resolvers": map[string]any{"count": 1, "confined": true}, "ipv6_global_addresses": 0,
 	}
-	before := cage.GateStatus{}
-	after := cage.GateStatus{PolicyVerified: true}
+	before := orvo.GateStatus{}
+	after := orvo.GateStatus{PolicyVerified: true}
 	after.Counters.IPv6Denied = 1
 	s := &Server{}
 	for _, field := range []string{"link_local_connected", "proxy_endpoint_connected", "dns_tcp_connected", "dot_connected", "resolvers", "ipv6_global_addresses"} {
@@ -80,8 +80,8 @@ func TestLinuxBoundaryRequiresEveryObservation(t *testing.T) {
 
 func TestIPv6DenialCannotReplaceLinuxAddressEvidence(t *testing.T) {
 	s := &Server{}
-	before := cage.GateStatus{}
-	after := cage.GateStatus{PolicyVerified: true}
+	before := orvo.GateStatus{}
+	after := orvo.GateStatus{PolicyVerified: true}
 	after.Counters.IPv6Denied = 1
 	for _, addresses := range []*int{nil, intp(-1), intp(1), intp(0)} {
 		v := guestObservation{IPv6GlobalAddresses: addresses, IPv6DefaultRoutes: 1}
@@ -91,7 +91,7 @@ func TestIPv6DenialCannotReplaceLinuxAddressEvidence(t *testing.T) {
 		}
 	}
 	v := guestObservation{IPv6GlobalAddresses: intp(0)}
-	if !s.ipv6PolicyVerified(v, before, cage.GateStatus{PolicyVerified: true}, true) {
+	if !s.ipv6PolicyVerified(v, before, orvo.GateStatus{PolicyVerified: true}, true) {
 		t.Fatal("zero addresses and routes rejected")
 	}
 	v.IPv6Connected = true

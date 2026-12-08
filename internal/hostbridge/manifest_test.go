@@ -18,7 +18,7 @@ const tailscaleManifest = `{
   "version": "1.104.5-1",
   "description": "Joins a private network.",
   "icon": "icon.svg",
-  "engines": { "cage": "^1.0.0" },
+  "engines": { "orvo": "^1.0.0" },
   "kind": "guest",
   "permissions": ["network"],
   "activationEvents": ["onStartupFinished", "onView:tailscale", "onUri:tailscale"],
@@ -54,7 +54,7 @@ func TestManifestSecondFormat(t *testing.T) {
 	broken := map[string][2]string{
 		"unknown field in a view":      {`"server": "node",`, `"server": "node", "unknown": 3,`},
 		"unknown field at the top":     {`"kind": "guest",`, `"kind": "guest", "main": "x",`},
-		"engines missing":              {`"engines": { "cage": "^1.0.0" },`, ``},
+		"engines missing":              {`"engines": { "orvo": "^1.0.0" },`, ``},
 		"engines range":                {`^1.0.0`, `~1.0.0`},
 		"engines partial version":      {`^1.0.0`, `>=1.0`},
 		"kind":                         {`"kind": "guest"`, `"kind": "both"`},
@@ -93,7 +93,7 @@ func TestManifestSecondFormat(t *testing.T) {
 		}
 	}
 	// What the first format never had stays out of it.
-	for _, extra := range []string{`"kind":"guest"`, `"engines":{"cage":">=0.1.0"}`, `"activationEvents":["onStartupFinished"]`} {
+	for _, extra := range []string{`"kind":"guest"`, `"engines":{"orvo":">=0.1.0"}`, `"activationEvents":["onStartupFinished"]`} {
 		if _, err := parseManifest([]byte(`{"name":"clock","version":"1","description":"A plugin.","permissions":[],"command":["x"],` + extra + `}`)); err == nil {
 			t.Errorf("first format accepted %s", extra)
 		}
@@ -110,22 +110,22 @@ func TestManifestSecondFormat(t *testing.T) {
 		}
 	}
 	// A page alone, with nothing to call, is a plugin too.
-	if _, err := parseManifest([]byte(`{"name":"notes","version":"1","description":"A plugin.","permissions":[],"engines":{"cage":">=0.1.0"},"kind":"host",
+	if _, err := parseManifest([]byte(`{"name":"notes","version":"1","description":"A plugin.","permissions":[],"engines":{"orvo":">=0.1.0"},"kind":"host",
 		"contributes":{"views":[{"id":"notes","title":"Notes","entry":"index.html"}]}}`)); err != nil {
 		t.Errorf("static page: %v", err)
 	}
 	// A floating view declares presentation: "floating" with optional dimensions and needs >=0.2.1.
-	floating, err := parseManifest([]byte(`{"name":"hud","version":"1","description":"A floating view.","permissions":[],"engines":{"cage":">=0.2.1"},"kind":"guest",
+	floating, err := parseManifest([]byte(`{"name":"hud","version":"1","description":"A floating view.","permissions":[],"engines":{"orvo":">=0.2.1"},"kind":"guest",
 		"contributes":{"views":[{"id":"hud","title":"HUD","entry":"view/index.html","presentation":"floating","width":312,"height":260}]}}`))
 	if err != nil || floating.Contributes.Views[0].Presentation != ViewPresentationFloating || floating.Contributes.Views[0].Width != 312 || floating.Contributes.Views[0].Height != 260 {
 		t.Errorf("floating view: %+v %v", floating, err)
 	}
 	for name, raw := range map[string]string{
-		"floating needs 0.2.1":      `{"name":"hud","version":"1","description":"A floating view.","permissions":[],"engines":{"cage":">=0.2.0"},"kind":"guest","contributes":{"views":[{"id":"hud","title":"HUD","entry":"view/index.html","presentation":"floating"}]}}`,
-		"unknown presentation":      `{"name":"hud","version":"1","description":"A floating view.","permissions":[],"engines":{"cage":">=0.2.1"},"kind":"guest","contributes":{"views":[{"id":"hud","title":"HUD","entry":"view/index.html","presentation":"modal"}]}}`,
-		"width on page view":        `{"name":"hud","version":"1","description":"A floating view.","permissions":[],"engines":{"cage":">=0.2.0"},"kind":"guest","contributes":{"views":[{"id":"hud","title":"HUD","entry":"view/index.html","width":320}]}}`,
-		"width too small":           `{"name":"hud","version":"1","description":"A floating view.","permissions":[],"engines":{"cage":">=0.2.1"},"kind":"guest","contributes":{"views":[{"id":"hud","title":"HUD","entry":"view/index.html","presentation":"floating","width":120}]}}`,
-		"height too large":          `{"name":"hud","version":"1","description":"A floating view.","permissions":[],"engines":{"cage":">=0.2.1"},"kind":"guest","contributes":{"views":[{"id":"hud","title":"HUD","entry":"view/index.html","presentation":"floating","height":900}]}}`,
+		"floating needs 0.2.1":      `{"name":"hud","version":"1","description":"A floating view.","permissions":[],"engines":{"orvo":">=0.2.0"},"kind":"guest","contributes":{"views":[{"id":"hud","title":"HUD","entry":"view/index.html","presentation":"floating"}]}}`,
+		"unknown presentation":      `{"name":"hud","version":"1","description":"A floating view.","permissions":[],"engines":{"orvo":">=0.2.1"},"kind":"guest","contributes":{"views":[{"id":"hud","title":"HUD","entry":"view/index.html","presentation":"modal"}]}}`,
+		"width on page view":        `{"name":"hud","version":"1","description":"A floating view.","permissions":[],"engines":{"orvo":">=0.2.0"},"kind":"guest","contributes":{"views":[{"id":"hud","title":"HUD","entry":"view/index.html","width":320}]}}`,
+		"width too small":           `{"name":"hud","version":"1","description":"A floating view.","permissions":[],"engines":{"orvo":">=0.2.1"},"kind":"guest","contributes":{"views":[{"id":"hud","title":"HUD","entry":"view/index.html","presentation":"floating","width":120}]}}`,
+		"height too large":          `{"name":"hud","version":"1","description":"A floating view.","permissions":[],"engines":{"orvo":">=0.2.1"},"kind":"guest","contributes":{"views":[{"id":"hud","title":"HUD","entry":"view/index.html","presentation":"floating","height":900}]}}`,
 	} {
 		if _, err := parseManifest([]byte(raw)); err == nil {
 			t.Errorf("%s: accepted", name)
@@ -163,7 +163,7 @@ func TestLoadPluginsLeavesOutWhatCannotRun(t *testing.T) {
 		}
 	}
 	v2 := func(name, kind, engine, scheme string) string {
-		return `{"name":"` + name + `","version":"1","description":"A plugin.","permissions":[],"engines":{"cage":"` + engine + `"},"kind":"` + kind + `",
+		return `{"name":"` + name + `","version":"1","description":"A plugin.","permissions":[],"engines":{"orvo":"` + engine + `"},"kind":"` + kind + `",
 			"contributes":{"mcpServers":[{"id":"main","command":["/nonexistent/program"]}],"uriHandlers":[{"scheme":"` + scheme + `","server":"main","tool":"open"}]}}`
 	}
 	write("a-guest", v2("a-guest", "guest", ">=0.1.0", "alpha"))
@@ -189,11 +189,11 @@ func TestMarketPicksTheEntryForThisSystem(t *testing.T) {
 	}
 	index := `{"version":1,"plugins":[` + strings.Join([]string{
 		entry("tool", `,"target":"`+other+`"`),
-		entry("tool", `,"target":"`+Target(KindHost)+`","displayName":"Tool","engines":{"cage":">=9.0.0"}`),
-		entry("page", `,"kind":"guest","target":"`+Target(KindGuest)+`","engines":{"cage":">=0.1.0"}`),
+		entry("tool", `,"target":"`+Target(KindHost)+`","displayName":"Tool","engines":{"orvo":">=9.0.0"}`),
+		entry("page", `,"kind":"guest","target":"`+Target(KindGuest)+`","engines":{"orvo":">=0.1.0"}`),
 		entry("bad-kind", `,"kind":"both"`),
 		entry("bad-target", `,"target":"plan9-mips"`),
-		entry("bad-engine", `,"engines":{"cage":"latest"}`),
+		entry("bad-engine", `,"engines":{"orvo":"latest"}`),
 	}, ",") + `]}`
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(strings.ReplaceAll(index, "PREFIX", "http://"+r.Host+"/dist/")))
@@ -223,7 +223,7 @@ func TestLoadPluginsRunsGuestPluginsWhereTold(t *testing.T) {
 	if err := InstallFromCatalog("clock", dir); err != nil {
 		t.Fatal(err)
 	}
-	manifest := `{"name":"clock","version":"1","description":"Tells the time.","permissions":[],"engines":{"cage":">=0.1.0"},"kind":"guest",
+	manifest := `{"name":"clock","version":"1","description":"Tells the time.","permissions":[],"engines":{"orvo":">=0.1.0"},"kind":"guest",
 		"contributes":{"mcpServers":[{"id":"main","command":["python3","server.py"]}]}}`
 	if err := os.WriteFile(filepath.Join(dir, "clock", ManifestFile), []byte(manifest), 0o644); err != nil {
 		t.Fatal(err)
@@ -268,13 +268,13 @@ func TestLoadPluginsCanLeaveHostPluginsOut(t *testing.T) {
 func TestEngineSatisfiedEnforcesFeatureFloors(t *testing.T) {
 	floating := Manifest{
 		Kind:    KindGuest,
-		Engines: &Engines{Cage: ">=0.2.0"},
+		Engines: &Engines{Orvo: ">=0.2.0"},
 		Contributes: &Contributes{
 			Views: []View{{ID: "status", Title: "Status", Entry: "view/index.html", Presentation: ViewPresentationFloating, Width: 316, Height: 286}},
 		},
 	}
 	if floating.EngineSatisfied("0.2.0") || floating.Unavailable("0.2.0", true) != NeedsNewerApplication {
-		t.Fatalf("floating view with stale engines.cage was treated as supported on 0.2.0")
+		t.Fatalf("floating view with stale engines.orvo was treated as supported on 0.2.0")
 	}
 	if !floating.EngineSatisfied("0.2.1") || floating.Unavailable("0.2.1", true) != "" {
 		t.Fatalf("floating view should satisfy 0.2.1")
@@ -294,7 +294,7 @@ func TestEngineSatisfiedEnforcesFeatureFloors(t *testing.T) {
 	}
 	desktopApp := Manifest{
 		Kind:    KindGuest,
-		Engines: &Engines{Cage: ">=0.2.0"},
+		Engines: &Engines{Orvo: ">=0.2.0"},
 		Contributes: &Contributes{
 			DesktopApps: []DesktopApp{{ID: "demo", Title: "Demo"}},
 		},

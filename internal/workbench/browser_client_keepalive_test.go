@@ -15,7 +15,7 @@ import (
 // session for nearly every request and can lose one sent as the old
 // connection closes.
 func TestBrowserControllerOutlastsTheWorkbenchsIdleConnections(t *testing.T) {
-	source, err := os.ReadFile("../cage/browser-agent.mjs")
+	source, err := os.ReadFile("../orvo/browser-agent.mjs")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -26,7 +26,7 @@ if [[ $# != 1 || ! -e $1 ]]; then
     exit 2
 fi
 patch_dir="$repository/$INTEL_QEMU_PATCH_DIR"
-work=$(mktemp -d "${TMPDIR:-/tmp}/cage-hvf-mapping.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/orvo-hvf-mapping.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
 if [[ -f $1 ]]; then
@@ -38,9 +38,9 @@ if [[ -f $1 ]]; then
     prepare_qemu_source "$1" "$work" qemu-11.1.3 "$patch_dir"
     tree="$work/qemu-11.1.3"
     echo "Source: pinned qemu-11.1.3.tar.xz with $INTEL_QEMU_PATCH_DIR"
-elif [[ -f $1/.cage-qemu-patches ]]; then
+elif [[ -f $1/.orvo-qemu-patches ]]; then
     tree=$(cd "$1" && pwd)
-    if [[ $(<"$tree/.cage-qemu-patches") != "$(qemu_source_identity "$QEMU_ARCHIVE_SHA256" "$patch_dir")" ]]; then
+    if [[ $(<"$tree/.orvo-qemu-patches") != "$(qemu_source_identity "$QEMU_ARCHIVE_SHA256" "$patch_dir")" ]]; then
         echo "$1 was not prepared from the pinned archive with the current $INTEL_QEMU_PATCH_DIR." >&2
         exit 1
     fi

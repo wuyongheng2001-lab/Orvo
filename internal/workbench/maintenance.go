@@ -18,10 +18,10 @@ import (
 
 	"al.essio.dev/pkg/shellescape"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/containerenv"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/usererror"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
 )
 
 // Only distribution/tool origins are reachable through this temporary channel.
@@ -125,14 +125,14 @@ func (p *maintenanceProxy) close() {
 func (p *maintenanceProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	expected := "Basic " + base64.StdEncoding.EncodeToString([]byte("install:"+p.token))
 	if subtle.ConstantTimeCompare([]byte(r.Header.Get("Proxy-Authorization")), []byte(expected)) != 1 {
-		w.Header().Set("Proxy-Authenticate", `Basic realm="Cage maintenance"`)
+		w.Header().Set("Proxy-Authenticate", `Basic realm="Orvo maintenance"`)
 		http.Error(w, "Maintenance authentication required", 407)
 		return
 	}
 	if r.Method == http.MethodConnect {
 		if !p.allowsDestination(r.Host, true) {
 			p.recordBlocked(r.Host)
-			http.Error(w, "Not a Cage software source", 403)
+			http.Error(w, "Not a Orvo software source", 403)
 			return
 		}
 		remote, err := p.dial(p.ctx, "tcp", r.Host)
@@ -185,7 +185,7 @@ func (p *maintenanceProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			blocked = r.URL.Host
 		}
 		p.recordBlocked(blocked)
-		http.Error(w, "Not a Cage software source", 403)
+		http.Error(w, "Not a Orvo software source", 403)
 		return
 	}
 	request := r.Clone(p.ctx)
@@ -228,7 +228,7 @@ func maintenanceScriptWithAPTScope(script, token string, container bool, allowed
 		// Debian container images clean the default archive cache on apt update
 		// and after dpkg. Keep managed downloads outside those cleanup hooks.
 		script = `sudo install -d -m 0755 /var/cache/apt/install-archives
-printf '%s\n' 'Dir::Cache::archives "/var/cache/apt/install-archives";' >> "$CAGE_APT_CONFIG"
+printf '%s\n' 'Dir::Cache::archives "/var/cache/apt/install-archives";' >> "$ORVO_APT_CONFIG"
 ` + script
 	}
 	if !validClaudeID(allowedAPTAppID) {
@@ -236,19 +236,19 @@ printf '%s\n' 'Dir::Cache::archives "/var/cache/apt/install-archives";' >> "$CAG
 	}
 	return fmt.Sprintf(`set -euo pipefail
 umask 077
-cage_maintenance_dir=$(mktemp -d)
-trap 'rm -rf "$cage_maintenance_dir"' EXIT
+orvo_maintenance_dir=$(mktemp -d)
+trap 'rm -rf "$orvo_maintenance_dir"' EXIT
 # Plain shell variables: the installers started below, the official ones
 # among them, inherit only the standard proxy variables.
-CAGE_INSTALL_PROXY='http://install:%s@127.0.0.1:%d'
-CAGE_APT_CONFIG="$cage_maintenance_dir/apt.conf"
-printf 'Acquire::http::Proxy "%%s";\nAcquire::https::Proxy "%%s";\nAcquire::Retries "1";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' "$CAGE_INSTALL_PROXY" "$CAGE_INSTALL_PROXY" > "$CAGE_APT_CONFIG"
-cage_apt_allowed_app_id=%s
-cage_refresh_apt_sources() {
-  local src_dir="${cage_apt_sources_dir:-/etc/apt/sources.list.d}"
-  local apps_dir="${cage_desktop_apps_dir:-/usr/local/lib/desktop-apps}"
-  local allowed="${cage_apt_allowed_app_id:-}"
-  local filtered="$cage_maintenance_dir/sources.list.d"
+ORVO_INSTALL_PROXY='http://install:%s@127.0.0.1:%d'
+ORVO_APT_CONFIG="$orvo_maintenance_dir/apt.conf"
+printf 'Acquire::http::Proxy "%%s";\nAcquire::https::Proxy "%%s";\nAcquire::Retries "1";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' "$ORVO_INSTALL_PROXY" "$ORVO_INSTALL_PROXY" > "$ORVO_APT_CONFIG"
+orvo_apt_allowed_app_id=%s
+orvo_refresh_apt_sources() {
+  local src_dir="${orvo_apt_sources_dir:-/etc/apt/sources.list.d}"
+  local apps_dir="${orvo_desktop_apps_dir:-/usr/local/lib/desktop-apps}"
+  local allowed="${orvo_apt_allowed_app_id:-}"
+  local filtered="$orvo_maintenance_dir/sources.list.d"
   [ -d "$src_dir" ] || return 0
   local exclude=""
   local entry base id vendor_excluded
@@ -263,7 +263,7 @@ cage_refresh_apt_sources() {
     exclude="$exclude$base"$'\n'
   done
   if [ -d "$apps_dir" ] && command -v python3 >/dev/null 2>&1; then
-    vendor_excluded=$(python3 -I - "$apps_dir" "$src_dir" "$allowed" <<'CAGE_APT_FILTER' 2>/dev/null || :
+    vendor_excluded=$(python3 -I - "$apps_dir" "$src_dir" "$allowed" <<'ORVO_APT_FILTER' 2>/dev/null || :
 import json, sys
 from pathlib import Path
 apps_dir, src_dir, allowed = Path(sys.argv[1]), sys.argv[2].rstrip("/"), sys.argv[3]
@@ -280,7 +280,7 @@ for record in sorted(apps_dir.glob("*/app.json")):
             name = path[len(prefix):]
             if name and "/" not in name:
                 print(name)
-CAGE_APT_FILTER
+ORVO_APT_FILTER
 )
     if [ -n "$vendor_excluded" ]; then
       exclude="$exclude$vendor_excluded"$'\n'
@@ -288,11 +288,11 @@ CAGE_APT_FILTER
   fi
   if [ -z "$exclude" ]; then
     rm -rf "$filtered"
-    if [ -f "$CAGE_APT_CONFIG" ]; then
+    if [ -f "$ORVO_APT_CONFIG" ]; then
       (
         umask 077
-        grep -v '^Dir::Etc::sourceparts ' "$CAGE_APT_CONFIG" > "$CAGE_APT_CONFIG.new" || :
-        mv -f "$CAGE_APT_CONFIG.new" "$CAGE_APT_CONFIG"
+        grep -v '^Dir::Etc::sourceparts ' "$ORVO_APT_CONFIG" > "$ORVO_APT_CONFIG.new" || :
+        mv -f "$ORVO_APT_CONFIG.new" "$ORVO_APT_CONFIG"
       )
     fi
     return 0
@@ -309,14 +309,14 @@ CAGE_APT_FILTER
   done
   (
     umask 077
-    grep -v '^Dir::Etc::sourceparts ' "$CAGE_APT_CONFIG" > "$CAGE_APT_CONFIG.new" || :
-    printf 'Dir::Etc::sourceparts "%%s";\n' "$filtered" >> "$CAGE_APT_CONFIG.new"
-    mv -f "$CAGE_APT_CONFIG.new" "$CAGE_APT_CONFIG"
+    grep -v '^Dir::Etc::sourceparts ' "$ORVO_APT_CONFIG" > "$ORVO_APT_CONFIG.new" || :
+    printf 'Dir::Etc::sourceparts "%%s";\n' "$filtered" >> "$ORVO_APT_CONFIG.new"
+    mv -f "$ORVO_APT_CONFIG.new" "$ORVO_APT_CONFIG"
   )
 }
-cage_refresh_apt_sources
+orvo_refresh_apt_sources
 unset ALL_PROXY all_proxy NO_PROXY no_proxy FTP_PROXY ftp_proxy
-export http_proxy="$CAGE_INSTALL_PROXY" https_proxy="$CAGE_INSTALL_PROXY" HTTP_PROXY="$CAGE_INSTALL_PROXY" HTTPS_PROXY="$CAGE_INSTALL_PROXY"
+export http_proxy="$ORVO_INSTALL_PROXY" https_proxy="$ORVO_INSTALL_PROXY" HTTP_PROXY="$ORVO_INSTALL_PROXY" HTTPS_PROXY="$ORVO_INSTALL_PROXY"
 (
 umask 022
 %s
@@ -334,12 +334,12 @@ func maintenanceProxyFailure(action string, cause error, blocked []string, unrev
 	}
 	hosts := strings.Join(blocked, "、")
 	if unreviewedPlugin != "" {
-		reason := "该插件版本未经当前版本 Cage 审核，额外下载源未开放"
-		detail := fmt.Sprintf("安装代理已拒绝未放行的下载源（%s）。插件 %s 的当前版本或文件与本版 Cage 已审核内容不一致。请在插件市场更新或重新安装该插件，或升级 Cage 后重试。", hosts, unreviewedPlugin)
+		reason := "该插件版本未经当前版本 Orvo 审核，额外下载源未开放"
+		detail := fmt.Sprintf("安装代理已拒绝未放行的下载源（%s）。插件 %s 的当前版本或文件与本版 Orvo 已审核内容不一致。请在插件市场更新或重新安装该插件，或升级 Orvo 后重试。", hosts, unreviewedPlugin)
 		return usererror.New(action, reason, detail, cause)
 	}
 	reason := "安装代理已拦截未放行的下载源"
-	detail := fmt.Sprintf("安装代理已拒绝访问 %s（这是 Cage 的安装代理策略限制，而非上游网络故障）。请升级 Cage 或确认插件的官方下载源是否已变更。", hosts)
+	detail := fmt.Sprintf("安装代理已拒绝访问 %s（这是 Orvo 的安装代理策略限制，而非上游网络故障）。请升级 Orvo 或确认插件的官方下载源是否已变更。", hosts)
 	return usererror.New(action, reason, detail, cause)
 }
 
@@ -370,11 +370,11 @@ func StartGuestServices(ctx context.Context, configPath string, stdout, stderr i
 	if v := resolvedGuestTheme(filepath.Dir(configPath)); v != "" {
 		themePrefix = "GUEST_THEME=" + v + "\n"
 	}
-	cfg, err := cage.Load(configPath)
+	cfg, err := orvo.Load(configPath)
 	if err != nil {
 		return err
 	}
-	return runMaintenanceScript(ctx, configPath, cfg, "CAGE_DISPLAY_SCALE="+scale+"\n"+themePrefix+cfg.StartScript(), maintenanceOptions{}, stdout, stderr)
+	return runMaintenanceScript(ctx, configPath, cfg, "ORVO_DISPLAY_SCALE="+scale+"\n"+themePrefix+cfg.StartScript(), maintenanceOptions{}, stdout, stderr)
 }
 
 func RunMaintenanceScript(ctx context.Context, configPath, script string, stdout, stderr io.Writer) error {
@@ -382,19 +382,19 @@ func RunMaintenanceScript(ctx context.Context, configPath, script string, stdout
 }
 
 func runInstallMaintenanceScript(ctx context.Context, configPath, script string, opts maintenanceOptions, stdout, stderr io.Writer) error {
-	cfg, err := cage.Load(configPath)
+	cfg, err := orvo.Load(configPath)
 	if err != nil {
 		return err
 	}
 	return runMaintenanceScript(ctx, configPath, cfg, cfg.GuestProfile.Linux(script), opts, stdout, stderr)
 }
 
-func runMaintenanceScript(ctx context.Context, configPath string, cfg cage.Config, script string, opts maintenanceOptions, stdout, stderr io.Writer) error {
+func runMaintenanceScript(ctx context.Context, configPath string, cfg orvo.Config, script string, opts maintenanceOptions, stdout, stderr io.Writer) error {
 	profile := filepath.Dir(configPath)
 	if err := cfg.RequireManagedProxy(profile); err != nil {
 		return err
 	}
-	egress, err := cage.NewEgress(cfg)
+	egress, err := orvo.NewEgress(cfg)
 	if err != nil {
 		return err
 	}
@@ -432,10 +432,10 @@ func runMaintenanceScript(ctx context.Context, configPath string, cfg cage.Confi
 	defer stop()
 	s := &Server{profile: profile}
 	forward := fmt.Sprintf("127.0.0.1:%d:%s", maintenancePort, listener.Addr().String())
-	command := "sudo systemd-run --quiet --pipe --wait --collect --unit=maintenance-operation --property=User=cage --property=RuntimeMaxSec=infinity --property=KillMode=control-group --setenv=HOME=/home/cage "
+	command := "sudo systemd-run --quiet --pipe --wait --collect --unit=maintenance-operation --property=User=orvo --property=RuntimeMaxSec=infinity --property=KillMode=control-group --setenv=HOME=/home/orvo "
 	command = cfg.GuestProfile.Linux(command) + "--working-directory=" + shellescape.Quote(guestPath(s.environmentDir())) + " /bin/bash -se"
 	cmd := s.sshCommandWithForwarding(ctx, "-o", "ExitOnForwardFailure=yes", "-R", forward, "-T", s.sshTarget(), "--", command)
-	cmd.Stdin = strings.NewReader(maintenanceScriptWithAPTScope(cage.DebianPrepareScript+"\n"+script, proxy.token, containerenv.Configured(profile), opts.allowedAPTAppID))
+	cmd.Stdin = strings.NewReader(maintenanceScriptWithAPTScope(orvo.DebianPrepareScript+"\n"+script, proxy.token, containerenv.Configured(profile), opts.allowedAPTAppID))
 	var output failureOutput
 	cmd.Stdout = output.writer(stdout)
 	cmd.Stderr = output.writer(safeStderr)

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createWorkbench } from "./workbench-fixture.mjs";
 
-const base = process.env.CAGE_UI_URL || "http://127.0.0.1:5178";
+const base = process.env.ORVO_UI_URL || "http://127.0.0.1:5178";
 const { browser, page, state, errors } = await createWorkbench({ url: base });
 
 const idA = "a".repeat(24);

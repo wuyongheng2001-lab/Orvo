@@ -339,7 +339,7 @@ export function validateThemeName(name) {
 }
 export function themeDocument(name, appearance) {
   return {
-    format: "cage-theme",
+    format: "orvo-theme",
     version: 1,
     name: validateThemeName(name),
     lightTheme: validateTheme(appearance.lightTheme),
@@ -355,8 +355,8 @@ export function parseThemeDocument(text) {
   } catch {
     throw new Error("无法读取主题，请选择有效的 JSON 文件");
   }
-  if (!object(data) || data.format !== "cage-theme" || data.version !== 1)
-    throw new Error("不支持的主题格式或版本，请使用 Cage 导出的主题文件");
+  if (!object(data) || data.format !== "orvo-theme" || data.version !== 1)
+    throw new Error("不支持的主题格式或版本，请使用 Orvo 导出的主题文件");
   if (
     Object.keys(data).some(
       (key) =>

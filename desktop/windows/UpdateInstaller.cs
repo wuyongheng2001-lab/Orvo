@@ -2,23 +2,23 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 
-namespace Cage.Windows;
+namespace Orvo.Windows;
 
 internal static class UpdateInstaller
 {
     [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     private static extern int MessageBoxW(IntPtr owner, string text, string title, uint flags);
-    private const string InstallationMutex = @"Global\Cage.Installation";
+    private const string InstallationMutex = @"Global\Orvo.Installation";
     // NSIS may spell a folder with "..", "." or a trailing separator; each
     // spelling of one folder must name the same lock.
     private static string FolderKey(string target) =>
         Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
             Path.TrimEndingDirectorySeparator(Path.GetFullPath(target)).ToUpperInvariant())));
-    private static string TransactionMutex(string target) => @"Global\Cage.Update-" + FolderKey(target);
+    private static string TransactionMutex(string target) => @"Global\Orvo.Update-" + FolderKey(target);
     // NSIS derives the same name through installation-files.ps1 -Operation lock-key.
     internal static string FolderInstallationMutex(string target) => InstallationMutex + "-" + FolderKey(target);
 
-    // NSIS only probes the installed images once before unpacking. A Cage
+    // NSIS only probes the installed images once before unpacking. A Orvo
     // started after that keeps running from the folder detach renames.
     // Only locks for this folder count: the shared installation mutex is also
     // held while another account installs into its own folder.
@@ -57,7 +57,7 @@ internal static class UpdateInstaller
 
     internal static async Task RecoverPendingTransaction(string target, CancellationToken cancellation)
     {
-        var receipt = target + ".cage-installation.json";
+        var receipt = target + ".orvo-installation.json";
         if (!File.Exists(receipt)) return;
         using var update = new Mutex(false, TransactionMutex(target), out var ownsUpdate);
         if (!ownsUpdate) throw new IOException("另一个更新正在进行，请稍后重试");
@@ -105,10 +105,10 @@ internal static class UpdateInstaller
             // Also release an inherited install-directory lock when this helper
             // is invoked by a launcher that did not choose a safe directory.
             Directory.SetCurrentDirectory(AppUpdater.Root);
-            if (File.ReadAllText(Path.Combine(plan.Target, "Cage.install-id")).Trim() != "io.github.lee-xeo.cage-agents")
-                throw new IOException("请先使用 Cage 安装程序安装应用，再自动更新");
+            if (File.ReadAllText(Path.Combine(plan.Target, "Orvo.install-id")).Trim() != "io.github.wuyongheng2001-lab.orvo")
+                throw new IOException("请先使用 Orvo 安装程序安装应用，再自动更新");
             UpdateRecovery.EnsureNoPendingTransaction(plan.Target);
-            var original = Path.Combine(plan.Target, "Cage.exe");
+            var original = Path.Combine(plan.Target, "Orvo.exe");
             string targetPublisher;
             if (plan.UnsignedSource)
             {
@@ -184,8 +184,8 @@ internal static class UpdateInstaller
             var marker = Path.Combine(AppUpdater.Root, "launch-" + plan.Confirmation + ".json");
             if (File.Exists(marker)) File.Delete(marker);
             var launch = new ProcessStartInfo(original) { UseShellExecute = false, WorkingDirectory = plan.Target };
-            launch.Environment["CAGE_UPDATE_CONFIRMATION"] = plan.Confirmation;
-            launched = Process.Start(launch) ?? throw new IOException("新版 Cage 无法启动");
+            launch.Environment["ORVO_UPDATE_CONFIRMATION"] = plan.Confirmation;
+            launched = Process.Start(launch) ?? throw new IOException("新版 Orvo 无法启动");
             var deadline = DateTime.UtcNow.AddSeconds(120);
             var ready = false;
             while (DateTime.UtcNow < deadline && !launched.HasExited)
@@ -205,7 +205,7 @@ internal static class UpdateInstaller
             }
             if (!ready) throw new IOException("新版工作台未能完成启动确认");
             succeeded = true;
-            Result(true, "Cage 已更新至 " + plan.Version);
+            Result(true, "Orvo 已更新至 " + plan.Version);
             // The currently executing helper cannot delete itself on Windows.
             // Keep this small signed file; the next successful update may remove it.
             return 0;
@@ -226,17 +226,17 @@ internal static class UpdateInstaller
                     EnsureInstallationComplete(plan.Target);
                     if (UpdateRecovery.OriginalIntact(plan.Target, backup))
                     {
-                        if (!plan.UnsignedSource) Authenticode.SamePublisher(Path.Combine(plan.Target, "Cage.exe"), plan.Publisher);
+                        if (!plan.UnsignedSource) Authenticode.SamePublisher(Path.Combine(plan.Target, "Orvo.exe"), plan.Publisher);
                         Result(false, "更新未完成，原应用已保留：" + detail);
                         UpdateRecovery.CleanupDirectory(backup); backup = null;
                         // The restored App refuses to start while the transaction lock exists.
                         installationLock.Dispose(); transaction?.Dispose(); transaction = null;
-                        Process.Start(new ProcessStartInfo(Path.Combine(plan.Target, "Cage.exe")) { UseShellExecute = false, WorkingDirectory = plan.Target });
+                        Process.Start(new ProcessStartInfo(Path.Combine(plan.Target, "Orvo.exe")) { UseShellExecute = false, WorkingDirectory = plan.Target });
                         return 1;
                     }
                     if (!installerStarted) throw new IOException("原应用在安装前发生变化，备份已保留，请核对安装目录后重试。");
                     // Stop the exact new controller through its lifecycle API before
-                    // restoring files. Never kill other Cage instances by name.
+                    // restoring files. Never kill other Orvo instances by name.
                     if (!plan.UnsignedSource) Authenticode.SamePublisher(UpdateRecovery.BackendPath(backup), plan.Publisher);
                     await UpdateRecovery.PrepareRollback(backup);
                     var appStopped = false;
@@ -248,9 +248,9 @@ internal static class UpdateInstaller
                     var restored = plan.Target + ".restore-" + plan.Confirmation;
                     var failed = plan.Target + ".failed-" + plan.Confirmation;
                     CopyTree(backup, restored);
-                    var receipt = plan.Target + ".cage-installation.json";
+                    var receipt = plan.Target + ".orvo-installation.json";
                     await PreserveFiles("prepare", plan.Target, restored, receipt, failed);
-                    // The installation folder and its CageData stay in place,
+                    // The installation folder and its OrvoData stay in place,
                     // as in NSIS: only the other top-level entries move.
                     await PreserveFiles("detach", plan.Target, failed, receipt);
                     try
@@ -271,15 +271,15 @@ internal static class UpdateInstaller
                     UpdateRecovery.CleanupDirectory(backup); backup = null;
                     Result(false, "更新未完成，已恢复原应用：" + detail);
                     installationLock.Dispose(); transaction?.Dispose(); transaction = null;
-                    Process.Start(new ProcessStartInfo(Path.Combine(plan.Target, "Cage.exe")) { UseShellExecute = false, WorkingDirectory = plan.Target });
+                    Process.Start(new ProcessStartInfo(Path.Combine(plan.Target, "Orvo.exe")) { UseShellExecute = false, WorkingDirectory = plan.Target });
                     return 1;
                 }
                 catch (Exception recovery)
                 {
                     recoveryIncomplete = true;
                     detail += "。自动恢复未完成。" + recovery.Message;
-                    if (File.Exists(plan.Target + ".cage-installation.json"))
-                        detail += "。恢复目录记录在 " + plan.Target + ".cage-installation.json";
+                    if (File.Exists(plan.Target + ".orvo-installation.json"))
+                        detail += "。恢复目录记录在 " + plan.Target + ".orvo-installation.json";
                     if (backup != null) detail += "。程序备份保留在 " + backup;
                 }
             }
@@ -287,9 +287,9 @@ internal static class UpdateInstaller
             if (recoveryIncomplete && OperatingSystem.IsWindows())
             {
                 // The launch guard reads a held transaction as an update in progress,
-                // so opening Cage would do nothing until this dialog is dismissed.
+                // so opening Orvo would do nothing until this dialog is dismissed.
                 transaction?.Dispose(); transaction = null;
-                MessageBoxW(IntPtr.Zero, detail, "Cage 更新需要恢复", 0x00010010);
+                MessageBoxW(IntPtr.Zero, detail, "Orvo 更新需要恢复", 0x00010010);
             }
             return 1;
         }
@@ -316,7 +316,7 @@ internal static class UpdateInstaller
 
     private static void EnsureInstallationComplete(string target)
     {
-        var receipt = target + ".cage-installation.json";
+        var receipt = target + ".orvo-installation.json";
         if (!File.Exists(receipt) && Directory.Exists(target)) return;
         var message = "安装目录或个人文件仍需恢复，已停止自动启动。请保留并检查 " + receipt;
         if (File.Exists(receipt) && new FileInfo(receipt).Length <= 16 * 1024 * 1024)
@@ -339,16 +339,16 @@ internal static class UpdateInstaller
         var script = Path.Combine(directory, "installation-files.ps1");
         try
         {
-            await using (var resource = typeof(UpdateInstaller).Assembly.GetManifestResourceStream("Cage.InstallationFiles.ps1")
+            await using (var resource = typeof(UpdateInstaller).Assembly.GetManifestResourceStream("Orvo.InstallationFiles.ps1")
                 ?? throw new IOException("缺少安装文件保留组件"))
             await using (var output = File.Create(script)) { await resource.CopyToAsync(output); }
-            await using (var resource = typeof(UpdateInstaller).Assembly.GetManifestResourceStream("Cage.VerifiedFileDeletion.cs")
+            await using (var resource = typeof(UpdateInstaller).Assembly.GetManifestResourceStream("Orvo.VerifiedFileDeletion.cs")
                 ?? throw new IOException("缺少安装文件校验组件"))
             await using (var output = File.Create(Path.Combine(directory, "verified-file-deletion.cs"))) { await resource.CopyToAsync(output); }
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
             deadline.CancelAfter(TimeSpan.FromMinutes(10));
             var arguments = new List<string> { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script,
-                "-Operation", operation, "-Source", source, "-Target", target, "-Receipt", receipt, "-LegacyTarget", "-KeepInPlace", "CageData" };
+                "-Operation", operation, "-Source", source, "-Target", target, "-Receipt", receipt, "-LegacyTarget", "-KeepInPlace", "OrvoData" };
             if (backupPath != null) { arguments.Add("-Backup"); arguments.Add(backupPath); }
             using var process = new Process { StartInfo = Backend.StartInfo(PowerShell, arguments.ToArray()) };
             if (!process.Start()) throw new IOException("无法启动安装文件保留组件");
@@ -377,7 +377,7 @@ internal static class UpdateInstaller
             throw new InvalidDataException("更新备份目录位于程序目录内，无法安全备份。请使用完整安装包手动更新。");
         UpdatePolicy.PlainPath(source); UpdatePolicy.PlainPath(target); Directory.CreateDirectory(target);
         HashSet<string>? owned = null;
-        var manifest = Path.Combine(source, "Cage.install-files.json");
+        var manifest = Path.Combine(source, "Orvo.install-files.json");
         if (File.Exists(manifest) && (File.GetAttributes(manifest) & FileAttributes.ReparsePoint) == 0)
         {
             try
@@ -395,7 +395,7 @@ internal static class UpdateInstaller
                             throw new JsonException("Invalid installation file record");
                         paths.Add(path);
                     }
-                    if (paths.Count > 0) { paths.Add("Cage.install-files.json"); owned = paths; }
+                    if (paths.Count > 0) { paths.Add("Orvo.install-files.json"); owned = paths; }
                 }
             }
             catch (Exception error) when (error is IOException or JsonException or InvalidOperationException or KeyNotFoundException or FormatException) { }

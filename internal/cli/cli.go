@@ -12,8 +12,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/version"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/version"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 )
 
 //go:embed help.txt
@@ -59,7 +59,7 @@ func needsState(args []string) bool {
 // Main runs agent-vm with args (os.Args[1:]) and returns its exit status.
 func Main(args []string, io IO) int { return MainInVMDir(args, io, "") }
 
-// MainInVMDir lets Cage select its persistent VM without changing the host working directory.
+// MainInVMDir lets Orvo select its persistent VM without changing the host working directory.
 func MainInVMDir(args []string, io IO, dir string) int {
 	ctx := context.Background()
 	if !needsState(args) {
@@ -141,7 +141,7 @@ func (e *app) main(ctx context.Context, args []string) int {
 var versionRe = regexp.MustCompile(`^[0-9]+(\.[0-9]+)*(-[A-Za-z0-9.]+)?$`)
 
 // Command names this program in the messages of the commands it shares with
-// other entry points. A program that embeds this package, such as Cage, sets
+// other entry points. A program that embeds this package, such as Orvo, sets
 // its own before calling Main.
 var Command = "agent-vm"
 
@@ -150,7 +150,7 @@ var Command = "agent-vm"
 var UpdateHint string
 
 // StaleBaseHint, when set, replaces the advice to re-clone a VM whose base
-// was rebuilt. A program whose VM disk holds the user's data, such as Cage,
+// was rebuilt. A program whose VM disk holds the user's data, such as Orvo,
 // names its own repair path instead of --reset, which deletes that disk.
 var StaleBaseHint string
 

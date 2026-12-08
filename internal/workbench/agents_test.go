@@ -18,7 +18,7 @@ func TestAgentHTTPBoundary(t *testing.T) {
 			ID string `json:"id"`
 		} `json:"agents"`
 	}
-	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &catalog) != nil || catalog.Default != "codex" || len(catalog.Agents) != 4 {
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &catalog) != nil || catalog.Default != "codex" || len(catalog.Agents) != 7 {
 		t.Fatalf("catalog: %d %s", w.Code, w.Body)
 	}
 	for _, path := range []string{"/api/claude-accounts", "/api/claude-desktop/start", "/api/cli/sessions", "/api/mobile/cli/sessions"} {

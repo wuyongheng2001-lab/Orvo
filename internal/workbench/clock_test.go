@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func TestClockPreferencePersistsWithoutChangingRuntime(t *testing.T) {
 	s := testServer(t)
-	cfg, err := cage.Load(s.configPath)
+	cfg, err := orvo.Load(s.configPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,7 +26,7 @@ func TestClockPreferencePersistsWithoutChangingRuntime(t *testing.T) {
 	if err := s.apply(savedProfile{cfg, p}, true); err != nil {
 		t.Fatal(err)
 	}
-	after, err := cage.Load(s.configPath)
+	after, err := orvo.Load(s.configPath)
 	if err != nil || after != cfg || !s.ready {
 		t.Fatalf("clock-only save changed runtime: %v", err)
 	}

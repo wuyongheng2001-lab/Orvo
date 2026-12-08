@@ -35,7 +35,8 @@ const (
 	SourceApt = "apt"
 	// SourceDeb is a Debian package the vendor publishes for download.
 	SourceDeb = "deb"
-	// SourceArchive is a .tar.gz or .tar.xz release the vendor publishes.
+	// SourceArchive is a vendor tar release or an isolated .deb payload. The
+	// latter is extracted privately without running package maintainer scripts.
 	SourceArchive = "archive"
 )
 
@@ -201,8 +202,8 @@ func (m *Manifest) checkDesktopApps(schemes []string) error {
 	case len(apps) > 4:
 		return fmt.Errorf("at most four desktopApps")
 	}
-	if floor, ok := engineFloor(m.Engines.Cage); !ok || slices.Compare(floor[:], desktopAppsSince[:]) < 0 {
-		return fmt.Errorf("desktopApps need engines.cage of at least %d.%d.%d", desktopAppsSince[0], desktopAppsSince[1], desktopAppsSince[2])
+	if floor, ok := engineFloor(m.Engines.Orvo); !ok || slices.Compare(floor[:], desktopAppsSince[:]) < 0 {
+		return fmt.Errorf("desktopApps need engines.orvo of at least %d.%d.%d", desktopAppsSince[0], desktopAppsSince[1], desktopAppsSince[2])
 	}
 	var ids []string
 	taken := slices.Clone(schemes)

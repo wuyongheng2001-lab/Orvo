@@ -2,21 +2,21 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { createWorkbench } from "./workbench-fixture.mjs";
 
-const engine = process.env.CAGE_TEST_BROWSER || "chromium";
-const output = process.env.CAGE_TEST_CAPTURE || "/tmp/cage-session-order";
+const engine = process.env.ORVO_TEST_BROWSER || "chromium";
+const output = process.env.ORVO_TEST_CAPTURE || "/tmp/orvo-session-order";
 let state, opens = 0;
 const sessions = [
   { id:"order-idle", title:"已打开的空闲会话", updated_at:"2026-11-07T10:00:00Z" },
   { id:"order-active", title:"正在执行的会话", active:true, updated_at:"2026-11-07T09:00:00Z" },
   { id:"order-saved", title:"保存的会话", updated_at:"2026-11-07T08:00:00Z" },
 ];
-const firstProject = ".cage-agents-workspace";
+const firstProject = ".orvo-workspace";
 const secondProject = "产品文档";
 const thirdProject = "设计稿";
 const projectPath = "/Users/shihao/Projects";
 const occupied = { id: "order-occupied", title: "其他窗口正在运行", running: true, workspace: `${projectPath}/design` };
 const available = { id: "order-available", title: "可接续的设计会话", workspace: occupied.workspace };
-const fixture = await createWorkbench({ url: process.env.CAGE_UI_URL || "http://127.0.0.1:5217",
+const fixture = await createWorkbench({ url: process.env.ORVO_UI_URL || "http://127.0.0.1:5217",
   beforeNavigate: (_page, state) => {
     const workspace = state.settings.workspace;
     state.status.project_groups = [
@@ -92,15 +92,15 @@ try {
   await project.getByRole("img",{name:"会话正在运行"}).waitFor();
   await mkdir(output,{recursive:true});
   await page.screenshot({path:`${output}/${engine}-active.png`});
-  const phoneContext = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:"CageMobile/1"});
+  const phoneContext = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:"OrvoMobile/1"});
   const phone = await phoneContext.newPage();
   await phone.route("**/api/**", async route => {
     const pathname = new URL(route.request().url()).pathname;
     return route.fulfill({json:pathname.endsWith("/projects")
-      ? {host:"隔离测试",ready:true,shared_sessions:true,projects:[{path:state.settings.workspace,name:".cage-agents-workspace"}]}
+      ? {host:"隔离测试",ready:true,shared_sessions:true,projects:[{path:state.settings.workspace,name:".orvo-workspace"}]}
       : {sessions}});
   });
-  await phone.goto((process.env.CAGE_UI_URL || "http://127.0.0.1:5217")+"/mobile.html");
+  await phone.goto((process.env.ORVO_UI_URL || "http://127.0.0.1:5217")+"/mobile.html");
   const drawer = phone.getByRole("dialog",{name:"工作区侧栏"});
   await drawer.getByRole("img",{name:"会话正在运行"}).waitFor();
   assert.equal(await drawer.locator(".session-select").first().getAttribute("aria-label"),sessions[1].title);
@@ -125,7 +125,7 @@ try {
   await project.getByRole("tab",{name:sessions[0].title,exact:true}).click();
   assert.deepEqual(await order(),[sessions[2].title,sessions[1].title,sessions[0].title],"click changed order");
   sessions[1].active = false;
-  await page.evaluate(() => window.dispatchEvent(new Event("cage-cli-sessions-changed")));
+  await page.evaluate(() => window.dispatchEvent(new Event("orvo-cli-sessions-changed")));
   await project.getByRole("img",{name:"会话正在运行"}).waitFor({state:"hidden"});
   assert.deepEqual(await order(),[sessions[2].title,sessions[1].title,sessions[0].title],"activity changed manual order");
   await page.reload();

@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
-	"github.com/Lee-xeo/Claude-Cage/internal/proxyimport"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/proxyimport"
 )
 
 func configImportRequest(s *Server, method, path, body string, trusted bool) *httptest.ResponseRecorder {

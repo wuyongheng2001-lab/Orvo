@@ -9,7 +9,7 @@ import (
 )
 
 func TestSocketDirKeepsASCIIPaths(t *testing.T) {
-	for _, dir := range []string{`C:\Users\dev\.cage-agents\state\lima\a`, "/home/dev/.lima/a"} {
+	for _, dir := range []string{`C:\Users\dev\.orvo\state\lima\a`, "/home/dev/.lima/a"} {
 		if got := socketDir(dir); got != dir {
 			t.Errorf("%q -> %q", dir, got)
 		}

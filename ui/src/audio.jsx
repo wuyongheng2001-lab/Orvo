@@ -6,7 +6,7 @@ import { useTranslation } from "./interface-language.mjs";
 
 function savedAudio() {
   try {
-    const value = JSON.parse(localStorage.getItem("cage.audio") || "{}");
+    const value = JSON.parse(localStorage.getItem("orvo.audio") || "{}");
     return { muted: value.muted === true, volume: Number.isFinite(value.volume) ? Math.max(0, Math.min(1, value.volume)) : 1 };
   } catch { return { muted: false, volume: 1 }; }
 }
@@ -32,7 +32,7 @@ export function useAudioOutput(enabled) {
   useEffect(() => {
     player.current?.setVolume(preferences.volume);
     player.current?.setActive(enabled && !preferences.muted && preferences.volume > 0);
-    try { localStorage.setItem("cage.audio", JSON.stringify(preferences)); } catch { /* Playback also works without storage. */ }
+    try { localStorage.setItem("orvo.audio", JSON.stringify(preferences)); } catch { /* Playback also works without storage. */ }
   }, [enabled, preferences]);
   const toggle = () => {
     const muted = !preferences.muted && preferences.volume > 0;
@@ -86,7 +86,7 @@ export function MicrophoneIndicator({ mic }) {
   }
   const message =
     mic.state === "denied"
-      ? tr("麦克风权限未授予，请在系统设置中允许 Cage 使用麦克风后点击重试")
+      ? tr("麦克风权限未授予，请在系统设置中允许 Orvo 使用麦克风后点击重试")
       : mic.state === "no-device"
         ? tr("未检测到可用的本机麦克风")
         : mic.state === "unsupported"

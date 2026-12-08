@@ -4,13 +4,13 @@ import (
 	_ "embed"
 	"encoding/json"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
 )
 
-const builtinAgentPlugin = "cage-agents"
+const builtinAgentPlugin = "orvo"
 
 // These definitions and the resolver are compiled into this edition. They do
-// not read installed plugins or inherit the original Cage profile's credentials.
+// not read installed plugins or inherit the original Orvo profile's credentials.
 //
 //go:embed agent-desktops.json
 var agentDesktopDefinitions []byte

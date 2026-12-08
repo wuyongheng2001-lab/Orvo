@@ -85,11 +85,11 @@ export function Modal({ title, children, onClose, wide = false, footer, anchor }
       )
         closeRef.current?.();
     };
-    document.addEventListener("cage-close-modal", closeEvent);
+    document.addEventListener("orvo-close-modal", closeEvent);
     document.addEventListener("keydown", key, true);
     return () => {
       document.removeEventListener("keydown", key, true);
-      document.removeEventListener("cage-close-modal", closeEvent);
+      document.removeEventListener("orvo-close-modal", closeEvent);
       previous?.focus?.();
     };
   }, []);

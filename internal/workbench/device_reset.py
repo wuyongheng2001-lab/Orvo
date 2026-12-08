@@ -126,7 +126,7 @@ def measure_path(path: Path, root: Path):
 
 def _data_root(work_home: Path) -> Path:
     current = work_home / ".local" / "share" / "workbench"
-    former = work_home / ".local" / "share" / "cage"
+    former = work_home / ".local" / "share" / "orvo"
     if not os.path.lexists(current) and former.is_dir() and not former.is_symlink():
         return former
     return current
@@ -320,18 +320,18 @@ class DeviceResetter:
             "code-editor",
             "audio-output.socket",
             "audio-output",
-            "cage-claude-desktop",
-            "cage-browser",
-            "cage-window-manager",
-            "cage-display",
-            "cage-display-governor",
-            "cage-webvnc.socket",
-            "cage-webvnc",
-            "cage-editor.socket",
-            "cage-editor-forward",
-            "cage-editor",
-            "cage-audio.socket",
-            "cage-audio",
+            "orvo-claude-desktop",
+            "orvo-browser",
+            "orvo-window-manager",
+            "orvo-display",
+            "orvo-display-governor",
+            "orvo-webvnc.socket",
+            "orvo-webvnc",
+            "orvo-editor.socket",
+            "orvo-editor-forward",
+            "orvo-editor",
+            "orvo-audio.socket",
+            "orvo-audio",
         ]
         subprocess.run(["systemctl", "stop", *services], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

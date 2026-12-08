@@ -39,7 +39,7 @@ for (const platform of ["MacIntel", "Win32", "Linux x86_64"]) {
       socket.send(Buffer.from("\x1b[?2004hClaude image paste\r\n> "));
     });
     await page.reload();
-    await page.getByRole("button", { name: "启动 Cage 环境", exact: true }).click();
+    await page.getByRole("button", { name: "启动 Orvo 环境", exact: true }).click();
     await page.getByRole("button", { name: "新建终端", exact: true }).first().click();
     await page.getByRole("menuitem", { name: /Claude/ }).first().click();
     await page.getByRole("button", { name: "创建 Claude Code 终端", exact: true }).click();
@@ -70,7 +70,7 @@ for (const platform of ["MacIntel", "Win32", "Linux x86_64"]) {
     assert.equal(reads, 2);
 
     // The desktop Edit > Paste action shares the same image path.
-    assert.equal(await page.evaluate(() => window.cageEditAction("paste")), true);
+    assert.equal(await page.evaluate(() => window.orvoEditAction("paste")), true);
     await wait(() => images.length === 3);
     release();
     await expectInput(expected);

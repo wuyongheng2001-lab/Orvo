@@ -11,7 +11,7 @@ import {
 } from "./initialization-dns-state.mjs";
 
 const setupApi = (path, body, method, headers = {}, options) =>
-  api(path, body, method, { "X-Cage-Initiator": "setup", ...headers }, options);
+  api(path, body, method, { "X-Orvo-Initiator": "setup", ...headers }, options);
 
 export function InitializationDNS({
   proxy,

@@ -9,15 +9,15 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestos"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestos"
 )
 
 func (s *Server) writeInitialization(r *http.Request, record initializationRecord) error {
 	lifetime := s.lifetimeContext()
 	epoch, _ := r.Context().Value(accountEpochKey{}).(context.Context)
 	if s.account == nil {
-		return errors.New("Cage 已锁定，请先登录")
+		return errors.New("Orvo 已锁定，请先登录")
 	}
 	// Linearize this small record write with account revocation. Never hold
 	// account.mu during lock acquisition, VM checks or network observation.
@@ -27,7 +27,7 @@ func (s *Server) writeInitialization(r *http.Request, record initializationRecor
 	}
 	defer s.account.mu.Unlock()
 	if epoch == nil || epoch != s.account.epoch || epoch.Err() != nil || len(s.account.key) != 32 {
-		return errors.New("Cage 登录状态已变化，请重新进入工作台")
+		return errors.New("Orvo 登录状态已变化，请重新进入工作台")
 	}
 	if err := r.Context().Err(); err != nil {
 		return err
@@ -166,7 +166,7 @@ func (s *Server) finishInitialization(r *http.Request) error {
 	if err := cfg.RequireManagedProxy(s.profile); err != nil {
 		return err
 	}
-	if gate == nil || gate.Mode != cage.GateOpen || !gate.PolicyVerified || gate.Fault || gate.Report == nil || !gate.Until.After(time.Now()) || gate.Configuration != cfg.Fingerprint() || gate.Report.Authorizes(gate.RunID, cfg.Fingerprint(), time.Now()) != nil {
+	if gate == nil || gate.Mode != orvo.GateOpen || !gate.PolicyVerified || gate.Fault || gate.Report == nil || !gate.Until.After(time.Now()) || gate.Configuration != cfg.Fingerprint() || gate.Report.Authorizes(gate.RunID, cfg.Fingerprint(), time.Now()) != nil {
 		return errors.New("环境网络检查尚未通过，请在初始化界面重新检查")
 	}
 	return s.writeInitialization(r, initializationRecord{Version: 1, Completed: true})
@@ -208,7 +208,7 @@ func (s *Server) initialization(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.hasTrustedView(r) || !s.localVMStorage() {
-		http.Error(w, "请在本机 Cage 窗口完成初始化", http.StatusForbidden)
+		http.Error(w, "请在本机 Orvo 窗口完成初始化", http.StatusForbidden)
 		return
 	}
 	var input struct {
@@ -237,7 +237,7 @@ func (s *Server) initialization(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.hasTrustedView(r) || !s.localVMStorage() {
-		http.Error(w, "请在本机 Cage 窗口完成初始化", http.StatusForbidden)
+		http.Error(w, "请在本机 Orvo 窗口完成初始化", http.StatusForbidden)
 		return
 	}
 	if err := s.requireStorageReady(); err != nil {

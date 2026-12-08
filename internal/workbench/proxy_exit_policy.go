@@ -1,14 +1,14 @@
 package workbench
 
 import (
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 )
 
 // config.json owns the active policy; the node manager stores inactive policies
 // for restoration on selection. Always snapshot the latest active settings.
-func selectProxyExitPolicy(next *managedproxy.Store, previous managedproxy.Store, active cage.ExitPolicy, explicit bool) cage.ExitPolicy {
-	policies := make(map[string]cage.ExitPolicy, len(next.ExitPolicies)+1)
+func selectProxyExitPolicy(next *managedproxy.Store, previous managedproxy.Store, active orvo.ExitPolicy, explicit bool) orvo.ExitPolicy {
+	policies := make(map[string]orvo.ExitPolicy, len(next.ExitPolicies)+1)
 	for id, policy := range next.ExitPolicies {
 		policies[id] = policy
 	}
@@ -27,7 +27,7 @@ func selectProxyExitPolicy(next *managedproxy.Store, previous managedproxy.Store
 	if !exists {
 		// Legacy global anchors cannot be assigned to a node whose identity was
 		// never recorded. Keep the selected mode and scope for its first binding.
-		policy = cage.ExitPolicy{Mode: active.Mode, Scope: active.Scope}.Normalized()
+		policy = orvo.ExitPolicy{Mode: active.Mode, Scope: active.Scope}.Normalized()
 	}
 	policies[next.Selected] = policy
 	return policy
@@ -35,7 +35,7 @@ func selectProxyExitPolicy(next *managedproxy.Store, previous managedproxy.Store
 
 // Save a user-confirmed or first-use binding with the applied final exit. If the
 // node store cannot be saved, restore the active configuration as well.
-func (s *Server) saveExitPolicyConfig(cfg cage.Config) error {
+func (s *Server) saveExitPolicyConfig(cfg orvo.Config) error {
 	old, err := loadConfig(s.configPath)
 	if err != nil {
 		return err
@@ -45,7 +45,7 @@ func (s *Server) saveExitPolicyConfig(cfg cage.Config) error {
 		return err
 	}
 	if p.ExitPolicies == nil {
-		p.ExitPolicies = map[string]cage.ExitPolicy{}
+		p.ExitPolicies = map[string]orvo.ExitPolicy{}
 	}
 	p.ExitPolicies[p.Selected] = cfg.ExitPolicy
 	if err := writePrivate(s.configPath, cfg); err != nil {

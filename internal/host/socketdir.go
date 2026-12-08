@@ -144,7 +144,7 @@ func WindowsSocketDirCandidates(profile, home, id string) []string {
 	}
 	candidates := []string{join(profile, "run")}
 	if home != "" {
-		candidates = append(candidates, join(home, ".cage-run", id))
+		candidates = append(candidates, join(home, ".orvo-run", id))
 	}
 	return candidates
 }
@@ -154,7 +154,7 @@ func WindowsSocketDirCandidates(profile, home, id string) []string {
 // in the root of the system drive, one per user and profile.
 func WindowsSystemSocketDir(systemDrive, user, profile string) string {
 	sum := sha256.Sum256([]byte(user + "\x00" + profile))
-	return systemDrive + `\CageRun-` + hex.EncodeToString(sum[:8])
+	return systemDrive + `\OrvoRun-` + hex.EncodeToString(sum[:8])
 }
 
 // openSharedSocketDir makes dir, the WindowsSystemSocketDir chosen by

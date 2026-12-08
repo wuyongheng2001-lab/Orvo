@@ -32,8 +32,8 @@ export async function verifyBuild(directory = defaultDirectory) {
     const scripts = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)];
     if (!scripts.length) throw new Error(`Missing entry script: ${entry}`);
     for (const match of html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)=["']([^"']+)["']/gi)) {
-      const url = new URL(match[1], "http://cage.local/" + entry);
-      if (url.origin !== "http://cage.local") throw new Error(`External build resource: ${match[1]}`);
+      const url = new URL(match[1], "http://orvo.local/" + entry);
+      if (url.origin !== "http://orvo.local") throw new Error(`External build resource: ${match[1]}`);
       const resource = decodeURIComponent(url.pathname).slice(1);
       if (!files[resource] || !(await stat(join(directory, resource))).isFile()) throw new Error(`Missing build resource: ${resource}`);
     }

@@ -54,7 +54,7 @@ export class PCMCaptureResampler {
 }
 
 if (typeof globalThis.registerProcessor === "function") {
-  class CageAudioInputProcessor extends globalThis.AudioWorkletProcessor {
+  class OrvoAudioInputProcessor extends globalThis.AudioWorkletProcessor {
     constructor() {
       super();
       this.resampler = new PCMCaptureResampler();
@@ -73,5 +73,5 @@ if (typeof globalThis.registerProcessor === "function") {
       return true;
     }
   }
-  globalThis.registerProcessor("cage-audio-input", CageAudioInputProcessor);
+  globalThis.registerProcessor("orvo-audio-input", OrvoAudioInputProcessor);
 }

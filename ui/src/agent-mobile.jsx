@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 createRoot(document.getElementById("root")).render(
   <main style={{fontFamily:"system-ui", maxWidth:640, margin:"4rem auto", padding:24}}>
     <h1>{brand.displayName}</h1>
-    <p>请在电脑端打开 Agents，选择 Codex、OpenCode、Cursor 或 Antigravity 的 Linux 桌面。</p>
+    <p>请在电脑端打开 Agents，选择 Codex、OpenCode、Cursor、Antigravity、Claude、Grok 或 GitHub Copilot。</p>
     <p>手机聊天界面暂未适配。</p>
   </main>,
 );

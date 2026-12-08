@@ -28,7 +28,7 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/cliconversation"
+	"github.com/wuyongheng2001-lab/Orvo/internal/cliconversation"
 	"github.com/google/uuid"
 )
 
@@ -71,7 +71,7 @@ with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"HOME":
     turn(False)
     turn(True)
     binding = json.loads((home / ".local/share/workbench/mobile-cli-identities" / sid).read_text())
-    assert binding[1], "standard Cage settings must support continuation"
+    assert binding[1], "standard Orvo settings must support continuation"
     (managed / "managed-settings.json").write_text(json.dumps({**policy, "channelsEnabled": False}))
     turn(True)
     (managed / "managed-settings.json").write_text(json.dumps({**policy, "tui": "alternate"}))
@@ -107,11 +107,11 @@ with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"HOME":
 }
 
 // Exercise an actual saved transcript across two isolated API destinations.
-// CCS is optional; point CAGE_TEST_CCS at a real CCS install for that subtest.
+// CCS is optional; point ORVO_TEST_CCS at a real CCS install for that subtest.
 func TestMobileCLIHistoryStaysAtBoundProvider(t *testing.T) {
-	binary := os.Getenv("CAGE_TEST_CLAUDE_CLI")
+	binary := os.Getenv("ORVO_TEST_CLAUDE_CLI")
 	if !filepath.IsAbs(binary) {
-		t.Skip("set CAGE_TEST_CLAUDE_CLI to an absolute official CLI binary")
+		t.Skip("set ORVO_TEST_CLAUDE_CLI to an absolute official CLI binary")
 	}
 	for _, mode := range []string{"environment", "user-settings", "ccs", "ccs-bearer", "official-default", "official-managed"} {
 		t.Run(mode, func(t *testing.T) {
@@ -168,17 +168,17 @@ fi
 				}
 			}
 			if strings.HasPrefix(mode, "ccs") {
-				ccs := os.Getenv("CAGE_TEST_CCS")
+				ccs := os.Getenv("ORVO_TEST_CCS")
 				if !filepath.IsAbs(ccs) {
-					t.Skip("set CAGE_TEST_CCS to the real ccs executable")
+					t.Skip("set ORVO_TEST_CCS to the real ccs executable")
 				}
 				path = bin + ":" + filepath.Dir(ccs) + ":/usr/bin:/bin"
 				if err := os.Symlink(ccs, filepath.Join(bin, "ccs")); err != nil {
 					t.Fatal(err)
 				}
-				prefix = []string{"ccs", "cage-fixture"}
-				settings = filepath.Join(home, ".ccs", "cage-fixture.settings.json")
-				save(filepath.Join(home, ".ccs", "config.json"), map[string]any{"profiles": map[string]string{"cage-fixture": settings}})
+				prefix = []string{"ccs", "orvo-fixture"}
+				settings = filepath.Join(home, ".ccs", "orvo-fixture.settings.json")
+				save(filepath.Join(home, ".ccs", "config.json"), map[string]any{"profiles": map[string]string{"orvo-fixture": settings}})
 			}
 			var resumed atomic.Bool
 			a := mobileTestModel(t, &resumed)
@@ -228,8 +228,8 @@ fi
 			runner := cliconversation.Runner{Command: func(ctx context.Context, workspace string, args []string) (*exec.Cmd, error) {
 				cmdline := mobileIdentityCommand(prefix, args)
 				if official {
-					// The fixture runs the same helper source that Cage installs inside its VM.
-					helper, err := filepath.Abs("../cage/claude-account.py")
+					// The fixture runs the same helper source that Orvo installs inside its VM.
+					helper, err := filepath.Abs("../orvo/claude-account.py")
 					if err != nil {
 						return nil, err
 					}
@@ -287,7 +287,7 @@ fi
 				t.Fatalf("first turn: %#v %v", result, err)
 			}
 			verify := func() ([]byte, error) {
-				cmd, err := runner.Command(ctx, project, []string{"--cage-verify", "--setting-sources", "user", "--resume", id})
+				cmd, err := runner.Command(ctx, project, []string{"--orvo-verify", "--setting-sources", "user", "--resume", id})
 				if err != nil {
 					return nil, err
 				}

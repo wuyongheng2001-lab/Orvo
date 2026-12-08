@@ -206,7 +206,7 @@ func (v *VirtioSocketListener) Close() error {
 
 // Addr returns the listener's network address, a *VirtioSocketListenerAddr.
 func (v *VirtioSocketListener) Addr() net.Addr {
-	const VMADDR_CID_HOST = 2 // copied from unix pacage
+	const VMADDR_CID_HOST = 2 // copied from unix paorvo
 	return &VirtioSocketListenerAddr{
 		CID:  VMADDR_CID_HOST,
 		Port: v.port,

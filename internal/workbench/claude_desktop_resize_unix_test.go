@@ -24,7 +24,7 @@ func TestDesktopResizeScriptAppliesTheViewersDensity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	root, err := os.MkdirTemp(filepath.Dir(executable), "cage-resize-")
+	root, err := os.MkdirTemp(filepath.Dir(executable), "orvo-resize-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,10 +45,10 @@ func TestDesktopResizeScriptAppliesTheViewersDensity(t *testing.T) {
 		data, _ := os.ReadFile(path)
 		return string(data)
 	}
-	t.Setenv("CAGE_RESIZE_FIXTURE", root)
-	write(filepath.Join(bin, "xrandr"), "#!/bin/sh\necho \"$*\" >> \"$CAGE_RESIZE_FIXTURE/modes\"\n", 0o700)
+	t.Setenv("ORVO_RESIZE_FIXTURE", root)
+	write(filepath.Join(bin, "xrandr"), "#!/bin/sh\necho \"$*\" >> \"$ORVO_RESIZE_FIXTURE/modes\"\n", 0o700)
 	// The script signals a process named xsettingsd.
-	write(filepath.Join(bin, "xsettingsd"), "#!/bin/sh\ntrap 'echo reload >> \"$CAGE_RESIZE_FIXTURE/reloads\"' HUP\nwhile :; do sleep 1 & wait $!; done\n", 0o700)
+	write(filepath.Join(bin, "xsettingsd"), "#!/bin/sh\ntrap 'echo reload >> \"$ORVO_RESIZE_FIXTURE/reloads\"' HUP\nwhile :; do sleep 1 & wait $!; done\n", 0o700)
 	resize := func(scale string) string {
 		t.Helper()
 		script := strings.NewReplacer("/run/desktop-session", desktop, "/run/phone-desktop", phone).Replace(desktopResizeScript(1000, 800, scale))

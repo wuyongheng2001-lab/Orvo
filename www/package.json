@@ -1,9 +1,9 @@
 {
-  "name": "claude-cage-website",
+  "name": "orvo-website",
   "type": "module",
   "version": "0.2.5",
   "private": true,
-  "description": "Claude Cage project website and macOS, Windows and Linux downloads",
+  "description": "Orvo project website and macOS, Windows and Linux downloads",
   "license": "MIT",
   "scripts": {
     "dev": "node ./node_modules/astro/bin/astro.mjs dev",

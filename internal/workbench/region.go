@@ -6,8 +6,8 @@ import (
 	"time"
 	_ "time/tzdata"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 )
 
 var accountLanguagePattern = regexp.MustCompile(`^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$`)
@@ -29,7 +29,7 @@ func languageSuggestion(country string) (locale, browser string) {
 	return "", ""
 }
 
-func autoRegionSettings(cfg cage.Config, preferences Preferences, location Location) cage.Config {
+func autoRegionSettings(cfg orvo.Config, preferences Preferences, location Location) orvo.Config {
 	if preferences.AutoTimezone && location.Timezone != "" {
 		cfg.Timezone = location.Timezone
 	}
@@ -46,7 +46,7 @@ func accountRegionOverrides(profile, nodeID string, preferences Preferences) (tz
 		return "", ""
 	}
 	var country, timezone string
-	if loc, ok := cage.LoadNodeLocation(profile, nodeID); ok {
+	if loc, ok := orvo.LoadNodeLocation(profile, nodeID); ok {
 		country, timezone = loc.CountryCode, loc.Timezone
 	}
 	if country == "" {

@@ -14,7 +14,7 @@ macos_writable_directory() {
   [[ -n "$directory" ]] || return 1
   mkdir -p "$directory" 2>/dev/null || return 1
   local probe
-  probe="$(mktemp "$directory/.cage-write-check.XXXXXX" 2>/dev/null)" || return 1
+  probe="$(mktemp "$directory/.orvo-write-check.XXXXXX" 2>/dev/null)" || return 1
   rm -f "$probe"
 }
 

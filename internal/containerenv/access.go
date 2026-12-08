@@ -8,15 +8,15 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestprofile"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestprofile"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -44,7 +44,7 @@ func (r *Runtime) ensureSSHKey() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	block, err := ssh.MarshalPrivateKey(private, "Cage container")
+	block, err := ssh.MarshalPrivateKey(private, "Orvo container")
 	if err != nil {
 		return nil, err
 	}
@@ -61,10 +61,10 @@ func (r *Runtime) ensureSSHKey() ([]byte, error) {
 // waitForSSHService lets a cold-started container finish starting ssh.service
 // before the account step validates and reloads it; reloading an inactive unit
 // fails. It exits 75 when the service stays inactive for 30 seconds.
-const waitForSSHService = `cage_ssh_wait=0
+const waitForSSHService = `orvo_ssh_wait=0
 until systemctl is-active --quiet ssh; do
-  cage_ssh_wait=$((cage_ssh_wait + 1))
-  if [ "$cage_ssh_wait" -gt 30 ]; then exit 75; fi
+  orvo_ssh_wait=$((orvo_ssh_wait + 1))
+  if [ "$orvo_ssh_wait" -gt 30 ]; then exit 75; fi
   sleep 1
 done
 `
@@ -87,20 +87,20 @@ func (r *Runtime) InstallAccess(ctx context.Context) error {
 		// Only a newly created container has this profile. Never rename an
 		// existing legacy environment or provide compatibility account aliases.
 		script := "set -eu\n" + waitForSSHService + `if ! id "$1" >/dev/null 2>&1; then
-  test "$(id -u cage)" = 1000
-  usermod -l "$1" -d "$3" -m cage
+  test "$(id -u orvo)" = 1000
+  usermod -l "$1" -d "$3" -m orvo
 fi
 test "$(id -u "$1")" = 1000
-if getent group cage >/dev/null; then groupmod -n "$1" cage; fi
+if getent group orvo >/dev/null; then groupmod -n "$1" orvo; fi
 test "$(id -gn "$1")" = "$1"
-if id cage-browser >/dev/null 2>&1; then
-  usermod -l "$2" -d "$4" -m cage-browser
+if id orvo-browser >/dev/null 2>&1; then
+  usermod -l "$2" -d "$4" -m orvo-browser
 fi
-if getent group cage-browser >/dev/null; then groupmod -n "$2" cage-browser; fi
-printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$1" > /etc/sudoers.d/cage
-chmod 0440 /etc/sudoers.d/cage
-sed -i "s/^AllowUsers cage$/AllowUsers $1/" /etc/ssh/sshd_config.d/10-cage.conf
-visudo -cf /etc/sudoers.d/cage >/dev/null
+if getent group orvo-browser >/dev/null; then groupmod -n "$2" orvo-browser; fi
+printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$1" > /etc/sudoers.d/orvo
+chmod 0440 /etc/sudoers.d/orvo
+sed -i "s/^AllowUsers orvo$/AllowUsers $1/" /etc/ssh/sshd_config.d/10-orvo.conf
+visudo -cf /etc/sudoers.d/orvo >/dev/null
 sshd -t
 systemctl reload ssh
 `
@@ -120,10 +120,10 @@ systemctl reload ssh
 		return err
 	}
 	accessScript := profile.Linux(`set -eu
-test -d /home/cage
+test -d /home/orvo
 umask 077
-cat > /etc/ssh/cage_authorized_keys
-chmod 0644 /etc/ssh/cage_authorized_keys
+cat > /etc/ssh/orvo_authorized_keys
+chmod 0644 /etc/ssh/orvo_authorized_keys
 ssh-keygen -A
 cat /etc/ssh/ssh_host_ed25519_key.pub
 `)
@@ -138,7 +138,7 @@ cat /etc/ssh/ssh_host_ed25519_key.pub
 	if err != nil || len(bytes.TrimSpace(rest)) != 0 || key.Type() != ssh.KeyAlgoED25519 {
 		return errors.New("容器 SSH 主机密钥无效")
 	}
-	line := "cage-container-" + r.identity + " " + strings.TrimSpace(string(ssh.MarshalAuthorizedKey(key))) + "\n"
+	line := "orvo-container-" + r.identity + " " + strings.TrimSpace(string(ssh.MarshalAuthorizedKey(key))) + "\n"
 	path := filepath.Join(r.InstanceDir(), "known_hosts")
 	if err := removeEmptyRecord(path); err != nil {
 		return err
@@ -194,7 +194,7 @@ func (r *Runtime) writeSSHConfig(port int, user string) error {
 	if err != nil {
 		return err
 	}
-	data := fmt.Sprintf("Host cage-container\n HostName 127.0.0.1\n Port %d\n User %s\n IdentityFile %s\n IdentitiesOnly yes\n HostKeyAlias cage-container-%s\n HostKeyAlgorithms ssh-ed25519\n UserKnownHostsFile %s\n StrictHostKeyChecking yes\n PasswordAuthentication no\n KbdInteractiveAuthentication no\n ForwardAgent no\n ForwardX11 no\n PermitLocalCommand no\n", port, user, identity, r.identity, known)
+	data := fmt.Sprintf("Host orvo-container\n HostName 127.0.0.1\n Port %d\n User %s\n IdentityFile %s\n IdentitiesOnly yes\n HostKeyAlias orvo-container-%s\n HostKeyAlgorithms ssh-ed25519\n UserKnownHostsFile %s\n StrictHostKeyChecking yes\n PasswordAuthentication no\n KbdInteractiveAuthentication no\n ForwardAgent no\n ForwardX11 no\n PermitLocalCommand no\n", port, user, identity, r.identity, known)
 	return os.WriteFile(r.SSHConfig(), []byte(data), 0600)
 }
 
@@ -223,7 +223,7 @@ func (r *Runtime) Stop(ctx context.Context) error {
 	if container == nil {
 		return nil
 	}
-	if client, err := cage.OpenGateClient(r.InstanceDir()); err == nil {
+	if client, err := orvo.OpenGateClient(r.InstanceDir()); err == nil {
 		closeCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
 		_, _ = client.Close(closeCtx, "容器正在停止")
 		cancel()
@@ -242,7 +242,7 @@ func (r *Runtime) Stop(ctx context.Context) error {
 		return errors.New("容器已停止，网络服务仍在退出；原文件保留，请稍后重试")
 	}
 	defer release()
-	for _, name := range []string{"network.json", "cage-running.json"} {
+	for _, name := range []string{"network.json", "orvo-running.json"} {
 		if err := os.Remove(filepath.Join(r.InstanceDir(), name)); err != nil && !os.IsNotExist(err) {
 			return err
 		}

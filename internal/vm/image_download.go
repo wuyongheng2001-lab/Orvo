@@ -10,9 +10,9 @@ import (
 // ImageDownloadMarker starts the line that names why each Debian image
 // location failed. It carries only fixed codes, never a URL or server
 // response, so it stays readable after diagnostics redaction.
-const ImageDownloadMarker = "CAGE_IMAGE_DOWNLOAD_FAILED"
+const ImageDownloadMarker = "ORVO_IMAGE_DOWNLOAD_FAILED"
 
-// debianImageMirrors are the locations cageDebianImages offers, in order, and
+// debianImageMirrors are the locations orvoDebianImages offers, in order, and
 // the code each has in ImageDownloadMarker.
 var debianImageMirrors = []struct{ base, code string }{
 	{"https://cloud.debian.org/images/cloud/", "official"},

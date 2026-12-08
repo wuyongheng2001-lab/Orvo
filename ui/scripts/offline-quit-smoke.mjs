@@ -22,7 +22,7 @@ const { page, browser, errors } = await createWorkbench({
   clientContext: view,
   nativeRequest: async (request) => { calls.push(request); exitSignal.notify(request); return null; },
 });
-const quit = () => page.evaluate(() => window.cageNativeAction("quit"));
+const quit = () => page.evaluate(() => window.orvoNativeAction("quit"));
 const exits = () => calls.filter(({ action }) => action === "quitNow").length;
 const refused = (route) => route.abort("connectionrefused");
 const stops = [];
@@ -34,7 +34,7 @@ try {
   await page.route("**/api/**", refused);
   await page.locator(".connection-banner").waitFor();
   await quit();
-  const dialog = page.getByRole("dialog", { name: "退出 Cage" });
+  const dialog = page.getByRole("dialog", { name: "退出 Orvo" });
   await dialog.getByRole("button", { name: "取消" }).click();
   assert.equal(exits(), 0);
   await quit();
@@ -79,7 +79,7 @@ for (const stopError of ["", "测试：停止环境超时"]) {
   try {
     const { page, state, errors } = fixture;
     await page.getByRole("button", { name: "设置", exact: true }).first().waitFor();
-    await page.evaluate(() => window.cageNativeAction("quit"));
+    await page.evaluate(() => window.orvoNativeAction("quit"));
     await page.getByRole("button", { name: "停止环境并退出", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: stopError ? "未能完成退出" : "正在停止环境" });
     assert.equal(actions.includes("quitNow"), false);

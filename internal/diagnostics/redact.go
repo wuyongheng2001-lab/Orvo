@@ -1,4 +1,4 @@
-// Package diagnostics owns Cage's local, bounded diagnostic record. Never pass
+// Package diagnostics owns Orvo's local, bounded diagnostic record. Never pass
 // terminal traffic, user files, request bodies or credential objects to it.
 package diagnostics
 
@@ -44,8 +44,8 @@ var patterns = []struct {
 const bareHost = `(?i:(?:[a-z0-9_][a-z0-9_-]*\.)+(?:xn--[a-z0-9-]+|[a-z]{2,}(?:-[a-z0-9-]+)?)\b\.?(?::[0-9]+)?)`
 const operationLead = `(?:call |then |recovery=)`
 const localeLead = `(?:Locale=|LANG=|LC_ALL=|locale \()`
-const cageFile = `(?:lima\.yaml|setup\.sh|main\.go)`
-const fileLead = `(?:writing|reading|opening) (?:` + cageFile + ` and )*`
+const orvoFile = `(?:lima\.yaml|setup\.sh|main\.go)`
+const fileLead = `(?:writing|reading|opening) (?:` + orvoFile + ` and )*`
 const sourceLead = `panic at `
 
 var hostInMessage = regexp.MustCompile(`\b((?:` + operationLead + `|` + localeLead + `|` + fileLead + `|` + sourceLead + `)?)(` + bareHost + `)`)
@@ -55,7 +55,7 @@ var hostInMessage = regexp.MustCompile(`\b((?:` + operationLead + `|` + localeLe
 var publicDiagnostic = regexp.MustCompile(`^(?:` +
 	operationLead + `(?:network\.check|settings\.probe|proxy\.(?:route|select))|` +
 	localeLead + `(?:C|[a-zA-Z]{2,3}_[a-zA-Z]{2,3})\.UTF-8|` +
-	fileLead + cageFile + `|` + sourceLead + `main\.go:[0-9]+)$`)
+	fileLead + orvoFile + `|` + sourceLead + `main\.go:[0-9]+)$`)
 
 func Redact(s string) string {
 	return RedactWithPublicNames(s, nil)

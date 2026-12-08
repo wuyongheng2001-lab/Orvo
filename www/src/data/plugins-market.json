@@ -17,7 +17,7 @@
       ],
       "kind": "host",
       "engines": {
-        "cage": ">=0.1.8"
+        "orvo": ">=0.1.8"
       },
       "contributes": {
         "mcpServers": [
@@ -63,7 +63,7 @@
       ],
       "kind": "guest",
       "engines": {
-        "cage": ">=0.1.8"
+        "orvo": ">=0.1.8"
       },
       "contributes": {
         "mcpServers": [
@@ -147,7 +147,7 @@
       ],
       "kind": "guest",
       "engines": {
-        "cage": ">=0.1.8"
+        "orvo": ">=0.1.8"
       },
       "contributes": {
         "mcpServers": [
@@ -184,7 +184,7 @@
       ],
       "kind": "guest",
       "engines": {
-        "cage": ">=0.1.8"
+        "orvo": ">=0.1.8"
       },
       "contributes": {
         "mcpServers": [
@@ -222,7 +222,7 @@
       ],
       "kind": "guest",
       "engines": {
-        "cage": ">=0.1.8"
+        "orvo": ">=0.1.8"
       },
       "contributes": {
         "mcpServers": [
@@ -259,7 +259,7 @@
       ],
       "kind": "guest",
       "engines": {
-        "cage": ">=0.1.8"
+        "orvo": ">=0.1.8"
       },
       "contributes": {
         "mcpServers": [
@@ -298,7 +298,7 @@
       ],
       "kind": "guest",
       "engines": {
-        "cage": ">=0.1.8"
+        "orvo": ">=0.1.8"
       },
       "contributes": {
         "mcpServers": [
@@ -335,7 +335,7 @@
       ],
       "kind": "host",
       "engines": {
-        "cage": ">=0.1.8"
+        "orvo": ">=0.1.8"
       },
       "contributes": {
         "mcpServers": [
@@ -366,7 +366,7 @@
       ],
       "kind": "guest",
       "engines": {
-        "cage": ">=0.1.8"
+        "orvo": ">=0.1.8"
       },
       "contributes": {
         "mcpServers": [
@@ -403,7 +403,7 @@
       ],
       "kind": "guest",
       "engines": {
-        "cage": ">=0.1.8"
+        "orvo": ">=0.1.8"
       },
       "contributes": {
         "mcpServers": [
@@ -440,7 +440,7 @@
       ],
       "kind": "guest",
       "engines": {
-        "cage": ">=0.1.8"
+        "orvo": ">=0.1.8"
       },
       "contributes": {
         "mcpServers": [
@@ -482,7 +482,7 @@
       ],
       "kind": "guest",
       "engines": {
-        "cage": ">=0.1.8"
+        "orvo": ">=0.1.8"
       },
       "contributes": {
         "mcpServers": [
@@ -519,7 +519,7 @@
       ],
       "kind": "guest",
       "engines": {
-        "cage": ">=0.1.8"
+        "orvo": ">=0.1.8"
       },
       "contributes": {
         "mcpServers": [
@@ -641,7 +641,7 @@
       ],
       "kind": "host",
       "engines": {
-        "cage": ">=0.1.8"
+        "orvo": ">=0.1.8"
       },
       "contributes": {
         "mcpServers": [
@@ -722,7 +722,7 @@
       ],
       "kind": "host",
       "engines": {
-        "cage": ">=0.1.8"
+        "orvo": ">=0.1.8"
       },
       "contributes": {
         "mcpServers": [

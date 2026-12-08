@@ -4,13 +4,13 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium } = require(
-  process.env.CAGE_PLAYWRIGHT_MODULE || "playwright",
+  process.env.ORVO_PLAYWRIGHT_MODULE || "playwright",
 );
-const browser = await chromium.launch({ headless: true, executablePath: process.env.CAGE_TEST_BROWSER_PATH });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.ORVO_TEST_BROWSER_PATH });
 const page = await browser.newPage();
 const errors = [];
 page.on("pageerror", (error) => errors.push(error.message));
-const origin = process.env.CAGE_UI_URL || "http://127.0.0.1:5173";
+const origin = process.env.ORVO_UI_URL || "http://127.0.0.1:5173";
 try {
   await page.route("**/remote-input-smoke", (route) =>
     route.fulfill({
@@ -32,12 +32,12 @@ try {
     // a guest connection or capturing any user clipboard content.
     for (const name of [
       "sendKey",
-      "_cageSendKey",
-      "_cageQueueInput",
-      "_cagePasteKeys",
+      "_orvoSendKey",
+      "_orvoQueueInput",
+      "_orvoPasteKeys",
       "_handleKeyEvent",
       "_handleServerFenceMsg",
-      "cageSetKeyboardTarget",
+      "orvoSetKeyboardTarget",
       "focus",
       "blur",
     ])
@@ -72,25 +72,25 @@ try {
       },
     };
     const texts = [];
-    rfb.cagePasteText = (text) =>
-      rfb._cageQueueInput(() => {
+    rfb.orvoPasteText = (text) =>
+      rfb._orvoQueueInput(() => {
         texts.push(text);
       });
     let active = true;
     const options = {
       mode: () => "mac",
       isActive: () => active,
-      insertText: (text) => rfb.cagePasteText(text),
+      insertText: (text) => rfb.orvoPasteText(text),
       onStatus() {},
       onFallback() {},
     };
     const install = () => installRemoteInput({
       events: rfb,
-      setKeyboardTarget: target => rfb.cageSetKeyboardTarget(target),
+      setKeyboardTarget: target => rfb.orvoSetKeyboardTarget(target),
       sendKey: (...key) => rfb.sendKey(...key),
       focus: () => rfb.focus(),
-      pasteText: text => rfb.cagePasteText(text),
-      runKeyAction: action => rfb._cageQueueInput(() => action((...key) => rfb._cageSendKey(...key))),
+      pasteText: text => rfb.orvoPasteText(text),
+      runKeyAction: action => rfb._orvoQueueInput(() => action((...key) => rfb._orvoSendKey(...key))),
     }, container, options);
     window.probe = {
       rfb,
@@ -103,7 +103,7 @@ try {
         this.input.dispose();
         options.tabId = () => "tab-1";
         options.caretRect = async () => ({ available: true, context: "a".repeat(32), rect: [240, 120, 0, 24] });
-        options.insertComposition = (id, value) => rfb._cageQueueInput(async () => {
+        options.insertComposition = (id, value) => rfb._orvoQueueInput(async () => {
           this.compositions.push({ id, ...value });
           if (value.mode === "commit") await new Promise(resolve => { this.finishComposition = resolve; });
         });
@@ -117,11 +117,11 @@ try {
         this.input.dispose();
         this.compositions.length = 0;
         this.nativeRequests = [];
-        window.cageNativeIMEAvailable = true;
-        window.webkit = { messageHandlers: { cage: { postMessage: async value => {
+        window.orvoNativeIMEAvailable = true;
+        window.webkit = { messageHandlers: { orvo: { postMessage: async value => {
           this.nativeRequests.push(value); return true;
         } } } };
-        options.insertComposition = (id, value) => rfb._cageQueueInput(() => { this.compositions.push({ id, ...value }); });
+        options.insertComposition = (id, value) => rfb._orvoQueueInput(() => { this.compositions.push({ id, ...value }); });
         this.input = install(); rfb.focus();
       },
       setActive: (value) => {
@@ -139,7 +139,7 @@ try {
     };
     rfb.focus();
   });
-  const target = page.getByLabel("Cage 网页输入");
+  const target = page.getByLabel("Orvo 网页输入");
   const keys = () =>
     page.evaluate(() =>
       probe.packets.filter(p => p[0] !== 248).map((p) => {
@@ -192,7 +192,7 @@ try {
   await clear();
   await page.keyboard.down("Shift");
   await page.evaluate(() => {
-    probe.rfb._cagePasteJob = { id: "punctuation", phase: "announce", provided: true, timer: setTimeout(() => {}, 1000), resolve() {} };
+    probe.rfb._orvoPasteJob = { id: "punctuation", phase: "announce", provided: true, timer: setTimeout(() => {}, 1000), resolve() {} };
     probe.fence("punctuation");
     probe.fence("punctuation-keys");
   });
@@ -273,7 +273,7 @@ try {
   await clear();
   // A delayed commit must keep subsequent Enter behind text completion.
   await page.evaluate(() => {
-    probe.rfb._cageQueueInput(
+    probe.rfb._orvoQueueInput(
       () =>
         new Promise((resolve) => {
           probe.finishText = resolve;
@@ -290,7 +290,7 @@ try {
   await clear();
   // On transfer failure, do not submit a form with the committed text missing.
   await page.evaluate(() => {
-    probe.rfb._cageQueueInput(
+    probe.rfb._orvoQueueInput(
       () =>
         new Promise((resolve, reject) => {
           probe.failText = reject;
@@ -369,7 +369,7 @@ try {
   await page.evaluate(() => {
     const owner = probe.nativeRequests.find(value => value.operation === "activate").owner;
     for (const kind of ["keydown", "keyup"]) {
-      window.dispatchEvent(new CustomEvent("cage-native-input", {
+      window.dispatchEvent(new CustomEvent("orvo-native-input", {
         detail: { owner, kind, key: "Enter", code: "Enter", shiftKey: true },
       }));
     }
@@ -380,14 +380,14 @@ try {
   await clear();
   await page.evaluate(() => {
     const owner = probe.nativeRequests.find(value => value.operation === "activate").owner;
-    const emit = value => window.dispatchEvent(new CustomEvent("cage-native-input", { detail: { owner, ...value } }));
+    const emit = value => window.dispatchEvent(new CustomEvent("orvo-native-input", { detail: { owner, ...value } }));
     emit({kind:"compositionstart"});
     emit({kind:"compositionupdate",text:"ni'hao",selectionStart:3,selectionEnd:6});
     emit({kind:"compositionend",text:"你好"});
     emit({kind:"input",text:"？"});
     emit({kind:"keydown",key:"?",code:"Slash",textKey:true});
     emit({kind:"keyup",key:"?",code:"Slash"});
-    window.dispatchEvent(new CustomEvent("cage-native-input", {detail:{owner:"stale",kind:"input",text:"误写"}}));
+    window.dispatchEvent(new CustomEvent("orvo-native-input", {detail:{owner:"stale",kind:"input",text:"误写"}}));
   });
   assert.deepEqual((await page.evaluate(() => probe.compositions)).map(({mode})=>mode), ["begin","update","commit"]);
   assert.deepEqual(await texts(), ["？"], "native direct punctuation is committed exactly once");

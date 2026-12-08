@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/containerenv"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
 	"github.com/docker/go-units"
 	"go.yaml.in/yaml/v3"
 )
@@ -18,7 +18,7 @@ func (s *Server) instanceDir() string {
 	if containerenv.Configured(s.profile) {
 		return filepath.Join(s.profile, "state", "container", "environment")
 	}
-	return filepath.Join(s.profile, "state", "lima", cage.InstanceName(s.profile, s.environmentDir()))
+	return filepath.Join(s.profile, "state", "lima", orvo.InstanceName(s.profile, s.environmentDir()))
 }
 
 func (s *Server) configuredInstanceResources() (memoryBytes int64, cpus int, diskBytes int64) {
@@ -33,7 +33,7 @@ func (s *Server) configuredInstanceResources() (memoryBytes int64, cpus int, dis
 	memoryBytes, _ = units.RAMInBytes(configured.Memory)
 	diskBytes, _ = units.RAMInBytes(configured.Disk)
 	if diskBytes <= 0 {
-		if info, err := cage.DiskImageUsage(s.instanceDir()); err == nil && info.VirtualBytes > 0 {
+		if info, err := orvo.DiskImageUsage(s.instanceDir()); err == nil && info.VirtualBytes > 0 {
 			diskBytes = info.VirtualBytes
 		}
 	}
@@ -60,7 +60,7 @@ func (s *Server) resourceStatus(w http.ResponseWriter, r *http.Request) {
 			"restart_required": false, "observation": nil})
 		return
 	}
-	a, err := cage.LoadResourceAllocation(s.configPath)
+	a, err := orvo.LoadResourceAllocation(s.configPath)
 	if err != nil {
 		requestError(w, err)
 		return
@@ -68,9 +68,9 @@ func (s *Server) resourceStatus(w http.ResponseWriter, r *http.Request) {
 	running := s.vmRunning()
 	// A running VM already holds its memory and commit; sampling the host
 	// again would count it twice.
-	var sample cage.HostMemory
+	var sample orvo.HostMemory
 	if !running {
-		sample = cage.SampleHostMemory()
+		sample = orvo.SampleHostMemory()
 	}
 	memory, cpus, err := a.Limits(sample)
 	allocationError := ""
@@ -84,11 +84,11 @@ func (s *Server) resourceStatus(w http.ResponseWriter, r *http.Request) {
 			allocationError = short.Error()
 		}
 	}
-	maxMemory, maxCPUs := cage.ResourceLimits()
-	recommendedMemory := cage.AutomaticMemoryGiB(maxMemory, sample)
+	maxMemory, maxCPUs := orvo.ResourceLimits()
+	recommendedMemory := orvo.AutomaticMemoryGiB(maxMemory, sample)
 	maximum, configuredCPUs, configuredDiskBytes := s.configuredInstanceResources()
-	var observation *cage.ResourceStatus
-	status, err := cage.ReadResourceStatus(s.instanceDir())
+	var observation *orvo.ResourceStatus
+	status, err := orvo.ReadResourceStatus(s.instanceDir())
 	if running && err == nil {
 		observation = &status
 		if a.Automatic && status.AutomaticAtStart {
@@ -103,7 +103,7 @@ func (s *Server) resourceStatus(w http.ResponseWriter, r *http.Request) {
 		guestDiskUsed = observation.Guest.DiskUsed
 	}
 	var hostDiskAllocated int64
-	if info, infoErr := cage.DiskImageUsage(s.instanceDir()); infoErr == nil {
+	if info, infoErr := orvo.DiskImageUsage(s.instanceDir()); infoErr == nil {
 		hostDiskAllocated = info.HostAllocatedBytes
 		if configuredDiskBytes <= 0 {
 			configuredDiskBytes = info.VirtualBytes
@@ -113,7 +113,7 @@ func (s *Server) resourceStatus(w http.ResponseWriter, r *http.Request) {
 	if st, statErr := os.Stat(s.instanceDir()); statErr == nil && st.IsDir() {
 		storageProbeDir = s.instanceDir()
 	}
-	minDiskGiB, maxDiskGiB := cage.DiskBounds(storageProbeDir, uint64(max(int64(0), configuredDiskBytes)), guestDiskUsed)
+	minDiskGiB, maxDiskGiB := orvo.DiskBounds(storageProbeDir, uint64(max(int64(0), configuredDiskBytes)), guestDiskUsed)
 	// The disk only grows; the range offered starts at its present size.
 	if current := int((max(int64(0), configuredDiskBytes) + (1 << 30) - 1) >> 30); current > 0 {
 		minDiskGiB = min(current, maxDiskGiB)
@@ -133,7 +133,7 @@ func (s *Server) resourceStatus(w http.ResponseWriter, r *http.Request) {
 		"min_disk_gib": minDiskGiB, "max_disk_gib": maxDiskGiB,
 		"resource_error":           allocationError,
 		"recommended_memory_bytes": uint64(recommendedMemory) << 30, "recommended_cpus": maxCPUs,
-		"recommended_disk_bytes":  uint64(cage.DefaultDiskGiB) << 30,
+		"recommended_disk_bytes":  uint64(orvo.DefaultDiskGiB) << 30,
 		"configured_memory_bytes": maximum, "configured_cpus": configuredCPUs,
 		"configured_disk_bytes":     configuredDiskBytes,
 		"host_disk_allocated_bytes": hostDiskAllocated,
@@ -145,7 +145,7 @@ func (s *Server) resourceStatus(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) applyResources(w http.ResponseWriter, r *http.Request) {
 	var input struct {
-		Allocation *cage.ResourceAllocation `json:"allocation"`
+		Allocation *orvo.ResourceAllocation `json:"allocation"`
 	}
 	if !readJSON(w, r, &input) {
 		return
@@ -155,20 +155,20 @@ func (s *Server) applyResources(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if input.Allocation != nil {
-		if _, _, err := input.Allocation.Limits(cage.HostMemory{}); err != nil {
+		if _, _, err := input.Allocation.Limits(orvo.HostMemory{}); err != nil {
 			requestError(w, err)
 			return
 		}
 		// Limits lowers an older saved value to this host's ceiling; a
 		// value being saved now has to fit.
-		if _, maxCPUs := cage.ResourceLimits(); !input.Allocation.Automatic && input.Allocation.CPUs > maxCPUs {
+		if _, maxCPUs := orvo.ResourceLimits(); !input.Allocation.Automatic && input.Allocation.CPUs > maxCPUs {
 			requestError(w, fmt.Errorf("CPU 须为 1–%d 个逻辑核心", maxCPUs))
 			return
 		}
 		_, _, configuredDiskBytes := s.configuredInstanceResources()
 		var guestDiskUsed uint64
 		if s.vmRunning() {
-			if obs, obsErr := cage.ReadResourceStatus(s.instanceDir()); obsErr == nil && obs.Guest != nil {
+			if obs, obsErr := orvo.ReadResourceStatus(s.instanceDir()); obsErr == nil && obs.Guest != nil {
 				guestDiskUsed = obs.Guest.DiskUsed
 			}
 		}
@@ -177,7 +177,7 @@ func (s *Server) applyResources(w http.ResponseWriter, r *http.Request) {
 			storageProbeDir = s.instanceDir()
 		}
 		if !input.Allocation.Automatic && input.Allocation.DiskGiB > 0 && int64(input.Allocation.DiskGiB)<<30 < configuredDiskBytes {
-			requestError(w, cage.DiskShrinkUnavailable)
+			requestError(w, orvo.DiskShrinkUnavailable)
 			return
 		}
 		if _, err := input.Allocation.DiskLimit(storageProbeDir, uint64(max(int64(0), configuredDiskBytes)), guestDiskUsed); err != nil {
@@ -188,7 +188,7 @@ func (s *Server) applyResources(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "另一个操作仍在进行，请稍候", http.StatusConflict)
 			return
 		}
-		err := writePrivate(cage.ResourceAllocationPath(s.configPath), input.Allocation)
+		err := writePrivate(orvo.ResourceAllocationPath(s.configPath), input.Allocation)
 		s.op.Unlock()
 		if err != nil {
 			requestError(w, err)
@@ -198,11 +198,11 @@ func (s *Server) applyResources(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.launchRequest(w, r, "resources", func() error {
-		allocation, err := cage.LoadResourceAllocation(s.configPath)
+		allocation, err := orvo.LoadResourceAllocation(s.configPath)
 		if err != nil {
 			return err
 		}
-		if _, _, err := allocation.Limits(cage.HostMemory{}); err != nil {
+		if _, _, err := allocation.Limits(orvo.HostMemory{}); err != nil {
 			return err
 		}
 		_, _, configuredDiskBytes := s.configuredInstanceResources()
@@ -229,7 +229,7 @@ func (s *Server) applyResources(w http.ResponseWriter, r *http.Request) {
 		if configuredDiskBytes > 0 && targetDiskBytes > configuredDiskBytes {
 			growCtx, cancel := context.WithTimeout(s.operationContext(), 60*time.Second)
 			defer cancel()
-			if _, growErr := s.guestControl(growCtx, cage.GuestDiskGrowScript, "disk-grow"); growErr != nil {
+			if _, growErr := s.guestControl(growCtx, orvo.GuestDiskGrowScript, "disk-grow"); growErr != nil {
 				return fmt.Errorf("虚拟磁盘已扩大，但客机自动扩展分区失败：%w", growErr)
 			}
 		}
@@ -245,21 +245,21 @@ func (s *Server) shrinkEnvironmentDisk(targetDiskGiB int) error {
 		}
 	}
 	inspectCtx, cancelInspect := context.WithTimeout(ctx, 45*time.Second)
-	out, err := s.guestControl(inspectCtx, cage.GuestDiskInspectShrinkScript, "disk-shrink")
+	out, err := s.guestControl(inspectCtx, orvo.GuestDiskInspectShrinkScript, "disk-shrink")
 	cancelInspect()
 	if err != nil {
 		return fmt.Errorf("检查环境磁盘分区失败，未改动任何数据：%w", err)
 	}
-	insp, err := cage.ParseDiskShrinkInspection(out)
+	insp, err := orvo.ParseDiskShrinkInspection(out)
 	if err != nil {
 		return fmt.Errorf("解析环境磁盘分区失败，未改动任何数据：%w", err)
 	}
-	plan, err := cage.PlanDiskShrink(insp, targetDiskGiB)
+	plan, err := orvo.PlanDiskShrink(insp, targetDiskGiB)
 	if err != nil {
 		return err
 	}
 	stageCtx, cancelStage := context.WithTimeout(ctx, 3*time.Minute)
-	if _, err := s.guestControl(stageCtx, cage.GuestInstallShrinkHookAndStageScript(plan), "disk-shrink"); err != nil {
+	if _, err := s.guestControl(stageCtx, orvo.GuestInstallShrinkHookAndStageScript(plan), "disk-shrink"); err != nil {
 		cancelStage()
 		return fmt.Errorf("准备离线缩小环境文件系统失败，未改动磁盘：%w", err)
 	}
@@ -277,7 +277,7 @@ func (s *Server) shrinkEnvironmentDisk(targetDiskGiB int) error {
 	}
 
 	relocateCtx, cancelRelocate := context.WithTimeout(ctx, 2*time.Minute)
-	if _, err := s.guestControl(relocateCtx, cage.GuestRelocateGPTAndTrimScript(plan), "disk-shrink"); err != nil {
+	if _, err := s.guestControl(relocateCtx, orvo.GuestRelocateGPTAndTrimScript(plan), "disk-shrink"); err != nil {
 		cancelRelocate()
 		return fmt.Errorf("文件系统缩小校验或重定位 GPT 失败，原虚拟磁盘未截断：%w", err)
 	}
@@ -289,15 +289,15 @@ func (s *Server) shrinkEnvironmentDisk(targetDiskGiB int) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := cage.ShrinkColdDiskImage(ctx, s.instanceDir(), targetDiskGiB); err != nil {
+	if err := orvo.ShrinkColdDiskImage(ctx, s.instanceDir(), targetDiskGiB); err != nil {
 		return err
 	}
 	if err := s.startEnvironment(false); err != nil {
 		_ = s.stopEnvironment()
-		_ = cage.RollbackDiskShrink(s.instanceDir())
+		_ = orvo.RollbackDiskShrink(s.instanceDir())
 		return fmt.Errorf("缩小后启动环境失败，已自动恢复原磁盘备份：%w", err)
 	}
-	cage.CommitDiskShrink(s.instanceDir())
+	orvo.CommitDiskShrink(s.instanceDir())
 	return nil
 }
 

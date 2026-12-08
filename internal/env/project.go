@@ -4,7 +4,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
 )
 
 // ProjectPath is a project file's path: p relative to the project dir

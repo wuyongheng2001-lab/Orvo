@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestprofile"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestprofile"
 )
 
 func agentTestController(t *testing.T) *Server {
@@ -80,8 +80,8 @@ func TestAgentMissingAccountAsksForCreate(t *testing.T) {
 	if !errors.As(err, &ae) || ae.Code != "account_missing" || ae.NextAction != "account.create" || ae.HTTPStatus != 423 {
 		t.Fatalf("missing account: %#v", err)
 	}
-	if w := request(s, "GET", "/api/settings", "", "", true); w.Code != 423 || w.Header().Get("X-Cage-Recovery") != accountMissingRecovery {
-		t.Fatalf("missing account response: %d %q", w.Code, w.Header().Get("X-Cage-Recovery"))
+	if w := request(s, "GET", "/api/settings", "", "", true); w.Code != 423 || w.Header().Get("X-Orvo-Recovery") != accountMissingRecovery {
+		t.Fatalf("missing account response: %d %q", w.Code, w.Header().Get("X-Orvo-Recovery"))
 	}
 	if _, err := AgentCall(context.Background(), s.configPath, "status", nil); !errors.As(err, &ae) || ae.Code != "account_missing" {
 		t.Fatalf("missing account status: %#v", err)
@@ -170,7 +170,7 @@ func TestAgentLockedAccountKeepsJobAndStatusReadable(t *testing.T) {
 func TestAgentSettingsPatchPreservesOmittedFields(t *testing.T) {
 	s := agentTestController(t)
 	s.preferences.ClaudeTerminalCommand = "claude --verbose"
-	before, err := cage.Load(s.configPath)
+	before, err := orvo.Load(s.configPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +191,7 @@ func TestAgentSettingsPatchPreservesOmittedFields(t *testing.T) {
 	if s.preferences.ClaudeTerminalCommand != "claude --verbose" || s.preferences.BrowserHomeURL != "https://example.org/" {
 		t.Fatalf("preferences lost: %+v", s.preferences)
 	}
-	after, _ := cage.Load(s.configPath)
+	after, _ := orvo.Load(s.configPath)
 	if before != after {
 		t.Fatal("unrelated network config changed")
 	}
@@ -235,11 +235,11 @@ func TestInstallPreferenceWithProvisionedGuestDoesNotRevalidateEgress(t *testing
 
 func TestAgentPartialExitPolicyPreservesAnchor(t *testing.T) {
 	s := agentTestController(t)
-	cfg, err := cage.Load(s.configPath)
+	cfg, err := orvo.Load(s.configPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg.ExitPolicy = cage.ExitPolicy{Mode: "dynamic", Scope: "city", IP: "8.8.8.8", CountryCode: "US", Region: "California", City: "Los Angeles"}
+	cfg.ExitPolicy = orvo.ExitPolicy{Mode: "dynamic", Scope: "city", IP: "8.8.8.8", CountryCode: "US", Region: "California", City: "Los Angeles"}
 	if err := writePrivate(s.configPath, cfg); err != nil {
 		t.Fatal(err)
 	}

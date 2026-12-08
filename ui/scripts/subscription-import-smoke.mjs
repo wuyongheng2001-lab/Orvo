@@ -8,14 +8,14 @@ import { promisify } from "node:util";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.CAGE_PLAYWRIGHT_MODULE || "playwright");
+const { chromium } = require(process.env.ORVO_PLAYWRIGHT_MODULE || "playwright");
 const run = promisify(execFile);
-const executable = process.env.CAGE_SUBSCRIPTION_QA_EXECUTABLE;
-assert.ok(executable, "Set CAGE_SUBSCRIPTION_QA_EXECUTABLE to the newly built cage beside mihomo");
-const output = path.resolve(process.env.CAGE_SUBSCRIPTION_QA_OUTPUT || "/tmp/cage-subscription-ui");
+const executable = process.env.ORVO_SUBSCRIPTION_QA_EXECUTABLE;
+assert.ok(executable, "Set ORVO_SUBSCRIPTION_QA_EXECUTABLE to the newly built orvo beside mihomo");
+const output = path.resolve(process.env.ORVO_SUBSCRIPTION_QA_OUTPUT || "/tmp/orvo-subscription-ui");
 await fs.mkdir(output, { recursive: true });
-const profile = await fs.mkdtemp("/private/tmp/cage-subscription-qa-");
-const env = { ...process.env, CAGE_AGENTS_CONFIG: path.join(profile, "config.json") };
+const profile = await fs.mkdtemp("/private/tmp/orvo-subscription-qa-");
+const env = { ...process.env, ORVO_CONFIG: path.join(profile, "config.json") };
 await run(executable, ["init"], { env });
 const log = await fs.open(path.join(profile, "server.log"), "w", 0o600);
 const service = spawn(executable, ["serve"], { env, stdio: ["ignore", log.fd, log.fd] });
@@ -39,7 +39,7 @@ try {
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({ token: control.token }),
   }).then((response) => response.json());
-  browser = await chromium.launch({ headless: true, executablePath: process.env.CAGE_TEST_BROWSER_PATH });
+  browser = await chromium.launch({ headless: true, executablePath: process.env.ORVO_TEST_BROWSER_PATH });
   const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(launch.url);

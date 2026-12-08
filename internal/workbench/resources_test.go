@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 )
 
 func TestResourceAllocationSaveAndStartup(t *testing.T) {
@@ -25,7 +25,7 @@ func TestResourceAllocationSaveAndStartup(t *testing.T) {
 	s := testServer(t)
 	check := func(memory, cpus int) {
 		t.Helper()
-		m, c, err := cage.ConfiguredResourceLimits(s.configPath)
+		m, c, err := orvo.ConfiguredResourceLimits(s.configPath)
 		if err != nil || m != memory || c != cpus {
 			t.Fatalf("startup limits = %d/%d, %v", m, c, err)
 		}
@@ -60,14 +60,14 @@ func TestResourceAllocationSaveAndStartup(t *testing.T) {
 		MinDiskGiB int  `json:"min_disk_gib"`
 		MaxDiskGiB int  `json:"max_disk_gib"`
 	}
-	if err := json.Unmarshal(w.Body.Bytes(), &status); err != nil || status.Automatic || status.Memory != 4 || status.CPUs != 2 || status.Disk != cage.DefaultDiskGiB || status.MinDiskGiB < cage.MinDiskGiB || status.MaxDiskGiB < 64 {
+	if err := json.Unmarshal(w.Body.Bytes(), &status); err != nil || status.Automatic || status.Memory != 4 || status.CPUs != 2 || status.Disk != orvo.DefaultDiskGiB || status.MinDiskGiB < orvo.MinDiskGiB || status.MaxDiskGiB < 64 {
 		t.Fatal(w.Body.String(), err)
 	}
 	// Saving a custom disk size within range succeeds and persists; out-of-range fails.
 	if w = request(s, "POST", "/api/environment/resources", s.origin, `{"allocation":{"automatic":false,"memory_gib":4,"cpus":2,"disk_gib":48}}`, true); w.Code != 200 {
 		t.Fatalf("valid disk allocation rejected: %d %s", w.Code, w.Body.String())
 	}
-	if disk, err := cage.ConfiguredDiskLimit(s.configPath); err != nil || disk != 48 {
+	if disk, err := orvo.ConfiguredDiskLimit(s.configPath); err != nil || disk != 48 {
 		t.Fatalf("saved disk limit = %d, %v; want 48", disk, err)
 	}
 	if w = request(s, "POST", "/api/environment/resources", s.origin, `{"allocation":{"automatic":false,"memory_gib":4,"cpus":2,"disk_gib":4}}`, true); w.Code == 200 {
@@ -97,7 +97,7 @@ func TestWindowsAutomaticMemoryForStoppedAndRunningVM(t *testing.T) {
 	host.WindowsAvailableMemory = func() uint64 { return 6042 << 20 }
 	host.WindowsCommitAvailable = func() (uint64, bool) { return 0, false }
 	s := testServer(t)
-	if err := writePrivate(filepath.Join(s.profile, "environment.json"), cage.EnvironmentRecord{Directory: t.TempDir()}); err != nil {
+	if err := writePrivate(filepath.Join(s.profile, "environment.json"), orvo.EnvironmentRecord{Directory: t.TempDir()}); err != nil {
 		t.Fatal(err)
 	}
 	check := func(wantMemory int, wantRestart bool) string {
@@ -122,7 +122,7 @@ func TestWindowsAutomaticMemoryForStoppedAndRunningVM(t *testing.T) {
 	host.WindowsCommitAvailable = func() (uint64, bool) { return 4 << 30, true }
 	check(3, false)
 	host.WindowsCommitAvailable = func() (uint64, bool) { return 0, true }
-	if msg := check(cage.MinGuestMemoryGiB, false); !strings.Contains(msg, cage.WindowsCommitLow) || !strings.Contains(msg, "17.8 GiB") || !strings.Contains(msg, "0.0 GiB") {
+	if msg := check(orvo.MinGuestMemoryGiB, false); !strings.Contains(msg, orvo.WindowsCommitLow) || !strings.Contains(msg, "17.8 GiB") || !strings.Contains(msg, "0.0 GiB") {
 		t.Fatalf("stopped VM did not explain why its minimum cannot start: %q", msg)
 	}
 	host.WindowsAvailableMemory = func() uint64 { return 6042 << 20 }
@@ -134,7 +134,7 @@ func TestWindowsAutomaticMemoryForStoppedAndRunningVM(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "lima.yaml"), []byte("memory: 4GiB\ncpus: 16\ndisk: 24GiB\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := writePrivate(filepath.Join(dir, "cage-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
+	if err := writePrivate(filepath.Join(dir, "orvo-running.json"), map[string]int{"pid": os.Getpid()}); err != nil {
 		t.Fatal(err)
 	}
 	host.WindowsAvailableMemory = func() uint64 { t.Fatal("sampled available memory while the VM was running"); return 0 }
@@ -143,8 +143,8 @@ func TestWindowsAutomaticMemoryForStoppedAndRunningVM(t *testing.T) {
 		return 0, false
 	}
 	for _, automatic := range []bool{true, false} {
-		status := cage.ResourceStatus{Version: 1, UpdatedAt: time.Now(), Maximum: 4 << 30, CPUs: 16, AutomaticAtStart: automatic}
-		if err := writePrivate(filepath.Join(dir, "cage-resources.json"), status); err != nil {
+		status := orvo.ResourceStatus{Version: 1, UpdatedAt: time.Now(), Maximum: 4 << 30, CPUs: 16, AutomaticAtStart: automatic}
+		if err := writePrivate(filepath.Join(dir, "orvo-resources.json"), status); err != nil {
 			t.Fatal(err)
 		}
 		if automatic {

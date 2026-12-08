@@ -9,13 +9,13 @@ import { isMainModule } from "./is-main-module.mjs";
 //
 //   node scripts/test-proxy-core.mjs <mihomo> [--lifecycle]
 //
-// Cage only loads the core from beside its own executable, so the tests that
+// Orvo only loads the core from beside its own executable, so the tests that
 // start the real Mihomo skip under a plain `go test`. This builds the test
 // binaries into a temporary folder, puts the core beside them and runs them
 // there. Those tests talk to servers they start on loopback; none needs the
 // internet. A test that still skips for want of the core fails the run.
 //
-// --lifecycle (Linux) also starts and stops the core the way Cage does on a
+// --lifecycle (Linux) also starts and stops the core the way Orvo does on a
 // user's machine, which needs a physical network interface: not a container.
 // It runs the proxy package alone, so it needs no built interface.
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -59,8 +59,8 @@ export function testProxyCore(core, { lifecycle = false, log = console.log } = {
     const beside = join(folder, `mihomo${exe}`);
     copyFileSync(core, beside);
     chmodSync(beside, 0o755);
-    const env = { ...process.env, CAGE_PROXY_INTEGRATION: "1" };
-    if (lifecycle) env.CAGE_LINUX_INTEGRATION = "1";
+    const env = { ...process.env, ORVO_PROXY_INTEGRATION: "1" };
+    if (lifecycle) env.ORVO_LINUX_INTEGRATION = "1";
     for (const suite of suitesFor({ lifecycle })) {
       const binary = join(folder, `${suite.name}.test${exe}`);
       const build = run("go", ["test", "-c", "-o", binary, suite.pkg], { cwd: root, stdio: "inherit" });

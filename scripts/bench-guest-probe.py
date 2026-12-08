@@ -2,7 +2,7 @@
 """What the environment costs while it is observed, as JSON.
 
     bench-guest-probe.py [--seconds N]
-    cage run python3 - --seconds N < scripts/bench-guest-probe.py   (from the host)
+    orvo run python3 - --seconds N < scripts/bench-guest-probe.py   (from the host)
 
 Runs inside the Debian environment and only reads /proc and socket counters:
 memory, the CPU each kind of process used during the window, and for every

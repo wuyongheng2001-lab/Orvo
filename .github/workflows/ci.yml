@@ -11,7 +11,7 @@ on:
       - 'www/**'
       - 'docs/guide/**'
       - 'docs/releases/**'
-      - 'assets/claude-cage-character.png'
+      - 'assets/orvo-character.png'
       - 'assets/community-browser-check-cropped.png'
       - 'assets/community-browser-check.png'
       - 'assets/community-qq.png'
@@ -22,7 +22,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: cage-ci-${{ github.event_name }}-${{ github.ref }}
+  group: orvo-ci-${{ github.event_name }}-${{ github.ref }}
   # A newer pull request or manual run replaces the older one. On main every
   # merge already passed its pull request checks, so a running push check is
   # allowed to finish (its packages may feed platform-preview.yml); GitHub
@@ -58,9 +58,9 @@ jobs:
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11 -color
       - name: Guest creation preference contracts
         run: |
-          node internal/cage/device-observation.test.mjs
-          node internal/cage/browser-audit.test.mjs
-          node --test internal/cage/browser-cookies.test.mjs ui/scripts/cursor-fallback.test.mjs
+          node internal/orvo/device-observation.test.mjs
+          node internal/orvo/browser-audit.test.mjs
+          node --test internal/orvo/browser-cookies.test.mjs ui/scripts/cursor-fallback.test.mjs
   browser-popups:
     needs: workflow-checks
     # The Debian guest controller is Linux-only; hosts never run it directly.
@@ -92,10 +92,10 @@ jobs:
           prefix="$RUNNER_TEMP/popup-playwright"
           npm install --prefix "$prefix" --no-save --ignore-scripts playwright-core@1.65.0
           node "$prefix/node_modules/playwright-core/cli.js" install --with-deps chromium
-          CAGE_BROWSER_TEST_CHROMIUM="$(node --input-type=module -e "const { chromium } = await import(process.argv[1]); console.log(chromium.executablePath());" "$prefix/node_modules/playwright-core/index.mjs")"
-          test -x "$CAGE_BROWSER_TEST_CHROMIUM" || { echo 'Chromium is required; popup tests must not skip.' >&2; exit 1; }
-          export CAGE_BROWSER_TEST_CHROMIUM
-          xvfb-run -a node --test internal/cage/browser-popup.integration.mjs
+          ORVO_BROWSER_TEST_CHROMIUM="$(node --input-type=module -e "const { chromium } = await import(process.argv[1]); console.log(chromium.executablePath());" "$prefix/node_modules/playwright-core/index.mjs")"
+          test -x "$ORVO_BROWSER_TEST_CHROMIUM" || { echo 'Chromium is required; popup tests must not skip.' >&2; exit 1; }
+          export ORVO_BROWSER_TEST_CHROMIUM
+          xvfb-run -a node --test internal/orvo/browser-popup.integration.mjs
   linux-integration:
     needs: workflow-checks
     # A hosted VM, not a container: the proxy lifecycle binds a physical
@@ -148,13 +148,13 @@ jobs:
     with:
       ref: ${{ github.sha }}
       release: false
-      artifact_name: cage-macos-arm64-test
+      artifact_name: orvo-macos-arm64-test
   macos-intel:
     needs: workflow-checks
     uses: ./.github/workflows/macos-intel-build.yml
     with:
       ref: ${{ github.sha }}
-      artifact_name: cage-macos-amd64-test
+      artifact_name: orvo-macos-amd64-test
   windows-updates:
     needs: workflow-checks
     strategy:
@@ -189,7 +189,7 @@ jobs:
         if: always()
         with:
           name: updater-${{ matrix.os }}-reports
-          path: ${{ runner.temp }}/cage-smoke-update-*.json
+          path: ${{ runner.temp }}/orvo-smoke-update-*.json
           if-no-files-found: ignore
   windows:
     needs: workflow-checks
@@ -197,7 +197,7 @@ jobs:
     with:
       ref: ${{ github.sha }}
       release: false
-      artifact_name: cage-windows-amd64-test
+      artifact_name: orvo-windows-amd64-test
       all_windows_versions: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' }}
   linux:
     needs: workflow-checks
@@ -205,4 +205,4 @@ jobs:
     with:
       ref: ${{ github.sha }}
       release: false
-      artifact_name: cage-linux-amd64-test
+      artifact_name: orvo-linux-amd64-test

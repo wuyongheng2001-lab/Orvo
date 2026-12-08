@@ -35,65 +35,65 @@ else
   node ui/scripts/verify-build.mjs
 fi
 [[ -f internal/workbench/web/index.html ]] || { echo 'Build the UI before using --skip-ui.' >&2; exit 1; }
-go list -deps ./cmd/cage-client > "$stage/dependencies.txt"
+go list -deps ./cmd/orvo-client > "$stage/dependencies.txt"
 if grep -Eq 'internal/limaembed|github.com/lima-vm/lima/v2|github.com/Code-Hex/vz' "$stage/dependencies.txt"; then
   echo 'The client unexpectedly depends on a virtual machine runtime; build stopped.' >&2; exit 1
 fi
-CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/Lee-xeo/Claude-Cage/internal/version.Version=$version" -o "$stage/cage" ./cmd/cage-client
-"$stage/cage" verify-web-assets
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/wuyongheng2001-lab/Orvo/internal/version.Version=$version" -o "$stage/orvo" ./cmd/orvo-client
+"$stage/orvo" verify-web-assets
 mkdir -p "$stage/result"
 
 if [[ "$platform" == macos ]]; then
-  bundle="$stage/result/Cage Client.app"
+  bundle="$stage/result/Orvo Client.app"
   mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
   xcrun swiftc ${swift_flags[@]+"${swift_flags[@]}"} -O -target "$(uname -m)-apple-macosx14.0" -parse-as-library \
     -framework Cocoa -framework WebKit -framework Security -framework LocalAuthentication -framework UserNotifications \
-    desktop/Cage.swift desktop/InterfaceLanguage.swift desktop/MacKeyboard.swift desktop/NativeInput.swift desktop/Updates.swift desktop/AccountDevice.swift \
-    -o "$bundle/Contents/MacOS/Cage"
+    desktop/Orvo.swift desktop/InterfaceLanguage.swift desktop/MacKeyboard.swift desktop/NativeInput.swift desktop/Updates.swift desktop/AccountDevice.swift \
+    -o "$bundle/Contents/MacOS/Orvo"
   node scripts/bundle-cloud-kit.mjs "$bundle/Contents/Resources"
-  cp "$stage/cage" "$bundle/Contents/Resources/cage"
+  cp "$stage/orvo" "$bundle/Contents/Resources/orvo"
   node scripts/collect-app-licenses.mjs "$bundle/Contents/Resources/licenses"
   # 先编译再运行图标生成器：仅装 Command Line Tools 时，Swift 解释器的 JIT 可能解析不到 AppKit 符号（#687）
-  xcrun swiftc ${swift_flags[@]+"${swift_flags[@]}"} desktop/Icon.swift -o "$stage/cage-icon"
-  "$stage/cage-icon" logo.png "$stage/Cage.iconset"
-  iconutil -c icns "$stage/Cage.iconset" -o "$bundle/Contents/Resources/Cage.icns"
+  xcrun swiftc ${swift_flags[@]+"${swift_flags[@]}"} desktop/Icon.swift -o "$stage/orvo-icon"
+  "$stage/orvo-icon" logo.png "$stage/Orvo.iconset"
+  iconutil -c icns "$stage/Orvo.iconset" -o "$bundle/Contents/Resources/Orvo.icns"
   cat > "$bundle/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>Cage Client</string>
-<key>CFBundleDisplayName</key><string>Cage Client</string>
-<key>CFBundleIdentifier</key><string>io.github.lee-xeo.cage-agents-client</string>
+<key>CFBundleName</key><string>Orvo Client</string>
+<key>CFBundleDisplayName</key><string>Orvo Client</string>
+<key>CFBundleIdentifier</key><string>io.github.wuyongheng2001-lab.orvo-client</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>CFBundleShortVersionString</key><string>$short_version</string>
-<key>CageVersion</key><string>$version</string>
-<key>CageClientOnly</key><true/>
-<key>CFBundleExecutable</key><string>Cage</string>
-<key>CFBundleIconFile</key><string>Cage</string>
+<key>OrvoVersion</key><string>$version</string>
+<key>OrvoClientOnly</key><true/>
+<key>CFBundleExecutable</key><string>Orvo</string>
+<key>CFBundleIconFile</key><string>Orvo</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSMicrophoneUsageDescription</key><string>Cage only uses your microphone when an application inside the environment requests audio input.</string>
+<key>NSMicrophoneUsageDescription</key><string>Orvo only uses your microphone when an application inside the environment requests audio input.</string>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
 PLIST
   # An ad-hoc development signature makes the local build runnable. No release
   # certificate, notarization, installer, or installed app is touched.
   macos_clear_bundle_attributes "$bundle"
-  codesign --force --sign - "$bundle/Contents/Resources/cage"
-  codesign --force --sign - --entitlements packaging/macos/cage-app.entitlements "$bundle/Contents/MacOS/Cage"
-  codesign --force --sign - --entitlements packaging/macos/cage-app.entitlements "$bundle"
+  codesign --force --sign - "$bundle/Contents/Resources/orvo"
+  codesign --force --sign - --entitlements packaging/macos/orvo-app.entitlements "$bundle/Contents/MacOS/Orvo"
+  codesign --force --sign - --entitlements packaging/macos/orvo-app.entitlements "$bundle"
   codesign --verify --deep --strict "$bundle"
-  ditto -c -k --keepParent "$bundle" "$stage/result/Cage-Client-macos-$arch.zip"
+  ditto -c -k --keepParent "$bundle" "$stage/result/Orvo-Client-macos-$arch.zip"
 else
   pkg-config --atleast-version=2.40 webkit2gtk-4.1
   pkg-config --exists gtk+-3.0 json-glib-1.0
   app="$stage/result/app"
   mkdir -p "$app"
   cc -std=c11 -O2 -Wall -Wextra -Werror -Wno-deprecated-declarations \
-    "-DCAGE_VERSION=\"$version\"" -DCAGE_CLIENT_ONLY=1 desktop/linux/cage-desktop.c \
-    $(pkg-config --cflags --libs gtk+-3.0 webkit2gtk-4.1 json-glib-1.0) -o "$app/cage-desktop"
-  install -m 755 "$stage/cage" "$app/cage"
+    "-DORVO_VERSION=\"$version\"" -DORVO_CLIENT_ONLY=1 desktop/linux/orvo-desktop.c \
+    $(pkg-config --cflags --libs gtk+-3.0 webkit2gtk-4.1 json-glib-1.0) -o "$app/orvo-desktop"
+  install -m 755 "$stage/orvo" "$app/orvo"
   node scripts/bundle-cloud-kit.mjs "$app"
   touch "$app/client-only"
   node scripts/collect-app-licenses.mjs "$app/licenses"
@@ -101,23 +101,23 @@ else
   cp /etc/os-release "$app/BUILD-PLATFORM.txt"
   pkg-config --modversion gtk+-3.0 webkit2gtk-4.1 json-glib-1.0 >> "$app/BUILD-PLATFORM.txt"
   cat > "$app/README.txt" <<'LINUX_README'
-Cage 轻量远程客户端（Linux 开发构建）
-在兼容 BUILD-PLATFORM.txt 所列发行版的图形桌面中，以普通用户运行 cage-desktop。
-系统依赖见 dependencies.txt。项目、应用与网络在云端运行；本机连接配置默认位于 ~/.cage-agents/client。
+Orvo 轻量远程客户端（Linux 开发构建）
+在兼容 BUILD-PLATFORM.txt 所列发行版的图形桌面中，以普通用户运行 orvo-desktop。
+系统依赖见 dependencies.txt。项目、应用与网络在云端运行；本机连接配置默认位于 ~/.orvo/client。
 构建不安装或覆盖现有应用，不包含虚拟机、Mihomo 或 OpenSSH 程序。验收范围以项目测试报告为准。
 LINUX_README
-  "$app/cage-desktop" --self-test
-  tar -C "$stage/result" -czf "$stage/result/Cage-Client-linux-$arch.tar.gz" app
+  "$app/orvo-desktop" --self-test
+  tar -C "$stage/result" -czf "$stage/result/Orvo-Client-linux-$arch.tar.gz" app
 fi
 cp LICENSE "$stage/result/LICENSE"
 printf '%s\n' "$version" > "$stage/result/VERSION"
 cat > "$stage/result/README.txt" <<'README'
-Cage 轻量远程客户端（开发构建）
+Orvo 轻量远程客户端（开发构建）
 
-本机只提供窗口、SSH 连接、输入和文件传递；项目、浏览器、终端与网络在云端 Cage 运行。
-默认连接配置目录为 ~/.cage-agents/client；显式设置 CAGE_AGENTS_CONFIG 时沿用指定路径。
-此目录为独立构建产物，不会安装或替换已安装的 Cage。当前构建使用手动更新。
-macOS 运行 Cage Client.app。Linux 安装 app/dependencies.txt 中的系统依赖后运行 app/cage-desktop。
+本机只提供窗口、SSH 连接、输入和文件传递；项目、浏览器、终端与网络在云端 Orvo 运行。
+默认连接配置目录为 ~/.orvo/client；显式设置 ORVO_CONFIG 时沿用指定路径。
+此目录为独立构建产物，不会安装或替换已安装的 Orvo。当前构建使用手动更新。
+macOS 运行 Orvo Client.app。Linux 安装 app/dependencies.txt 中的系统依赖后运行 app/orvo-desktop。
 本构建未公证或发布；原生运行验收范围以项目测试报告为准。
 README
 mv "$stage/result" "$destination"

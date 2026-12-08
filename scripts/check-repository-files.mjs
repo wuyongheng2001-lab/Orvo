@@ -8,7 +8,7 @@ const localFiles = new Set([
   "third_party/SOURCES", "scripts/third-party-sync",
   "tools/tailnet/README.md",
   "www/README.md", "internal/exitpolicy/data/README.md",
-  "ui/vendor/novnc/README.cage.md", "ui/vendor/novnc/vendor/pako/README.md",
+  "ui/vendor/novnc/README.orvo.md", "ui/vendor/novnc/vendor/pako/README.md",
 ]);
 const localDirectories = [
   "docs/design/", "docs/research/", "docs/plans/", "docs/test-reports/",

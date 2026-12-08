@@ -15,9 +15,9 @@ import {
 export function installRemoteInput(
   transport,
   container,
-  { mode, claudeDesktop = false, systemClipboard = () => true, clipboardActive = () => window.cageSharedClipboardActive,
-    syncClipboard = () => window.cageSyncClipboard(), onStatus, onFallback, isActive,
-    insertText, insertComposition, caretRect, surface, inputLabel = "Cage 网页输入", tabId: getTargetId = () => "", pasteContent, preparePaste, setCopyContext, copyText },
+  { mode, claudeDesktop = false, systemClipboard = () => true, clipboardActive = () => window.orvoSharedClipboardActive,
+    syncClipboard = () => window.orvoSyncClipboard(), onStatus, onFallback, isActive,
+    insertText, insertComposition, caretRect, surface, inputLabel = "Orvo 网页输入", tabId: getTargetId = () => "", pasteContent, preparePaste, setCopyContext, copyText },
 ) {
   const listeners = [],
     handled = new Set(),
@@ -131,7 +131,7 @@ export function installRemoteInput(
     // Moving focus from WebView2 to the Win32 edit control can drop the
     // initial Pinyin keystroke in Claude Desktop. Keep composing in the textarea.
     if (webviewComposition()) return;
-    if (nativeFailed || !window.cageNativeIMEAvailable || !nativeAvailable() || !focused()) return;
+    if (nativeFailed || !window.orvoNativeIMEAvailable || !nativeAvailable() || !focused()) return;
     if (!nativeOwned && composing) return;
     const operation = nativeOwned ? "caret" : "activate";
     if (!nativeOwned) { nativeOwner = crypto.randomUUID(); nativeTarget = getTargetId(); nativeOwned = true; }
@@ -427,7 +427,7 @@ export function installRemoteInput(
       cancelCopy();
     }
   });
-  on(window, "cage-native-input", (event) => {
+  on(window, "orvo-native-input", (event) => {
     const value = event.detail;
     if (disposed || !value || value.owner !== nativeOwner) return;
     if (value.kind === "deactivated") {
@@ -447,9 +447,9 @@ export function installRemoteInput(
     else if (value.kind === "input") { if (!answerSymbol(value.text || "")) commit(value.text); }
     else if (["keydown", "keyup"].includes(value.kind)) {
       const key = new KeyboardEvent(value.kind, { ...value, bubbles: true, cancelable: true });
-      key.cageNativeTextKey = value.textKey;
-      key.cageNativeInput = true;
-      key.cageInterrupted = value.interrupted === true;
+      key.orvoNativeTextKey = value.textKey;
+      key.orvoNativeInput = true;
+      key.orvoInterrupted = value.interrupted === true;
       target.dispatchEvent(key);
     }
   });
@@ -523,7 +523,7 @@ export function installRemoteInput(
     clearTimeout(copyTimer);
     copyTimer = setTimeout(() => {
       copyRequested = false;
-      onFallback(lastText, "未收到新的选中文本，可在这里复制 Cage 剪贴板。");
+      onFallback(lastText, "未收到新的选中文本，可在这里复制 Orvo 剪贴板。");
     }, 1600);
   };
   const copy = (key = "c") => {
@@ -645,8 +645,8 @@ export function installRemoteInput(
     physical.clear();
     handled.clear();
   };
-  on(window, "cage-input-interrupted", () => { focusHandoff = null; });
-  on(window, "cage-window-deactivated", () => { focusHandoff = null; pendingAlt = null; });
+  on(window, "orvo-input-interrupted", () => { focusHandoff = null; });
+  on(window, "orvo-window-deactivated", () => { focusHandoff = null; pendingAlt = null; });
   on(window, "blur", () => {
     // Moving between the native editor and WebView2 also raises DOM blur.
     if (!window.chrome?.webview) focusHandoff = null;
@@ -661,7 +661,7 @@ export function installRemoteInput(
           [...(event.key || "")].length !== 1 || event.key.codePointAt(0) <= 127)) flushText();
       if (!focused()) return;
       acted();
-      if ((event.isTrusted || event.cageNativeInput) && (!copyContext || ["Enter", " ", "Tab"].includes(event.key) ||
+      if ((event.isTrusted || event.orvoNativeInput) && (!copyContext || ["Enter", " ", "Tab"].includes(event.key) ||
           event.ctrlKey || event.metaKey || event.altKey)) prepareCopy();
       if (event.key === "Alt" && mode() !== "mac") {
         const code = getKeycode(event);
@@ -789,7 +789,7 @@ export function installRemoteInput(
         event.stopImmediatePropagation();
         handled.add(code);
         commit(event.key);
-      } else if (!event.cageNativeTextKey && !event.metaKey && !event.ctrlKey && !event.altKey &&
+      } else if (!event.orvoNativeTextKey && !event.metaKey && !event.ctrlKey && !event.altKey &&
           !nonTextSurface && event.key.length === 1 && /[^a-zA-Z0-9 ]/.test(event.key)) {
         // Let the host input method choose punctuation (e.g. ? -> ？).
         // The resulting input event carries the actual character to insert.
@@ -822,7 +822,7 @@ export function installRemoteInput(
       if (pendingAlt?.[1] === code) {
         const [sym] = pendingAlt;
         pendingAlt = null;
-        if (focused() && !event.cageInterrupted) {
+        if (focused() && !event.orvoInterrupted) {
           transport.sendKey(sym, code, true);
           transport.sendKey(sym, code, false);
         }

@@ -101,7 +101,7 @@ func (s *Server) projectAdditionalDirectories(workspace string) ([]string, error
 func (s *Server) projectConnectionError(w http.ResponseWriter, err error) {
 	var failure *projectShareError
 	if errors.As(err, &failure) && failure.Recovery != "" {
-		w.Header().Set("X-Cage-Recovery", failure.Recovery)
+		w.Header().Set("X-Orvo-Recovery", failure.Recovery)
 	}
 	requestError(w, err)
 }

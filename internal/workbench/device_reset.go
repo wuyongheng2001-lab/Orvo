@@ -21,13 +21,13 @@ import (
 
 	"al.essio.dev/pkg/shellescape"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/containerenv"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestprofile"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestprofile"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 	"github.com/lima-vm/lima/v2/pkg/guestidentity"
 )
 
@@ -210,7 +210,7 @@ func protectedDeviceResetItems() []string {
 	return []string{
 		"宿主机上所有项目文件夹（双向共享，绝不删除或修改）",
 		"代理订阅、节点配置与出口规则",
-		"密码库、收藏与 Cage 应用通用设置",
+		"密码库、收藏与 Orvo 应用通用设置",
 	}
 }
 
@@ -332,8 +332,8 @@ func buildDeviceSummary(profile *guestprofile.Profile, id *guestidentity.Identit
 			summary.BrowserSize = fmt.Sprintf("%dx%d", profile.BrowserWidth, profile.BrowserHeight)
 		}
 	} else {
-		summary.Username = "cage"
-		summary.BrowserUsername = "cage-browser"
+		summary.Username = "orvo"
+		summary.BrowserUsername = "orvo-browser"
 	}
 	if id != nil {
 		if id.Hostname != "" {
@@ -363,7 +363,7 @@ func (s *Server) detectRuntimeAndIdentity(ctx context.Context) (runtimeKind stri
 		cid, idErr := env.CurrentIdentity(ctx)
 		return "container", cid, idErr
 	}
-	instName := cage.InstanceName(s.profile, s.environmentDir())
+	instName := orvo.InstanceName(s.profile, s.environmentDir())
 	info, infoErr := s.hookCurrentLima(ctx, instName)
 	if infoErr != nil {
 		if runtime.GOOS == "darwin" {
@@ -448,7 +448,7 @@ func (s *Server) measureDirBytes(dir string) int64 {
 
 func (s *Server) deviceResetStatusHandler(w http.ResponseWriter, r *http.Request) {
 	if !s.hasTrustedView(r) {
-		http.Error(w, "请在已信任的 Cage 窗口管理环境换机", http.StatusForbidden)
+		http.Error(w, "请在已信任的 Orvo 窗口管理环境换机", http.StatusForbidden)
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
@@ -513,7 +513,7 @@ func (s *Server) deviceResetStatusHandler(w http.ResponseWriter, r *http.Request
 
 func (s *Server) deviceResetPreviewHandler(w http.ResponseWriter, r *http.Request) {
 	if !s.hasTrustedView(r) {
-		http.Error(w, "请在已信任的 Cage 窗口预览新机配置", http.StatusForbidden)
+		http.Error(w, "请在已信任的 Orvo 窗口预览新机配置", http.StatusForbidden)
 		return
 	}
 	var options guestprofile.Options
@@ -538,7 +538,7 @@ func (s *Server) deviceResetPreviewHandler(w http.ResponseWriter, r *http.Reques
 
 func (s *Server) deviceResetExecuteHandler(w http.ResponseWriter, r *http.Request) {
 	if !s.hasTrustedView(r) {
-		http.Error(w, "请在已信任的 Cage 窗口执行环境换机", http.StatusForbidden)
+		http.Error(w, "请在已信任的 Orvo 窗口执行环境换机", http.StatusForbidden)
 		return
 	}
 	if s.clientOnly {
@@ -709,7 +709,7 @@ func (s *Server) executeQuickDeviceReset(items []string, irreversible bool) erro
 	vzReset := false
 	smbiosRotated := false
 	if runtimeKind != "container" {
-		instName := cage.InstanceName(s.profile, s.environmentDir())
+		instName := orvo.InstanceName(s.profile, s.environmentDir())
 		var rotErr error
 		_, vzReset, rotErr = s.hookRotateLima(ctx, instName, nextIdentity)
 		if rotErr != nil {
@@ -720,7 +720,7 @@ func (s *Server) executeQuickDeviceReset(items []string, irreversible bool) erro
 	if nextProfile != nil {
 		if err := guestprofile.Replace(s.profile, nextProfile); err != nil {
 			if runtimeKind != "container" && oldIdentity != nil {
-				_, _, _ = s.hookRotateLima(ctx, cage.InstanceName(s.profile, s.environmentDir()), oldIdentity)
+				_, _, _ = s.hookRotateLima(ctx, orvo.InstanceName(s.profile, s.environmentDir()), oldIdentity)
 			}
 			return fmt.Errorf("保存新设备配置失败：%w", err)
 		}
@@ -895,7 +895,7 @@ func (s *Server) executeRebuildDeviceReset(customOpts guestprofile.Options, irre
 	}
 	if inRecovery {
 		s.setMessage("正在脱离失效的环境存储并准备重建…")
-		if err := cage.ResetBrokenStorageForRebuild(s.profile); err != nil {
+		if err := orvo.ResetBrokenStorageForRebuild(s.profile); err != nil {
 			return fmt.Errorf("重置失效存储配置失败：%w", err)
 		}
 		if err := s.prepareEnvironment(); err != nil {
@@ -939,7 +939,7 @@ func (s *Server) executeRebuildDeviceReset(customOpts guestprofile.Options, irre
 
 func (s *Server) executeLimaRebuild(ctx context.Context, nextProfile *guestprofile.Profile, beforeSummary deviceResetSummary, archiveDir string, manifest deviceResetArchive, irreversible bool) error {
 	limaHome := s.deviceResetLimaHome()
-	instName := cage.InstanceName(s.profile, s.environmentDir())
+	instName := orvo.InstanceName(s.profile, s.environmentDir())
 	manifest.InstanceName = instName
 	stateDir := filepath.Join(s.profile, "state")
 
@@ -1175,7 +1175,7 @@ func (s *Server) executeContainerRebuild(ctx context.Context, env rebuildContain
 
 func (s *Server) deviceResetRestoreHandler(w http.ResponseWriter, r *http.Request) {
 	if !s.hasTrustedView(r) {
-		http.Error(w, "请在已信任的 Cage 窗口恢复旧环境", http.StatusForbidden)
+		http.Error(w, "请在已信任的 Orvo 窗口恢复旧环境", http.StatusForbidden)
 		return
 	}
 	if s.clientOnly {
@@ -1320,7 +1320,7 @@ func (s *Server) restoreDeviceArchive(archiveID string) error {
 	limaHome := s.deviceResetLimaHome()
 	instName := manifest.InstanceName
 	if instName == "" {
-		instName = cage.InstanceName(s.profile, s.environmentDir())
+		instName = orvo.InstanceName(s.profile, s.environmentDir())
 	}
 	stateDir := filepath.Join(s.profile, "state")
 
@@ -1416,7 +1416,7 @@ func (s *Server) restoreDeviceArchive(archiveID string) error {
 
 func (s *Server) deviceResetDeleteArchiveHandler(w http.ResponseWriter, r *http.Request) {
 	if !s.hasTrustedView(r) {
-		http.Error(w, "请在已信任的 Cage 窗口管理旧环境归档", http.StatusForbidden)
+		http.Error(w, "请在已信任的 Orvo 窗口管理旧环境归档", http.StatusForbidden)
 		return
 	}
 	if s.clientOnly {

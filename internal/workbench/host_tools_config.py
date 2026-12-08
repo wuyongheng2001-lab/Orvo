@@ -14,7 +14,7 @@ def data_root(home):
     # Environments whose components predate the current names keep the data
     # under the former one until their next update moves it.
     current = home / ".local/share/workbench"
-    former = home / ".local/share/cage"
+    former = home / ".local/share/orvo"
     return former if not os.path.lexists(current) and former.is_dir() else current
 
 
@@ -275,7 +275,7 @@ def sync_terminal_rules(home, name, entry, enabled, desktop_entry, records, stat
         # former data directory. Claim those entries only for the same folder.
         current = home / ".local/share/workbench"
         if settings.is_relative_to(current):
-            former = home / ".local/share/cage" / settings.relative_to(current)
+            former = home / ".local/share/orvo" / settings.relative_to(current)
             if str(former) in records and former.parent.is_dir() and former.parent.samefile(settings.parent):
                 owned = records.setdefault(str(settings), {})
                 for kind, rules in records.pop(str(former)).items():
@@ -318,7 +318,7 @@ def account_data_root(home, root):
     # also coexist before it moves the former one and sets the other aside.
     if unlinked(home, root):
         return root
-    other = root.with_name("cage" if root.name == "workbench" else "workbench")
+    other = root.with_name("orvo" if root.name == "workbench" else "workbench")
     if root.is_symlink() and unlinked(home, other) and Path(os.path.realpath(root)) == other.resolve():
         return other
     return None
@@ -331,7 +331,7 @@ def migration_path(home, raw):
     path = Path(raw)
     parts = path.relative_to(home).parts
     account = (parts[:2] == (".local", "share") and len(parts) >= 6
-               and parts[2] in ("cage", "workbench") and parts[3] == "claude-accounts")
+               and parts[2] in ("orvo", "workbench") and parts[3] == "claude-accounts")
     if account:
         if parts[5:] not in (("config", "settings.json"), ("shared-settings.json",)) or parts[4] == "..":
             return None
@@ -340,7 +340,7 @@ def migration_path(home, raw):
             return None
         current = root.with_name("workbench")
         marker = current / ".relocated"
-        if root.name == "cage" and not root.exists() and unlinked(home, marker) and marker.is_file():
+        if root.name == "orvo" and not root.exists() and unlinked(home, marker) and marker.is_file():
             root = current
         path = root.joinpath(*parts[3:])
     elif parts != (".claude", "settings.json") and not (
@@ -358,7 +358,7 @@ def legacy_targets(home, managed):
         if path and path.name == "settings.json":
             targets[str(path)] = None
     if str(home / ".claude/settings.json") in targets:
-        for name in ("cage", "workbench"):
+        for name in ("orvo", "workbench"):
             root = account_data_root(home, home / ".local/share" / name)
             if root and unlinked(home, root / "claude-accounts"):
                 for shared in (root / "claude-accounts").glob("*/shared-settings.json"):
@@ -377,7 +377,7 @@ def retire_bash_rules(home):
     # During relocation, old and new account helpers can still use different
     # resource locks. A busy helper leaves this migration for the next sync.
     roots = set()
-    for name in ("cage", "workbench"):
+    for name in ("orvo", "workbench"):
         root = home / ".local/share" / name
         if root.is_dir():
             roots.add(account_data_root(home, root))

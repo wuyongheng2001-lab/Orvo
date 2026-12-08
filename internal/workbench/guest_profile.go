@@ -8,10 +8,10 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/containerenv"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestprofile"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestprofile"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
 )
 
 func (s *Server) linuxTemplate(script string) (string, error) {
@@ -29,7 +29,7 @@ func (s *Server) linuxPathHasPrefix(path, prefix string) bool {
 
 func (s *Server) guestProfileOptions(w http.ResponseWriter, r *http.Request) {
 	if !s.hasTrustedView(r) {
-		http.Error(w, "请在已信任的 Cage 窗口配置客机", http.StatusForbidden)
+		http.Error(w, "请在已信任的 Orvo 窗口配置客机", http.StatusForbidden)
 		return
 	}
 	if r.Method == http.MethodPost {
@@ -73,7 +73,7 @@ func (s *Server) hasGuestEnvironment(ctx context.Context) (bool, error) {
 		state, err := environment.State(ctx)
 		return state.Exists, err
 	}
-	location, err := cage.GetStorageLocation(s.profile)
+	location, err := orvo.GetStorageLocation(s.profile)
 	return location.HasEnvironment, err
 }
 

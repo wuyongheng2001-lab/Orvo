@@ -78,7 +78,7 @@ def run(ident, script, data=None, limit=OUTPUT_LIMIT):
         replies.flush()
 
 
-replies.write(b'CAGE-GUEST-SESSION 1\n')
+replies.write(b'ORVO-GUEST-SESSION 1\n')
 replies.flush()
 while True:
     fields = requests.readline(64).split()

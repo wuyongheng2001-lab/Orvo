@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -21,7 +21,7 @@ const tailnetPluginManifest = `{
   "displayName": "Tailscale",
   "version": "1.104.5",
   "description": "A private network between your devices: reach their services and sign in to them over SSH.",
-  "engines": { "cage": ">=0.1.8" },
+  "engines": { "orvo": ">=0.1.8" },
   "kind": "guest",
   "permissions": ["network"],
   "categories": ["network"],

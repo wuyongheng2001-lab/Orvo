@@ -17,7 +17,7 @@ def until(condition, message, timeout=5):
     raise AssertionError(message)
 
 def verify(supervisor, crash, native):
-    with tempfile.TemporaryDirectory(prefix="cage-supervisor-") as directory:
+    with tempfile.TemporaryDirectory(prefix="orvo-supervisor-") as directory:
         root = Path(directory)
         child = (
             "import os,time,pathlib;"

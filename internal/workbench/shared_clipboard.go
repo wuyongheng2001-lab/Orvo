@@ -18,9 +18,9 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/clipboardfiles"
-	"github.com/Lee-xeo/Claude-Cage/internal/transfermeta"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/clipboardfiles"
+	"github.com/wuyongheng2001-lab/Orvo/internal/transfermeta"
 	"github.com/google/uuid"
 )
 
@@ -28,7 +28,7 @@ const clipboardWireLimit = 30 << 20
 
 // 保留当前后端配套的客机脚本，使已有 Linux 客机也能建立剪贴板连接。
 // 将脚本压缩为单个参数，避免完整脚本经过两层转义后超出 Windows 进程命令行上限。
-var linuxClipboardCommand = sync.OnceValues(func() (string, error) { return compressedClipboardCommand(cage.SharedClipboardHelper) })
+var linuxClipboardCommand = sync.OnceValues(func() (string, error) { return compressedClipboardCommand(orvo.SharedClipboardHelper) })
 
 func compressedClipboardCommand(script string) (string, error) {
 	var compressed bytes.Buffer
@@ -85,7 +85,7 @@ type clipboardHello struct {
 // The profile chooses the transport. A guest file selection can never choose
 // an executable, account, remote command or host path.
 func (s *Server) clipboardCommand(ctx context.Context, operation string, selection clipboardFileSelection) (*exec.Cmd, string, error) {
-	helper, err := s.linuxTemplate(cage.SharedClipboardHelper)
+	helper, err := s.linuxTemplate(orvo.SharedClipboardHelper)
 	if err != nil {
 		return nil, "", err
 	}
@@ -118,7 +118,7 @@ func (s *Server) clipboardCommand(ctx context.Context, operation string, selecti
 			command += " --desktop " + shellescape.Quote(desktopID)
 		}
 	case "export":
-		if selection.User != "cage" && selection.User != "cage-browser" {
+		if selection.User != "orvo" && selection.User != "orvo-browser" {
 			return nil, "", errors.New("剪贴板文件来源无效")
 		}
 		command += " --export-user " + selection.User + " --paths-stdin"
@@ -136,7 +136,7 @@ func (s *Server) clipboardCommand(ctx context.Context, operation string, selecti
 		data, _ := json.Marshal(selection.Paths)
 		cmd.Stdin = bytes.NewReader(data)
 	}
-	return cmd, "cage", nil
+	return cmd, "orvo", nil
 }
 
 type clipboardFileSelection struct {
@@ -442,7 +442,7 @@ func (s *Server) sharedDesktopClipboard(w http.ResponseWriter, r *http.Request, 
 				if json.Unmarshal(payload.Files, &paths) != nil || len(paths) == 0 || len(paths) > 100 {
 					return
 				}
-				if payload.Source != source && !(source == "cage" && payload.Source == "cage-browser") {
+				if payload.Source != source && !(source == "orvo" && payload.Source == "orvo-browser") {
 					return
 				}
 				payload.Files, _ = json.Marshal(s.registerClipboardFiles(paths, payload.Source, desktopID))
@@ -521,7 +521,7 @@ func (s *Server) clipboardArchive(w http.ResponseWriter, r *http.Request) {
 		}
 		defer out.Close()
 		w.Header().Set("Content-Type", "application/x-tar")
-		w.Header().Set("Trailer", "X-Cage-Clipboard-Status")
+		w.Header().Set("Trailer", "X-Orvo-Clipboard-Status")
 		_, copied := io.Copy(w, out)
 		if copied != nil {
 			cancel()
@@ -531,7 +531,7 @@ func (s *Server) clipboardArchive(w http.ResponseWriter, r *http.Request) {
 		if copied == nil && finished == nil {
 			status = "ok"
 		}
-		w.Header().Set("X-Cage-Clipboard-Status", status)
+		w.Header().Set("X-Orvo-Clipboard-Status", status)
 		return
 	}
 	prepared, err := transfermeta.PrepareArchive(http.MaxBytesReader(w, r.Body, 201<<30), s.transferOptions())
@@ -541,7 +541,7 @@ func (s *Server) clipboardArchive(w http.ResponseWriter, r *http.Request) {
 	}
 	defer prepared.Close()
 	if prepared.Unclean {
-		w.Header().Set("X-Cage-Metadata-Warning", "metadata-may-remain")
+		w.Header().Set("X-Orvo-Metadata-Warning", "metadata-may-remain")
 	}
 	s.mu.Lock()
 	session, desktopID := s.clipboardGuestSession, s.clipboardDesktop
@@ -595,7 +595,7 @@ func receiveClipboardArchive(response *http.Response, cache clipboardfiles.Cache
 	if err == nil {
 		_, err = io.Copy(io.Discard, response.Body)
 	}
-	if err == nil && response.Trailer.Get("X-Cage-Clipboard-Status") != "ok" {
+	if err == nil && response.Trailer.Get("X-Orvo-Clipboard-Status") != "ok" {
 		err = errors.New("剪贴板文件传递中断，请重新复制")
 	}
 	if err != nil {

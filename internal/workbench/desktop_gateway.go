@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotehost"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotehost"
 )
 
 // The shell owns connection views. The local controller owns its workload,
@@ -132,7 +132,7 @@ type desktopGateway struct {
 	departing       bool
 }
 
-const desktopWindowOnlyEnv = "CAGE_DESKTOP_WINDOW_ONLY"
+const desktopWindowOnlyEnv = "ORVO_DESKTOP_WINDOW_ONLY"
 
 func newDesktopGateway(profile string, local DesktopLocalController) *remoteGateway {
 	g := newRemoteGateway(profile)

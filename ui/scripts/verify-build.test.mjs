@@ -11,7 +11,7 @@ const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 test("build verification rejects corrupted or missing frontend resources", async (t) => {
   for (const problem of ["none", "zero JS", "invalid JS", "zero CSS", "missing script", "missing entry"]) {
     await t.test(problem, async () => {
-      const directory = await mkdtemp(join(tmpdir(), "cage-web-integrity-"));
+      const directory = await mkdtemp(join(tmpdir(), "orvo-web-integrity-"));
       try {
         await mkdir(join(directory, "assets"));
         const html = '<div id="root"></div><script type="module" src="/assets/main.js"></script><link rel="stylesheet" href="/assets/main.css">';

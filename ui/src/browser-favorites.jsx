@@ -76,13 +76,13 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
     const close = () => {
       if (!state.current.editor && !savingRef.current) setOpen(false);
     };
-    document.addEventListener("cage-add-favorite", add);
-    document.addEventListener("cage-show-favorites", show);
-    document.addEventListener("cage-close-modal", close);
+    document.addEventListener("orvo-add-favorite", add);
+    document.addEventListener("orvo-show-favorites", show);
+    document.addEventListener("orvo-close-modal", close);
     return () => {
-      document.removeEventListener("cage-add-favorite", add);
-      document.removeEventListener("cage-show-favorites", show);
-      document.removeEventListener("cage-close-modal", close);
+      document.removeEventListener("orvo-add-favorite", add);
+      document.removeEventListener("orvo-show-favorites", show);
+      document.removeEventListener("orvo-close-modal", close);
     };
   }, []);
   useEffect(() => {
@@ -342,7 +342,7 @@ export function BrowserFavorites({ current, ready, onOpen, shortcuts = true, men
               </div>
               {data && (
                 <footer>
-                  {visible.length}{" " + tr("个收藏")}<span>{tr("保存在此 Cage 环境")}</span>
+                  {visible.length}{" " + tr("个收藏")}<span>{tr("保存在此 Orvo 环境")}</span>
                 </footer>
               )}
             </section>

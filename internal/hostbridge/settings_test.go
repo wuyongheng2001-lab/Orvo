@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-const settingsManifest = `{"name":"notes","version":"1","description":"A plugin.","permissions":[],"engines":{"cage":">=0.2.0"},"kind":"host",
+const settingsManifest = `{"name":"notes","version":"1","description":"A plugin.","permissions":[],"engines":{"orvo":">=0.2.0"},"kind":"host",
   "contributes":{"mcpServers":[{"id":"notes","command":["notes"]}],"settings":[
     {"id":"url","title":"URL","type":"string","env":"NOTES_URL","required":true},
     {"id":"token","title":"Token","type":"secret","env":"NOTES_TOKEN"},

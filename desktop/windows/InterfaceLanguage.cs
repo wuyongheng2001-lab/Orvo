@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Cage.Windows;
+namespace Orvo.Windows;
 
 internal static class InterfaceLanguage
 {

@@ -13,26 +13,26 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/containerenv"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
-	"github.com/Lee-xeo/Claude-Cage/internal/exitpolicy"
-	"github.com/Lee-xeo/Claude-Cage/internal/guestos"
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostimage"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
-	"github.com/Lee-xeo/Claude-Cage/internal/usererror"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
-	"github.com/Lee-xeo/Claude-Cage/internal/vmname"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/exitpolicy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/guestos"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostimage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
 )
 
-var loadConfig = cage.Load
+var loadConfig = orvo.Load
 
 // previousDNSFile keeps the DNS options of previous-profile.json, whose
 // configuration JSON does not carry them.
 const previousDNSFile = "previous-dns.json"
 
-var defaultConfig = cage.DefaultConfig
+var defaultConfig = orvo.DefaultConfig
 
 type guestCredentials struct {
 	Token        string  `json:"token"`
@@ -51,9 +51,9 @@ func (s *Server) workspace() string      { s.mu.Lock(); defer s.mu.Unlock(); ret
 func (s *Server) environmentDir() string { return environmentWorkspace(s.profile) }
 func (s *Server) sshTarget() string {
 	if containerenv.Configured(s.profile) {
-		return "cage-container"
+		return "orvo-container"
 	}
-	return "lima-" + cage.InstanceName(s.profile, s.environmentDir())
+	return "lima-" + orvo.InstanceName(s.profile, s.environmentDir())
 }
 
 func (s *Server) environmentPrepared() bool {
@@ -308,7 +308,7 @@ func (s *Server) runEnvironmentMonitorTick(skipped, healthFailures *int) {
 	s.recordMonitorTiming("environment", timing)
 }
 
-func (s *Server) runCage(args ...string) error {
+func (s *Server) runOrvo(args ...string) error {
 	boot := len(args) > 0 && args[0] == "vm-start"
 	if boot {
 		if err := s.requireCurrentLinuxTransferMount(); err != nil {
@@ -333,27 +333,27 @@ func (s *Server) runCage(args ...string) error {
 			cmd.Dir = s.profile
 		}
 	}
-	cmd.Env = append(vm.ChildEnv(), cage.ConfigEnv+"="+s.configPath)
+	cmd.Env = append(vm.ChildEnv(), orvo.ConfigEnv+"="+s.configPath)
 	execution := s.jobs.execution()
 	if len(args) == 1 && args[0] == "setup" {
-		cmd.Env = append(cmd.Env, "CAGE_SETUP_PROGRESS=1")
+		cmd.Env = append(cmd.Env, "ORVO_SETUP_PROGRESS=1")
 	}
 	s.mu.Lock()
 	mirror := s.preferences.DebianMirror
 	tls12Compat := s.preferences.InstallTLS12Compat
 	s.mu.Unlock()
 	if mirror != "" {
-		cmd.Env = append(cmd.Env, cage.DebianMirrorEnv+"="+mirror)
+		cmd.Env = append(cmd.Env, orvo.DebianMirrorEnv+"="+mirror)
 	}
 	if tls12Compat {
-		cmd.Env = append(cmd.Env, cage.InstallTLS12Env+"=1")
+		cmd.Env = append(cmd.Env, orvo.InstallTLS12Env+"=1")
 	}
 	if boot {
 		if v := resolvedGuestTheme(s.profile); v != "" {
-			cmd.Env = append(cmd.Env, cage.GuestThemeEnv+"="+v)
+			cmd.Env = append(cmd.Env, orvo.GuestThemeEnv+"="+v)
 		}
 	}
-	cmd.Env = append(cmd.Env, cage.JobEnv+"="+execution.id)
+	cmd.Env = append(cmd.Env, orvo.JobEnv+"="+execution.id)
 	cmd.Stdout, cmd.Stderr = execution, execution
 	if err := cmd.Run(); err != nil {
 		if errors.Is(ctx.Err(), context.Canceled) {
@@ -369,16 +369,16 @@ func (s *Server) runCage(args ...string) error {
 		// CLI failures can include the original QEMU stderr before a generic
 		// "Failed to start base VM" footer. Surface that reason in job.error.
 		output := s.jobs.snapshot().Log
-		if strings.Contains(output, cage.WindowsStartupMemoryLow) {
-			return usererror.New(action, cage.WindowsStartupMemoryLow, "请关闭占用内存的应用，释放内存后重试。", err)
+		if strings.Contains(output, orvo.WindowsStartupMemoryLow) {
+			return usererror.New(action, orvo.WindowsStartupMemoryLow, "请关闭占用内存的应用，释放内存后重试。", err)
 		}
-		if strings.Contains(output, cage.WindowsCommitLow) {
-			return usererror.New(action, cage.WindowsCommitLow, windowsCommitLowHint, err)
+		if strings.Contains(output, orvo.WindowsCommitLow) {
+			return usererror.New(action, orvo.WindowsCommitLow, windowsCommitLowHint, err)
 		}
-		if strings.Contains(output, cage.QEMUGuestMemoryFailure) {
+		if strings.Contains(output, orvo.QEMUGuestMemoryFailure) {
 			// QEMU has already exited. Record the timing with the figures so
 			// the operation details don't present them as the cause.
-			if m := cage.SampleHostMemory(); m.Physical > 0 || m.CommitKnown {
+			if m := orvo.SampleHostMemory(); m.Physical > 0 || m.CommitKnown {
 				fmt.Fprintf(execution, "QEMU 退出后的采样记录。%s。\n", m.Describe())
 				diagnostics.Log("warn", "vm-memory", fmt.Sprintf("after guest memory failure: physical_available=%d commit_available=%d commit_known=%t", m.Physical, m.Commit, m.CommitKnown))
 			}
@@ -398,7 +398,7 @@ func (s *Server) runCage(args ...string) error {
 	return nil
 }
 
-// windowsCommitLowHint follows cage.WindowsCommitLow. It names what was
+// windowsCommitLowHint follows orvo.WindowsCommitLow. It names what was
 // measured and that it was one sample; the values are in the operation log.
 const windowsCommitLowHint = "提交余量是系统提交上限减已提交量的瞬时采样，与可用物理内存分开计算，本次数值见操作详情。请关闭占用内存的应用以释放提交额度，或使用系统管理大小的页面文件后重试。"
 
@@ -414,7 +414,7 @@ func guestMemoryFailureHint(goos string) string {
 
 func setupProxyPreflightFailure(cause error) error {
 	reason := "启动前的代理出口检查未通过"
-	if errors.Is(cause, cage.ErrProxyConnectFailed) && usererror.Code(cause) == "" {
+	if errors.Is(cause, orvo.ErrProxyConnectFailed) && usererror.Code(cause) == "" {
 		// The SOCKS core can acknowledge CONNECT before dialing the upstream.
 		// A failed exit probe alone cannot identify which hop failed; a coded
 		// cause comes from the core's own log and already names the step.
@@ -438,7 +438,7 @@ func (s *Server) startEnvironmentDisk(syncTimezone, rebuild bool) error {
 		return err
 	}
 	if s.cacheDeletedStorage() {
-		return fmt.Errorf("%w，请选择一个还在的本地文件夹后再启动", cage.ErrStorageMissing)
+		return fmt.Errorf("%w，请选择一个还在的本地文件夹后再启动", orvo.ErrStorageMissing)
 	}
 	if err := s.requireCurrentLinuxTransferMount(); err != nil {
 		return err
@@ -482,7 +482,7 @@ func (s *Server) startEnvironmentDisk(syncTimezone, rebuild bool) error {
 		if err := mountableEnvironmentDir(s.environmentDir()); err != nil {
 			return err
 		}
-		if err := cage.ValidateProfileLimaSocketPaths(s.profile); err != nil {
+		if err := orvo.ValidateProfileLimaSocketPaths(s.profile); err != nil {
 			return err
 		}
 	}
@@ -533,7 +533,7 @@ func (s *Server) startEnvironmentDisk(syncTimezone, rebuild bool) error {
 			if gateErr == nil {
 				state, e := client.Status(context.Background())
 				if e == nil {
-					if state.Mode == cage.GateOpen && state.Report != nil && state.Report.Authorizes(state.RunID, cfg.Fingerprint(), time.Now()) == nil {
+					if state.Mode == orvo.GateOpen && state.Report != nil && state.Report.Authorizes(state.RunID, cfg.Fingerprint(), time.Now()) == nil {
 						s.publishGate(state)
 						return nil
 					}
@@ -579,7 +579,7 @@ func (s *Server) startEnvironmentDisk(syncTimezone, rebuild bool) error {
 		observed := loc.exitLocation()
 		within, _ := cfg.ExitPolicy.Evaluate(loc.IP, &observed)
 		updated := cfg
-		if within == cage.CheckPassed {
+		if within == orvo.CheckPassed {
 			updated = autoRegionSettings(cfg, preferences, loc)
 		}
 		if updated != cfg {
@@ -597,10 +597,10 @@ func (s *Server) startEnvironmentDisk(syncTimezone, rebuild bool) error {
 		s.setMessage("代理出口无法通过检查，正在启动离线环境…")
 	}
 	if !containerenv.Configured(s.profile) && !s.limaEnvironmentPrepared() {
-		s.setMessage("首次准备 Linux 环境与开发工具，可能需要数分钟…")
+		s.setMessage("首次准备 Linux 基础环境，可能需要数分钟…")
 		job := s.jobs.execution()
 		job.setSetupProgress(&SetupProgress{Phase: "image", System: linuxSystem, Label: "正在准备 " + guestProgressName(linuxSystem) + " 镜像"})
-		if err = s.runCage("setup"); err != nil {
+		if err = s.runOrvo("setup"); err != nil {
 			return err
 		}
 		job.setSetupProgress(&SetupProgress{Phase: "services", Label: "正在启动本机环境"})
@@ -611,7 +611,7 @@ func (s *Server) startEnvironmentDisk(syncTimezone, rebuild bool) error {
 	if rebuild {
 		boot = append(boot, "--reset")
 	}
-	if err = s.runCage(boot...); err != nil {
+	if err = s.runOrvo(boot...); err != nil {
 		return err
 	}
 	for i := 0; i < 8; i++ {
@@ -634,9 +634,9 @@ func (s *Server) stopEnvironment() (returned error) {
 			returned = managedproxy.Stop(s.profile)
 		}
 	}()
-	s.setMessage("正在停止 Cage 环境…")
-	if (explicitStop || s.jobs.snapshot().Kind == "storage") && cage.InstanceJobID(filepath.Join(s.profile, "state"), "base-building") != "" {
-		if err := s.runCage("stop", "--keep-proxy", "base-building"); err != nil {
+	s.setMessage("正在停止 Orvo 环境…")
+	if (explicitStop || s.jobs.snapshot().Kind == "storage") && orvo.InstanceJobID(filepath.Join(s.profile, "state"), "base-building") != "" {
+		if err := s.runOrvo("stop", "--keep-proxy", "base-building"); err != nil {
 			return err
 		}
 	}
@@ -669,7 +669,7 @@ func (s *Server) stopEnvironment() (returned error) {
 	}
 	// Internal restarts keep the already validated core alive. Explicit stop
 	// releases it above only after the environment has stopped successfully.
-	if err := s.runCage("stop", "--keep-proxy"); err != nil {
+	if err := s.runOrvo("stop", "--keep-proxy"); err != nil {
 		return err
 	}
 	return nil
@@ -678,7 +678,7 @@ func (s *Server) stopEnvironment() (returned error) {
 // proxyDNSOutdated reports whether the core was configured with other DNS
 // endpoints than the saved settings (the environment's DoH list and the node
 // resolvers).
-func proxyDNSOutdated(p managedproxy.Store, cfg cage.Config) bool {
+func proxyDNSOutdated(p managedproxy.Store, cfg orvo.Config) bool {
 	return !slices.Equal(p.CoreDNS(), cfg.DNSEndpoints()) || !slices.Equal(p.NodeResolvers(), cfg.BootstrapEndpoints())
 }
 
@@ -687,7 +687,7 @@ var (
 	proxyCoreRunning    = managedproxy.Running
 )
 
-func needsBootstrapPreflight(old, candidate cage.Config, p managedproxy.Store) bool {
+func needsBootstrapPreflight(old, candidate orvo.Config, p managedproxy.Store) bool {
 	return !slices.Equal(old.BootstrapEndpoints(), candidate.BootstrapEndpoints()) ||
 		(p.Selected != "" && !slices.Equal(p.NodeResolvers(), candidate.BootstrapEndpoints()))
 }
@@ -697,13 +697,13 @@ func needsBootstrapPreflight(old, candidate cage.Config, p managedproxy.Store) b
 // active core's resolvers, it validates through an isolated temporary core so
 // replacing a failing bootstrap resolver can recover without touching the
 // active proxy or guest gate (#748).
-func (s *Server) probeCandidateLocation(ctx context.Context, old, candidate cage.Config, prefs Preferences) (Location, *cage.GateStatus, error) {
+func (s *Server) probeCandidateLocation(ctx context.Context, old, candidate orvo.Config, prefs Preferences) (Location, *orvo.GateStatus, error) {
 	p, err := managedproxy.Load(s.profile)
 	if err != nil {
 		return Location{}, nil, err
 	}
 	probeCfg := candidate
-	var observed *cage.GateStatus
+	var observed *orvo.GateStatus
 	if needsBootstrapPreflight(old, candidate, p) {
 		p.GuestDNS = candidate.DNSEndpoints()
 		p.BootstrapDNS = candidate.BootstrapEndpoints()
@@ -770,7 +770,7 @@ func (s *Server) applyWithOptions(v savedProfile, validate, saveStaticDraft bool
 				staticAllowed := false
 				if manualStatic {
 					countryState, countryMsg := exitpolicy.CheckExitCountry(v.Config.ExitPolicy.IP, nil)
-					if countryState == cage.CheckFailed {
+					if countryState == orvo.CheckFailed {
 						return errors.New("静态 IP 基准未保存：" + countryMsg)
 					}
 					staticAllowed = true
@@ -799,8 +799,8 @@ func (s *Server) applyWithOptions(v savedProfile, validate, saveStaticDraft bool
 		if pendingStaticDraftErr == nil {
 			v.Config.ExitPolicy = v.Config.ExitPolicy.BindMissing(loc.exitLocation())
 			observed := loc.exitLocation()
-			if result, message := v.Config.ExitPolicy.Evaluate(loc.IP, &observed); result != cage.CheckPassed {
-				if result == cage.CheckUnknown && e != nil && !v.Preferences.AutoTimezone && !v.Preferences.AutoLanguage {
+			if result, message := v.Config.ExitPolicy.Evaluate(loc.IP, &observed); result != orvo.CheckPassed {
+				if result == orvo.CheckUnknown && e != nil && !v.Preferences.AutoTimezone && !v.Preferences.AutoLanguage {
 					return errors.New("时区和语言已选择手动设置，但所有出口仍须确认国家或地区。请重试位置检测或切换节点；静态 IP 和不限地区不能跳过大陆出口检查，原配置保持不变")
 				}
 				return errors.New(message)
@@ -817,7 +817,7 @@ func (s *Server) applyWithOptions(v savedProfile, validate, saveStaticDraft bool
 		if err = writePrivate(filepath.Join(s.profile, "previous-profile.json"), savedProfile{old, oldPrefs}); err != nil {
 			return err
 		}
-		if err = cage.SaveDNSOptionsFile(filepath.Join(s.profile, previousDNSFile), old.DNS); err != nil {
+		if err = orvo.SaveDNSOptionsFile(filepath.Join(s.profile, previousDNSFile), old.DNS); err != nil {
 			return err
 		}
 		if err = s.stopEnvironment(); err != nil {
@@ -853,7 +853,7 @@ func (s *Server) applyWithOptions(v savedProfile, validate, saveStaticDraft bool
 	if err == nil {
 		// Older versions reject unknown configuration fields, so the extra
 		// resolvers live in their own file beside the configuration.
-		if err = cage.SaveDNSOptions(s.configPath, v.Config.DNS); err != nil {
+		if err = orvo.SaveDNSOptions(s.configPath, v.Config.DNS); err != nil {
 			_ = writePrivate(s.configPath, old)
 		}
 	}
@@ -862,7 +862,7 @@ func (s *Server) applyWithOptions(v savedProfile, validate, saveStaticDraft bool
 	}
 	if err = writePrivate(filepath.Join(s.profile, "workbench.json"), v.Preferences); err != nil {
 		_ = writePrivate(s.configPath, old)
-		_ = cage.SaveDNSOptions(s.configPath, old.DNS)
+		_ = orvo.SaveDNSOptions(s.configPath, old.DNS)
 		return err
 	}
 	loginPrefsCommitted = true
@@ -1018,7 +1018,7 @@ func vmAlive(profile, workspace string) bool {
 	if workspace == "" {
 		return false
 	}
-	b, e := os.ReadFile(filepath.Join(profile, "state", "lima", cage.InstanceName(profile, workspace), "cage-running.json"))
+	b, e := os.ReadFile(filepath.Join(profile, "state", "lima", orvo.InstanceName(profile, workspace), "orvo-running.json"))
 	if e != nil {
 		return false
 	}
@@ -1029,7 +1029,7 @@ func vmAlive(profile, workspace string) bool {
 	if json.Unmarshal(b, &record) != nil || record.PID < 1 {
 		return false
 	}
-	return processExists(record.PID) && cage.ProcessStartMatches(record.PID, record.Started)
+	return processExists(record.PID) && orvo.ProcessStartMatches(record.PID, record.Started)
 }
 func (s *Server) vmRunning() bool {
 	return vmAlive(s.profile, s.environmentDir())

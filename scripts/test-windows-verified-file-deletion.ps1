@@ -39,7 +39,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Could not create the isolated junction fixture.' }
     $reparseDenied = $false
     try {
-        $stream = [CageVerifiedFile]::Open($root, 'linked/owned.dll')
+        $stream = [OrvoVerifiedFile]::Open($root, 'linked/owned.dll')
         $stream.Dispose()
     } catch { $reparseDenied = $true }
     $externalRetained = [IO.File]::ReadAllText((Join-Path $outside 'owned.dll')) -eq 'external target'

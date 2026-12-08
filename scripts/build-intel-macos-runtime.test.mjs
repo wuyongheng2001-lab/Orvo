@@ -54,7 +54,7 @@ test(
   "prepare_qemu_python_wheels uses verified cached wheels offline and encodes spaces as a file URI",
   { skip: process.platform === "win32" },
   async (t) => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "cage-intel-wheels space-"));
+    const root = await mkdtemp(path.join(os.tmpdir(), "orvo-intel-wheels space-"));
     t.after(() => rm(root, { recursive: true, force: true }));
     const binDir = path.join(root, "bin");
     const wheelDir = path.join(root, "python wheels");
@@ -98,7 +98,7 @@ test(
   "prepare_qemu_python_wheels respects explicit PIP_FIND_LINKS without contacting PyPI",
   { skip: process.platform === "win32" },
   async (t) => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "cage-intel-findlinks-"));
+    const root = await mkdtemp(path.join(os.tmpdir(), "orvo-intel-findlinks-"));
     t.after(() => rm(root, { recursive: true, force: true }));
     const binDir = path.join(root, "bin");
     const wheelDir = path.join(root, "python-wheels");
@@ -130,7 +130,7 @@ test(
   "prepare_qemu_python_wheels skips downloads when PIP_NO_INDEX=1 and python already provides pip, wheel, and qemu.qmp (#779)",
   { skip: process.platform === "win32" },
   async (t) => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "cage-intel-preinstalled-"));
+    const root = await mkdtemp(path.join(os.tmpdir(), "orvo-intel-preinstalled-"));
     t.after(() => rm(root, { recursive: true, force: true }));
     const binDir = path.join(root, "bin");
     const siteDir = path.join(root, "site");
@@ -172,7 +172,7 @@ test(
   "prepare_qemu_python_wheels reports actionable offline guidance when wheel download fails",
   { skip: process.platform === "win32" },
   async (t) => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "cage-intel-fail-"));
+    const root = await mkdtemp(path.join(os.tmpdir(), "orvo-intel-fail-"));
     t.after(() => rm(root, { recursive: true, force: true }));
     const binDir = path.join(root, "bin");
     const wheelDir = path.join(root, "python-wheels");
@@ -201,7 +201,7 @@ test(
   "download_to rejects corrupted wheels and cleans up .partial files",
   { skip: process.platform === "win32" },
   async (t) => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "cage-intel-badhash-"));
+    const root = await mkdtemp(path.join(os.tmpdir(), "orvo-intel-badhash-"));
     t.after(() => rm(root, { recursive: true, force: true }));
     const binDir = path.join(root, "bin");
     const wheelDir = path.join(root, "python-wheels");
@@ -240,7 +240,7 @@ test(
 test("concurrent source downloads retry a transient response and publish independently",
   { skip: process.platform === "win32" || !hasTool("openssl") || !hasTool("curl"), timeout: 15000 },
   async (t) => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), "cage-intel-source-"));
+    const dir = await mkdtemp(path.join(os.tmpdir(), "orvo-intel-source-"));
     t.after(() => rm(dir, { recursive: true, force: true }));
     const file = path.join(dir, "source.tar.xz");
     const cert = path.join(dir, "cert.pem");
@@ -294,12 +294,12 @@ function runBash(script, options = {}) {
   return spawnSync(bashPath, ["-c", script], { encoding: "utf8", ...options });
 }
 
-// The pinned archive or a QEMU tree: CAGE_QEMU_SOURCE, else a tree the build
+// The pinned archive or a QEMU tree: ORVO_QEMU_SOURCE, else a tree the build
 // prepared with the current patches, else the upstream reference files.
 function qemuSourceForDriver() {
-  if (process.env.CAGE_QEMU_SOURCE) return process.env.CAGE_QEMU_SOURCE;
+  if (process.env.ORVO_QEMU_SOURCE) return process.env.ORVO_QEMU_SOURCE;
   const prepared = path.join(repoRoot, "_output", "intel-runtime", "source", "qemu-11.1.3");
-  const stamp = path.join(prepared, ".cage-qemu-patches");
+  const stamp = path.join(prepared, ".orvo-qemu-patches");
   if (process.platform !== "win32" && existsSync(stamp)) {
     const res = runBash(`set -euo pipefail\nsource ${JSON.stringify(runtimeScript)}\nqemu_source_identity ${pinnedQemuDigest} ${JSON.stringify(intelPatchDir)}`);
     if (res.status === 0 && readFileSync(stamp, "utf8") === res.stdout) return prepared;
@@ -315,7 +315,7 @@ test(
   "test-intel-hvf-mapping.sh patches QEMU 11.1.3 and runs the lifecycle regression",
   {
     skip: (process.platform === "win32" || !qemuSourceForDriver() || !hasTool("patch") || !hasTool(cc[0])) &&
-      "set CAGE_QEMU_SOURCE to qemu-11.1.3.tar.xz or a QEMU tree; needs patch and a C compiler",
+      "set ORVO_QEMU_SOURCE to qemu-11.1.3.tar.xz or a QEMU tree; needs patch and a C compiler",
   },
   () => {
     const res = spawnSync(bashPath, [lifecycleDriver, qemuSourceForDriver()], { encoding: "utf8" });
@@ -328,7 +328,7 @@ test(
   "prepare_qemu_source patches a fresh tree once, reuses it, and replaces trees from other patch sets",
   { skip: (process.platform === "win32" || !hasTool("patch") || !hasTool("tar")) && "needs patch and tar" },
   async (t) => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "cage-qemu-source-"));
+    const root = await mkdtemp(path.join(os.tmpdir(), "orvo-qemu-source-"));
     t.after(() => rm(root, { recursive: true, force: true }));
     const fixture = path.join(root, "fixture", "qemu-11.1.3");
     await mkdir(fixture, { recursive: true });
@@ -360,7 +360,7 @@ test(
     let res = prepare(one);
     assert.equal(res.status, 0, res.stderr);
     assert.equal(await readFile(path.join(tree, "hello.txt"), "utf8"), "hello patched\n");
-    assert.equal(await readFile(path.join(tree, ".cage-qemu-patches"), "utf8"),
+    assert.equal(await readFile(path.join(tree, ".orvo-qemu-patches"), "utf8"),
       `source ${archiveDigest}\npatch ${sha(first)} 0001-first.patch\n`);
 
     // A repeated build reuses the tree as is; patching it again would fail.
@@ -383,7 +383,7 @@ test(
     res = prepare(two);
     assert.equal(res.status, 0, res.stderr);
     assert.equal(await readFile(path.join(tree, "hello.txt"), "utf8"), "hello patched twice\n");
-    assert.match(await readFile(path.join(tree, ".cage-qemu-patches"), "utf8"), /0001-first\.patch\npatch [0-9a-f]{64} 0002-second\.patch\n$/);
+    assert.match(await readFile(path.join(tree, ".orvo-qemu-patches"), "utf8"), /0001-first\.patch\npatch [0-9a-f]{64} 0002-second\.patch\n$/);
 
     // A patch that does not apply fails without touching the prepared tree.
     res = prepare(broken);
@@ -405,7 +405,7 @@ test(
       "needs Python 3.11 or newer",
   },
   async (t) => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "cage-qemu-package-"));
+    const root = await mkdtemp(path.join(os.tmpdir(), "orvo-qemu-package-"));
     t.after(() => rm(root, { recursive: true, force: true }));
     const cache = path.join(root, "cache");
     const patchDir = path.join(root, "patches");
@@ -419,8 +419,8 @@ test(
       return res.stdout;
     };
     const stamp = async (sourceText, buildText = sourceText) => {
-      await writeFile(path.join(cache, "source", "qemu-11.1.3", ".cage-qemu-patches"), sourceText);
-      await writeFile(path.join(cache, "build", ".cage-qemu-patches"), buildText);
+      await writeFile(path.join(cache, "source", "qemu-11.1.3", ".orvo-qemu-patches"), sourceText);
+      await writeFile(path.join(cache, "build", ".orvo-qemu-patches"), buildText);
     };
     const check = () => spawnSync("python3", ["-I", "-c",
       "import sys; sys.path.insert(0, sys.argv[1]); from intel_qemu_patches import built_patches; print(*[p.name for p in built_patches(sys.argv[2], sys.argv[3], sys.argv[4])])",
@@ -444,7 +444,7 @@ test(
     // A patch added after the build is not in the binaries.
     await writeFile(path.join(patchDir, "0002-extra.patch"), "extra\n");
     assert.match(check().stderr, /other patches than the ones shipped/);
-    await rm(path.join(cache, "build", ".cage-qemu-patches"));
+    await rm(path.join(cache, "build", ".orvo-qemu-patches"));
     assert.match(check().stderr, /not prepared by build-intel-macos-runtime\.sh/);
   },
 );

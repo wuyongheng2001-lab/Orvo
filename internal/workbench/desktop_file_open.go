@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/paths"
+	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
 )
 
 type desktopFileOpen struct {
@@ -68,14 +68,14 @@ func resolveProjectFilePath(guest string, projects []string) (string, error) {
 		target, matched, err := resolveFileWithinRoot(
 			guest,
 			project,
-			"文件指向 Cage 项目目录之外，无法打开",
-			"请选择 Cage 项目中的普通文件或文件夹",
+			"文件指向 Orvo 项目目录之外，无法打开",
+			"请选择 Orvo 项目中的普通文件或文件夹",
 		)
 		if matched {
 			return target, err
 		}
 	}
-	return "", errors.New("只能打开 Cage 项目目录中的文件和文件夹")
+	return "", errors.New("只能打开 Orvo 项目目录中的文件和文件夹")
 }
 
 func resolveDownloadDirFilePath(guest, envDir string) (string, bool, error) {

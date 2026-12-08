@@ -51,7 +51,7 @@ runs:
       shell: pwsh
       env:
         MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
-      run: '"CAGE_MSYS2_ROOT=$env:MSYS2_LOCATION" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8'
+      run: '"ORVO_MSYS2_ROOT=$env:MSYS2_LOCATION" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8'
     # The installer compiler comes from SourceForge, which is slow and
     # sometimes answers with an HTML page. Keep the checksum-pinned ZIP.
     - uses: actions/cache@v4
@@ -70,15 +70,15 @@ runs:
         key: windows-deps-v3-${{ hashFiles('packaging/windows/dependencies.json', 'packaging/linux/dependencies.json', 'patches/qemu/**', 'scripts/build-qemu-windows.*') }}
         restore-keys: |
           windows-deps-v2-
-          cage-windows-deps-
+          orvo-windows-deps-
     - name: Build and verify QEMU runtime and package identity
       id: qemu_build
       shell: pwsh
       env:
-        CAGE_MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
+        ORVO_MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
       run: |
         $runtime = ./scripts/build-qemu-windows.ps1 -UseFingerprintCache -TestPythonBootstrap
-        $manifest = Join-Path $runtime 'cage-build.json'
+        $manifest = Join-Path $runtime 'orvo-build.json'
         $identity = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
         "fingerprint=$($identity.fingerprint)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
         "manifest=$((Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
@@ -100,16 +100,16 @@ runs:
       id: qemu_sources
       with:
         path: _output/windows-qemu-sources
-        key: cage-qemu-sources-${{ steps.qemu_build.outputs.fingerprint }}-${{ steps.qemu_build.outputs.manifest }}-${{ steps.qemu_build.outputs.collector }}
+        key: orvo-qemu-sources-${{ steps.qemu_build.outputs.fingerprint }}-${{ steps.qemu_build.outputs.manifest }}-${{ steps.qemu_build.outputs.collector }}
     - name: Collect and verify corresponding sources before signing
       if: inputs.corresponding-sources == 'true'
       shell: pwsh
       env:
-        CAGE_MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
+        ORVO_MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
       run: ./scripts/prepare-qemu-release.ps1
     - name: Preserve only the completed verified source cache
       if: inputs.corresponding-sources == 'true' && steps.qemu_sources.outputs.cache-hit != 'true'
       uses: actions/cache/save@v4
       with:
         path: _output/windows-qemu-sources
-        key: cage-qemu-sources-${{ steps.qemu_build.outputs.fingerprint }}-${{ steps.qemu_build.outputs.manifest }}-${{ steps.qemu_build.outputs.collector }}
+        key: orvo-qemu-sources-${{ steps.qemu_build.outputs.fingerprint }}-${{ steps.qemu_build.outputs.manifest }}-${{ steps.qemu_build.outputs.collector }}

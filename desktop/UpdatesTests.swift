@@ -3,7 +3,7 @@ import Cocoa
 @main
 enum UpdatesTests {
     static func expect(_ condition: @autoclosure () -> Bool, _ message: String) throws {
-        if !condition() { throw CageUpdateError("TEST FAILED: " + message) }
+        if !condition() { throw OrvoUpdateError("TEST FAILED: " + message) }
     }
     static func rejects(_ message: String, _ body: () throws -> Void) throws {
         var rejected = false
@@ -13,121 +13,121 @@ enum UpdatesTests {
     static func main() throws {
         let args = Array(CommandLine.arguments.dropFirst())
         if args.count == 3, args[0] == "--test-cli-parent" {
-            let response = try CageUpdateFiles.run(args[1], ["--inspect-cli-parent", args[2]])
+            let response = try OrvoUpdateFiles.run(args[1], ["--inspect-cli-parent", args[2]])
             try expect(String(data: response, encoding: .utf8) == "verified\n", "kernel parent identity was not checked")
             return
         }
         if args.count == 2, args[0] == "--inspect-cli-parent" {
             let target = URL(fileURLWithPath: args[1]).resolvingSymlinksInPath()
-            try expect(CageUpdateProcess.isNativeParent(getppid(), target: target), "directly executed bundle native parent is accepted")
-            try expect(!CageUpdateProcess.isNativeParent(getpid(), target: target), "different PID rejected")
-            try expect(!CageUpdateProcess.isNativeParent(getppid(), target: target.deletingLastPathComponent()), "wrong installation rejected")
+            try expect(OrvoUpdateProcess.isNativeParent(getppid(), target: target), "directly executed bundle native parent is accepted")
+            try expect(!OrvoUpdateProcess.isNativeParent(getpid(), target: target), "different PID rejected")
+            try expect(!OrvoUpdateProcess.isNativeParent(getppid(), target: target.deletingLastPathComponent()), "wrong installation rejected")
             print("verified")
             return
         }
-        try expect(CageUpdateVersion.isNewer("0.2.0-alpha.10", than: "0.2.0-alpha.9"), "numeric prerelease ordering")
-        try expect(CageUpdateVersion.isNewer("0.2.0", than: "0.2.0-alpha.10"), "stable promotion")
+        try expect(OrvoUpdateVersion.isNewer("0.2.0-alpha.10", than: "0.2.0-alpha.9"), "numeric prerelease ordering")
+        try expect(OrvoUpdateVersion.isNewer("0.2.0", than: "0.2.0-alpha.10"), "stable promotion")
         for invalid in ["0.2.0-alpha.01", "../0.3.0", "1.0", "1.0.0/../../"] {
-            try expect(!CageUpdateVersion.isNewer(invalid, than: "0.1.0"), "invalid version rejected")
+            try expect(!OrvoUpdateVersion.isNewer(invalid, than: "0.1.0"), "invalid version rejected")
         }
-        try expect(!CageUpdateVersion.isNewer("0.2.0", than: "0.2.0"), "same version rejected")
-        try expect(!CageUpdateVersion.isNewer("0.1.0", than: "0.2.0"), "downgrade rejected")
+        try expect(!OrvoUpdateVersion.isNewer("0.2.0", than: "0.2.0"), "same version rejected")
+        try expect(!OrvoUpdateVersion.isNewer("0.1.0", than: "0.2.0"), "downgrade rejected")
 
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("cage-updates-test-" + UUID().uuidString)
-        try CageUpdateFiles.privateDirectory(root)
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("orvo-updates-test-" + UUID().uuidString)
+        try OrvoUpdateFiles.privateDirectory(root)
         defer { try? FileManager.default.removeItem(at: root) }
         let ownExecutable = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL
         func fixtureBundle(_ name: String) throws -> URL {
             let bundle = root.appendingPathComponent(name + ".app").resolvingSymlinksInPath()
-            try CageUpdateFiles.privateDirectory(bundle.appendingPathComponent("Contents/MacOS"))
+            try OrvoUpdateFiles.privateDirectory(bundle.appendingPathComponent("Contents/MacOS"))
             return bundle
         }
         do {
             let bundle = try fixtureBundle("NativeParent")
-            let native = bundle.appendingPathComponent("Contents/MacOS/Cage")
+            let native = bundle.appendingPathComponent("Contents/MacOS/Orvo")
             try FileManager.default.copyItem(at: ownExecutable, to: native)
-            let info = ["CFBundleExecutable":"Cage","CFBundleIdentifier":"io.github.lee-xeo.cli-update-qa","CFBundlePackageType":"APPL"]
+            let info = ["CFBundleExecutable":"Orvo","CFBundleIdentifier":"io.github.lee-xeo.cli-update-qa","CFBundlePackageType":"APPL"]
             try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: bundle.appendingPathComponent("Contents/Info.plist"))
-            _ = try CageUpdateFiles.run(native.path, ["--test-cli-parent", ownExecutable.path, bundle.path])
+            _ = try OrvoUpdateFiles.run(native.path, ["--test-cli-parent", ownExecutable.path, bundle.path])
             for text in ["", "INSTALL", "INSTALL\r\n", "install\n", "YES\n", " INSTALL\n", "INSTALL\n"] {
                 let pipe = Pipe()
                 try pipe.fileHandleForWriting.write(contentsOf: Data(text.utf8))
                 try pipe.fileHandleForWriting.close()
-                try expect(CageCLIUpdate.readConsent(from: pipe.fileHandleForReading) == (text == "INSTALL\n"), "require exact newline-terminated confirmation")
+                try expect(OrvoCLIUpdate.readConsent(from: pipe.fileHandleForReading) == (text == "INSTALL\n"), "require exact newline-terminated confirmation")
             }
             let receipt = Pipe()
             try receipt.fileHandleForWriting.write(contentsOf: Data("{\"status\":\"committed\"}".utf8))
-            try expect(CageUpdateFiles.installerReply(from: receipt.fileHandleForReading, within: 0.04) == nil, "an incomplete commit receipt must time out")
+            try expect(OrvoUpdateFiles.installerReply(from: receipt.fileHandleForReading, within: 0.04) == nil, "an incomplete commit receipt must time out")
             let second = Pipe()
             try second.fileHandleForWriting.write(contentsOf: Data("{\"status\":\"ready\"}\n{\"status\":\"committed\"}\n".utf8))
-            try expect(CageUpdateFiles.installerReply(from: second.fileHandleForReading)?["status"] as? String == "ready", "read one reply without consuming the next")
-            try expect(CageUpdateFiles.installerReply(from: second.fileHandleForReading, within: 1)?["status"] as? String == "committed", "real commit receipt")
+            try expect(OrvoUpdateFiles.installerReply(from: second.fileHandleForReading)?["status"] as? String == "ready", "read one reply without consuming the next")
+            try expect(OrvoUpdateFiles.installerReply(from: second.fileHandleForReading, within: 1)?["status"] as? String == "committed", "real commit receipt")
             let downloads = root.appendingPathComponent("cache-test/updates")
-            let cached = CageUpdateFiles.cachedArchive(in: downloads)
-            try CageUpdateFiles.privateDirectory(cached.deletingLastPathComponent())
+            let cached = OrvoUpdateFiles.cachedArchive(in: downloads)
+            try OrvoUpdateFiles.privateDirectory(cached.deletingLastPathComponent())
             let unrelated = cached.deletingLastPathComponent().appendingPathComponent("unrelated")
             try Data("keep".utf8).write(to: unrelated)
             try Data("archive".utf8).write(to: cached)
-            CageUpdateFiles.discardCachedArchive(in: downloads)
+            OrvoUpdateFiles.discardCachedArchive(in: downloads)
             try expect(!FileManager.default.fileExists(atPath: cached.path) && FileManager.default.fileExists(atPath: unrelated.path), "remove only the one download, preserving other files")
             try FileManager.default.createSymbolicLink(at: cached, withDestinationURL: unrelated)
-            CageUpdateFiles.discardCachedArchive(in: downloads)
+            OrvoUpdateFiles.discardCachedArchive(in: downloads)
             try expect(FileManager.default.fileExists(atPath: unrelated.path), "cache disposal must not follow a symlink")
             do {
-                let gui = try CageUpdateLock(directory: bundle, shared: true)
-                try withExtendedLifetime(gui) { try rejects("existing window keeps CLI out") { _ = try CageUpdateLock(directory: bundle) } }
+                let gui = try OrvoUpdateLock(directory: bundle, shared: true)
+                try withExtendedLifetime(gui) { try rejects("existing window keeps CLI out") { _ = try OrvoUpdateLock(directory: bundle) } }
             }
             do {
-                let cli = try CageUpdateLock(directory: bundle)
-                try withExtendedLifetime(cli) { try rejects("new window cannot race terminal updater") { _ = try CageUpdateLock(directory: bundle, shared: true) } }
+                let cli = try OrvoUpdateLock(directory: bundle)
+                try withExtendedLifetime(cli) { try rejects("new window cannot race terminal updater") { _ = try OrvoUpdateLock(directory: bundle, shared: true) } }
             }
             do {
-                let first = try CageUpdateLock.worker(for: bundle)
-                try withExtendedLifetime(first) { try rejects("only one download per installed app") { _ = try CageUpdateLock.worker(for: bundle) } }
+                let first = try OrvoUpdateLock.worker(for: bundle)
+                try withExtendedLifetime(first) { try rejects("only one download per installed app") { _ = try OrvoUpdateLock.worker(for: bundle) } }
             }
             let next = try fixtureBundle("New")
             do {
                 let parent = root.appendingPathComponent("shared-profile/updates")
-                let first = try CageUpdateLock.worker(for: bundle, downloadsAt: parent)
+                let first = try OrvoUpdateLock.worker(for: bundle, downloadsAt: parent)
                 try withExtendedLifetime(first) {
-                    try rejects("another app cannot race the same download") { _ = try CageUpdateLock.worker(for: next, downloadsAt: parent) }
-                    _ = try CageUpdateLock.worker(for: next, downloadsAt: root.appendingPathComponent("unrelated/updates"))
+                    try rejects("another app cannot race the same download") { _ = try OrvoUpdateLock.worker(for: next, downloadsAt: parent) }
+                    _ = try OrvoUpdateLock.worker(for: next, downloadsAt: root.appendingPathComponent("unrelated/updates"))
                 }
                 try expect(!FileManager.default.fileExists(atPath: parent.path), "locking must not create an empty profile")
             }
             do {
-                let installs = [try CageUpdateLock.installer(for: bundle), try CageUpdateLock.installer(for: next)]
+                let installs = [try OrvoUpdateLock.installer(for: bundle), try OrvoUpdateLock.installer(for: next)]
                 try withExtendedLifetime(installs) {
-                    try rejects("installer blocks a new downloader of the original") { _ = try CageUpdateLock.worker(for: bundle) }
+                    try rejects("installer blocks a new downloader of the original") { _ = try OrvoUpdateLock.worker(for: bundle) }
                     let original = root.appendingPathComponent("retired.app")
                     try FileManager.default.copyItem(at: bundle, to: original)
-                    try CageUpdateFiles.replaceAndVerify(target: bundle, candidate: next, backup: original, manager: .default) { _ in }
-                    try rejects("installer keeps ownership after new app moves into place") { _ = try CageUpdateLock.worker(for: bundle) }
+                    try OrvoUpdateFiles.replaceAndVerify(target: bundle, candidate: next, backup: original, manager: .default) { _ in }
+                    try rejects("installer keeps ownership after new app moves into place") { _ = try OrvoUpdateLock.worker(for: bundle) }
                 }
             }
-            _ = try CageUpdateLock.worker(for: bundle)
+            _ = try OrvoUpdateLock.worker(for: bundle)
             print("PASS: native CLI parent, exact stdin consent, desktop/CLI exclusion and lock handoff through app replacement")
         }
         do {
-            let saved = ProcessInfo.processInfo.environment["CAGE_AGENTS_CONFIG"]
+            let saved = ProcessInfo.processInfo.environment["ORVO_CONFIG"]
             let directory = FileManager.default.currentDirectoryPath
             defer {
                 _ = FileManager.default.changeCurrentDirectoryPath(directory)
-                if let saved { setenv("CAGE_AGENTS_CONFIG", saved, 1) } else { unsetenv("CAGE_AGENTS_CONFIG") }
+                if let saved { setenv("ORVO_CONFIG", saved, 1) } else { unsetenv("ORVO_CONFIG") }
             }
-            setenv("CAGE_AGENTS_CONFIG", "", 1)
-            try expect(CageProfile.configURL() == FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".cage-agents/config.json"), "empty profile agrees with backend default")
+            setenv("ORVO_CONFIG", "", 1)
+            try expect(OrvoProfile.configURL() == FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".orvo/config.json"), "empty profile agrees with backend default")
             try expect(FileManager.default.changeCurrentDirectoryPath(root.path), "enter isolated launch directory")
             let launchDirectory = FileManager.default.currentDirectoryPath
-            setenv("CAGE_AGENTS_CONFIG", "selected profile/config.json", 1)
-            CageProfile.pinEnvironment()
-            let pinned = CageProfile.configURL()
+            setenv("ORVO_CONFIG", "selected profile/config.json", 1)
+            OrvoProfile.pinEnvironment()
+            let pinned = OrvoProfile.configURL()
             try expect(pinned.path == launchDirectory + "/selected profile/config.json", "relative profile pinned at launch")
             try expect(FileManager.default.changeCurrentDirectoryPath(directory), "simulate helper working directory")
-            try expect(CageProfile.configURL() == pinned, "helper keeps original profile after cwd changes")
-            let inherited = try CageUpdateFiles.run("/bin/sh", ["-c", "printf '%s' \"$CAGE_AGENTS_CONFIG\""])
+            try expect(OrvoProfile.configURL() == pinned, "helper keeps original profile after cwd changes")
+            let inherited = try OrvoUpdateFiles.run("/bin/sh", ["-c", "printf '%s' \"$ORVO_CONFIG\""])
             try expect(String(data: inherited, encoding: .utf8) == pinned.path, "actual child process inherits absolute profile")
-            try expect(CageProfile.relaunchEnvironment()["CAGE_AGENTS_CONFIG"] == pinned.path, "relaunched app inherits the pinned profile")
+            try expect(OrvoProfile.relaunchEnvironment()["ORVO_CONFIG"] == pinned.path, "relaunched app inherits the pinned profile")
         }
         let personalFiles = [
             "account.json", "favorites.json", "projects.json", "appearance.json", "workbench.json",
@@ -138,9 +138,9 @@ enum UpdatesTests {
         var personalData: [String: Data] = [:]
         for name in personalFiles {
             let file = profile.appendingPathComponent(name)
-            try CageUpdateFiles.privateDirectory(file.deletingLastPathComponent())
+            try OrvoUpdateFiles.privateDirectory(file.deletingLastPathComponent())
             let bytes = Data("Keep \(name): 历史、收藏和登录状态\n\0".utf8)
-            try CageUpdateFiles.write(bytes, to: file)
+            try OrvoUpdateFiles.write(bytes, to: file)
             personalData[name] = bytes
         }
         func verifyPersonalData() throws {
@@ -151,67 +151,67 @@ enum UpdatesTests {
         }
         // Exercise the production lipo invocation against a real Mach-O binary.
         // lipo consumes every argument after -verify_arch as an architecture.
-        try CageUpdateFiles.verifyArchitecture(URL(fileURLWithPath: CommandLine.arguments[0]))
+        try OrvoUpdateFiles.verifyArchitecture(URL(fileURLWithPath: CommandLine.arguments[0]))
         let hashFile = root.appendingPathComponent("content")
-        try CageUpdateFiles.write(Data("abc".utf8), to: hashFile)
-        try rejects("non-Mach-O executable refused") { try CageUpdateFiles.verifyArchitecture(hashFile) }
-        let hash = try CageUpdateFiles.digest(hashFile)
+        try OrvoUpdateFiles.write(Data("abc".utf8), to: hashFile)
+        try rejects("non-Mach-O executable refused") { try OrvoUpdateFiles.verifyArchitecture(hashFile) }
+        let hash = try OrvoUpdateFiles.digest(hashFile)
         try expect(hash == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "stream digest")
         let permissions = try FileManager.default.attributesOfItem(atPath: hashFile.path)
         try expect((permissions[.posixPermissions] as? NSNumber)?.intValue == 0o600, "private file mode")
         let escaped = root.appendingPathComponent("escaped.app")
-        try CageUpdateFiles.privateDirectory(escaped)
+        try OrvoUpdateFiles.privateDirectory(escaped)
         try FileManager.default.createSymbolicLink(at: escaped.appendingPathComponent("outside"), withDestinationURL: hashFile)
-        try rejects("app symlink escape") { try CageUpdateFiles.validateTree(escaped) }
+        try rejects("app symlink escape") { try OrvoUpdateFiles.validateTree(escaped) }
 
-        let old = root.appendingPathComponent("Cage.app"), next = root.appendingPathComponent("next.app"), backup = root.appendingPathComponent("backup.app")
-        for location in [old, next, backup] { try CageUpdateFiles.privateDirectory(location) }
+        let old = root.appendingPathComponent("Orvo.app"), next = root.appendingPathComponent("next.app"), backup = root.appendingPathComponent("backup.app")
+        for location in [old, next, backup] { try OrvoUpdateFiles.privateDirectory(location) }
         try Data("old".utf8).write(to: old.appendingPathComponent("marker"))
         try Data("old".utf8).write(to: backup.appendingPathComponent("marker"))
         try Data("new".utf8).write(to: next.appendingPathComponent("marker"))
-        try CageUpdateFiles.replaceAndVerify(target: old, candidate: next, backup: backup, manager: .default) {
+        try OrvoUpdateFiles.replaceAndVerify(target: old, candidate: next, backup: backup, manager: .default) {
             let marker = try String(contentsOf: $0.appendingPathComponent("marker"), encoding: .utf8)
             try expect(marker == "new", "new content reaches final install path")
         }
         try verifyPersonalData()
-        try CageUpdateFiles.restore(backup: backup, target: old, manager: .default)
+        try OrvoUpdateFiles.restore(backup: backup, target: old, manager: .default)
         try verifyPersonalData()
         let restored = try String(contentsOf: old.appendingPathComponent("marker"), encoding: .utf8)
         try expect(restored == "old", "launch failure can restore original")
-        try CageUpdateFiles.privateDirectory(next)
+        try OrvoUpdateFiles.privateDirectory(next)
         try Data("invalid".utf8).write(to: next.appendingPathComponent("marker"))
         try rejects("post-install validation must roll back") {
-            try CageUpdateFiles.replaceAndVerify(target: old, candidate: next, backup: backup, manager: .default) { _ in throw CageUpdateError("verification failed") }
+            try OrvoUpdateFiles.replaceAndVerify(target: old, candidate: next, backup: backup, manager: .default) { _ in throw OrvoUpdateError("verification failed") }
         }
         let rollback = try String(contentsOf: old.appendingPathComponent("marker"), encoding: .utf8)
         try expect(rollback == "old", "failed validation leaves original installed")
         try verifyPersonalData()
-        try CageUpdateFiles.privateDirectory(next)
+        try OrvoUpdateFiles.privateDirectory(next)
         try Data("invalid-after-replace".utf8).write(to: next.appendingPathComponent("marker"))
         var replaced = false
         try rejects("post-install and rollback failure must remain a changed transaction") {
-            try CageUpdateFiles.replaceAndVerify(target: old, candidate: next, backup: backup, manager: .default,
-                onReplace: { replaced = true }, restoreOriginal: { throw CageUpdateError("injected restore I/O failure") }) { _ in
-                    throw CageUpdateError("injected validation failure")
+            try OrvoUpdateFiles.replaceAndVerify(target: old, candidate: next, backup: backup, manager: .default,
+                onReplace: { replaced = true }, restoreOriginal: { throw OrvoUpdateError("injected restore I/O failure") }) { _ in
+                    throw OrvoUpdateError("injected validation failure")
                 }
         }
         try expect(replaced, "replacement must be recorded before validation or rollback can fail")
         let failedTarget = try String(contentsOf: old.appendingPathComponent("marker"), encoding: .utf8)
         let retainedBackup = try String(contentsOf: backup.appendingPathComponent("marker"), encoding: .utf8)
         try expect(failedTarget == "invalid-after-replace" && retainedBackup == "old", "double failure must retain the original backup and report the changed target")
-        try CageUpdateFiles.restore(backup: backup, target: old, manager: .default)
+        try OrvoUpdateFiles.restore(backup: backup, target: old, manager: .default)
         try verifyPersonalData()
-        try rejects("unsigned application refused") { _ = try CageUpdateFiles.signingInfo(old, bundle: true) }
+        try rejects("unsigned application refused") { _ = try OrvoUpdateFiles.signingInfo(old, bundle: true) }
         do {
-            _ = try CageUpdateFiles.signingInfo(old, bundle: true, currentApp: true)
-            throw CageUpdateError("TEST FAILED: unsigned current app unexpectedly accepted")
+            _ = try OrvoUpdateFiles.signingInfo(old, bundle: true, currentApp: true)
+            throw OrvoUpdateError("TEST FAILED: unsigned current app unexpectedly accepted")
         } catch {
             try expect(error.localizedDescription.contains("当前应用") && !error.localizedDescription.contains("更新应用"),
                        "unreadable current app signing failure must not blame the update package: \(error.localizedDescription)")
         }
         do {
-            _ = try CageUpdateFiles.signingInfo(URL(fileURLWithPath: CommandLine.arguments[0]), bundle: false, currentApp: true)
-            throw CageUpdateError("TEST FAILED: ad-hoc current binary unexpectedly accepted")
+            _ = try OrvoUpdateFiles.signingInfo(URL(fileURLWithPath: CommandLine.arguments[0]), bundle: false, currentApp: true)
+            throw OrvoUpdateError("TEST FAILED: ad-hoc current binary unexpectedly accepted")
         } catch {
             try expect(error.localizedDescription.contains("当前 macOS 应用") && error.localizedDescription.contains("状态码") && !error.localizedDescription.contains("更新应用"),
                        "ad-hoc current app signing failure must not blame the update package: \(error.localizedDescription)")
@@ -223,21 +223,21 @@ enum UpdatesTests {
             child.executableURL = URL(fileURLWithPath: "/bin/sleep")
             child.arguments = ["5"]
             try child.run()
-            let monitor = CageUpdateProcessMonitor(pid: child.processIdentifier)
+            let monitor = OrvoUpdateProcessMonitor(pid: child.processIdentifier)
             try expect(!monitor.hasExited, "running process reported as exited")
             child.terminate()
             child.waitUntilExit()
             try expect(monitor.waitForExit(timeout: 3), "kqueue process monitor did not detect process exit")
             try expect(monitor.hasExited, "exited monitor stayed false")
-            try expect(!CageUpdateFiles.parentHasExited(getppid()), "live parent reported as exited")
+            try expect(!OrvoUpdateFiles.parentHasExited(getppid()), "live parent reported as exited")
         }
 
         // A real child that ignores SIGTERM must not keep cancellation pending.
         let running = root.appendingPathComponent("validation-running")
-        let task = CageUpdateValidation()
+        let task = OrvoUpdateValidation()
         DispatchQueue.global().async {
             defer { task.finish() }
-            _ = try? CageUpdateFiles.run("/bin/sh", ["-c", "trap '' TERM; touch \"$1\"; exec /bin/sleep 30", "validation", running.path], validation: task)
+            _ = try? OrvoUpdateFiles.run("/bin/sh", ["-c", "trap '' TERM; touch \"$1\"; exec /bin/sleep 30", "validation", running.path], validation: task)
         }
         let startedDeadline = Date().addingTimeInterval(5)
         while !FileManager.default.fileExists(atPath: running.path) && Date() < startedDeadline { Thread.sleep(forTimeInterval: 0.01) }
@@ -249,20 +249,20 @@ enum UpdatesTests {
         // Mount only this test's own tiny image. Cancellation inside the real
         // mount scope must still execute hdiutil detach before completion.
         let contents = root.appendingPathComponent("image-source")
-        try CageUpdateFiles.privateDirectory(contents)
+        try OrvoUpdateFiles.privateDirectory(contents)
         try Data("fixture".utf8).write(to: contents.appendingPathComponent("marker"))
         let archive = root.appendingPathComponent("fixture.dmg")
-        _ = try CageUpdateFiles.run("/usr/bin/hdiutil", ["create", "-size", "20m", "-fs", "HFS+", "-volname", "CageUpdateQA", "-srcfolder", contents.path, archive.path])
-        let mountTask = CageUpdateValidation()
+        _ = try OrvoUpdateFiles.run("/usr/bin/hdiutil", ["create", "-size", "20m", "-fs", "HFS+", "-volname", "OrvoUpdateQA", "-srcfolder", contents.path, archive.path])
+        let mountTask = OrvoUpdateValidation()
         try rejects("cancelled mounted verification") {
-            try CageUpdateFiles.withMountedImage(archive: archive, directory: root.appendingPathComponent("verification"), validation: mountTask) { mount in
+            try OrvoUpdateFiles.withMountedImage(archive: archive, directory: root.appendingPathComponent("verification"), validation: mountTask) { mount in
                 try expect(FileManager.default.fileExists(atPath: mount.appendingPathComponent("marker").path), "test image mounted")
                 mountTask.cancel()
                 try mountTask.checkCancellation()
             }
         }
         mountTask.finish(); mountTask.wait()
-        let mounts = try CageUpdateFiles.run("/usr/bin/hdiutil", ["info", "-plist"])
+        let mounts = try OrvoUpdateFiles.run("/usr/bin/hdiutil", ["info", "-plist"])
         let info = try PropertyListSerialization.propertyList(from: mounts, format: nil) as? [String: Any]
         let images = info?["images"] as? [[String: Any]] ?? []
         try expect(!images.contains(where: { $0["image-path"] as? String == archive.path }), "cancellation detached its own image")
@@ -271,27 +271,27 @@ enum UpdatesTests {
         // trusted workbench explicitly confirms its API initialization.
         let savedEnvironment = ProcessInfo.processInfo.environment
         let confirmation = UUID().uuidString
-        setenv("CAGE_UPDATE_CONFIRMATION", confirmation, 1)
-        setenv("CAGE_AGENTS_CONFIG", root.appendingPathComponent("profile/config.json").path, 1)
+        setenv("ORVO_UPDATE_CONFIRMATION", confirmation, 1)
+        setenv("ORVO_CONFIG", root.appendingPathComponent("profile/config.json").path, 1)
         defer {
-            for key in ["CAGE_UPDATE_CONFIRMATION", "CAGE_AGENTS_CONFIG"] {
+            for key in ["ORVO_UPDATE_CONFIRMATION", "ORVO_CONFIG"] {
                 if let value = savedEnvironment[key] { setenv(key, value, 1) } else { unsetenv(key) }
             }
         }
-        let updater = CageAppUpdater(bundleURL: old, onChange: { _ in }, quit: {}, reconnect: {})
+        let updater = OrvoAppUpdater(bundleURL: old, onChange: { _ in }, quit: {}, reconnect: {})
         try expect(updater.awaitingInitialWorkbench, "newly installed uninitialized window permits native rollback termination")
         updater.markLaunchReady()
         try expect(!updater.awaitingInitialWorkbench, "initialized workbench keeps ordinary quit confirmation")
         try expect(FileManager.default.fileExists(atPath: root.appendingPathComponent("profile/updates/launch-\(confirmation).json").path), "explicit workbench readiness writes installer acknowledgement")
 
         let probeBundle = root.appendingPathComponent("retry-protocol.app")
-        try CageUpdateFiles.privateDirectory(probeBundle.appendingPathComponent("Contents/MacOS"))
+        try OrvoUpdateFiles.privateDirectory(probeBundle.appendingPathComponent("Contents/MacOS"))
         let resources = probeBundle.appendingPathComponent("Contents/Resources")
-        try CageUpdateFiles.privateDirectory(resources)
+        try OrvoUpdateFiles.privateDirectory(resources)
         let countFile = root.appendingPathComponent("retry-invocations")
         let retryAt = ISO8601DateFormatter().string(from: Date().addingTimeInterval(3600))
         let script = "#!/bin/sh\nprintf x >> '\(countFile.path)'\nprintf '%s\\n' '{\"phase\":\"failed\",\"message\":\"limited\",\"retryable\":true,\"retryAt\":\"\(retryAt)\"}'\nexit 1\n"
-        let probe = resources.appendingPathComponent("cage")
+        let probe = resources.appendingPathComponent("orvo")
         try Data(script.utf8).write(to: probe)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: probe.path)
         // The Intel test bundle has its own identity and never uses the public
@@ -299,19 +299,19 @@ enum UpdatesTests {
         do {
             let manualBundle = root.appendingPathComponent("manual.intel-macos-test.app")
             let manualResources = manualBundle.appendingPathComponent("Contents/Resources")
-            try CageUpdateFiles.privateDirectory(manualResources)
-            try FileManager.default.copyItem(at: probe, to: manualResources.appendingPathComponent("cage"))
-            let info: [String: Any] = ["CFBundleIdentifier": cageUpdateBundleID + ".intel-macos-test", "CFBundlePackageType": "APPL", "CageVersion": "0.0.0"]
+            try OrvoUpdateFiles.privateDirectory(manualResources)
+            try FileManager.default.copyItem(at: probe, to: manualResources.appendingPathComponent("orvo"))
+            let info: [String: Any] = ["CFBundleIdentifier": orvoUpdateBundleID + ".intel-macos-test", "CFBundlePackageType": "APPL", "OrvoVersion": "0.0.0"]
             let plist = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
             try plist.write(to: manualBundle.appendingPathComponent("Contents/Info.plist"))
-            let manual = CageAppUpdater(bundleURL: manualBundle, onChange: { _ in }, quit: {}, reconnect: {})
+            let manual = OrvoAppUpdater(bundleURL: manualBundle, onChange: { _ in }, quit: {}, reconnect: {})
             for action in ["check", "install", "status"] {
                 try expect(manual.handle(action)["phase"] as? String == "manual", "Intel test bundle uses independent package updates")
             }
             try expect(!FileManager.default.fileExists(atPath: countFile.path), "Intel test bundle launched the public update channel")
         }
         var received: [String: Any] = [:]
-        let limited = CageAppUpdater(bundleURL: probeBundle, onChange: { received = $0 }, quit: {}, reconnect: {})
+        let limited = OrvoAppUpdater(bundleURL: probeBundle, onChange: { received = $0 }, quit: {}, reconnect: {})
         _ = limited.handle("check")
         let deadline = Date().addingTimeInterval(5)
         while received["phase"] as? String != "failed" && Date() < deadline { _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01)) }
@@ -327,53 +327,53 @@ enum UpdatesTests {
         // can upgrade in-place to the pinned official signed release; all other unsigned
         // builds stay on manual update without downloading. Signed bundles keep strict same-team updates.
         do {
-            let homeApps = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications/Cage.app")
-            try expect(CageUpdateFiles.isInstalledApplicationsPath(URL(fileURLWithPath: "/Applications/Cage.app")), "/Applications/Cage.app must be recognized")
-            try expect(CageUpdateFiles.isInstalledApplicationsPath(homeApps), "~/Applications/Cage.app must be recognized")
-            try expect(!CageUpdateFiles.isInstalledApplicationsPath(root.appendingPathComponent("_output/Cage.app")), "local _output build must not be treated as installed")
-            try expect(!CageUpdateFiles.isInstalledApplicationsPath(URL(fileURLWithPath: "/Volumes/Cage/Cage.app")), "DMG volume path must not be treated as installed")
-            try expect(!CageUpdateFiles.isInstalledApplicationsPath(URL(fileURLWithPath: "/Applications/Nested/Cage.app")), "nested directory under /Applications must not be treated as installed")
+            let homeApps = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications/Orvo.app")
+            try expect(OrvoUpdateFiles.isInstalledApplicationsPath(URL(fileURLWithPath: "/Applications/Orvo.app")), "/Applications/Orvo.app must be recognized")
+            try expect(OrvoUpdateFiles.isInstalledApplicationsPath(homeApps), "~/Applications/Orvo.app must be recognized")
+            try expect(!OrvoUpdateFiles.isInstalledApplicationsPath(root.appendingPathComponent("_output/Orvo.app")), "local _output build must not be treated as installed")
+            try expect(!OrvoUpdateFiles.isInstalledApplicationsPath(URL(fileURLWithPath: "/Volumes/Orvo/Orvo.app")), "DMG volume path must not be treated as installed")
+            try expect(!OrvoUpdateFiles.isInstalledApplicationsPath(URL(fileURLWithPath: "/Applications/Nested/Orvo.app")), "nested directory under /Applications must not be treated as installed")
 
             let legacyPlanJSON = Data("""
-            {"version":"0.2.1","team":"WBR2J2NFHN","target":"/Applications/Cage.app","candidate":"/tmp/Cage.app","backup":"/tmp/previous.app","parentPID":1,"resultPath":"/tmp/last-result.json"}
+            {"version":"0.2.1","team":"WBR2J2NFHN","target":"/Applications/Orvo.app","candidate":"/tmp/Orvo.app","backup":"/tmp/previous.app","parentPID":1,"resultPath":"/tmp/last-result.json"}
             """.utf8)
-            let legacyPlan = try JSONDecoder().decode(CageUpdatePlan.self, from: legacyPlanJSON)
+            let legacyPlan = try JSONDecoder().decode(OrvoUpdatePlan.self, from: legacyPlanJSON)
             try expect(!legacyPlan.unsignedSource, "legacy update plan without unsignedSource must default to false")
             try expect(!legacyPlan.requiresCommitReceipt, "legacy desktop callers do not expect a second helper reply")
-            let upgradePlan = CageUpdatePlan(version: "0.2.1", team: cageOfficialAppleTeamID, target: "/Applications/Cage.app", candidate: "/tmp/Cage.app", backup: "/tmp/previous.app", parentPID: 1, resultPath: "/tmp/last-result.json", unsignedSource: true)
-            let roundTripped = try JSONDecoder().decode(CageUpdatePlan.self, from: try JSONEncoder().encode(upgradePlan))
-            try expect(roundTripped.unsignedSource, "unsignedSource flag must round-trip through CageUpdatePlan")
+            let upgradePlan = OrvoUpdatePlan(version: "0.2.1", team: orvoOfficialAppleTeamID, target: "/Applications/Orvo.app", candidate: "/tmp/Orvo.app", backup: "/tmp/previous.app", parentPID: 1, resultPath: "/tmp/last-result.json", unsignedSource: true)
+            let roundTripped = try JSONDecoder().decode(OrvoUpdatePlan.self, from: try JSONEncoder().encode(upgradePlan))
+            try expect(roundTripped.unsignedSource, "unsignedSource flag must round-trip through OrvoUpdatePlan")
 
             let validUnsigned = root.appendingPathComponent("valid-unsigned.app")
             let validUnsignedResources = validUnsigned.appendingPathComponent("Contents/Resources")
-            try CageUpdateFiles.privateDirectory(validUnsignedResources)
+            try OrvoUpdateFiles.privateDirectory(validUnsignedResources)
             let validInfo: [String: Any] = [
-                "CFBundleIdentifier": cageUpdateBundleID,
-                "CFBundleExecutable": "Cage",
-                "CageVersion": "0.2.0",
+                "CFBundleIdentifier": orvoUpdateBundleID,
+                "CFBundleExecutable": "Orvo",
+                "OrvoVersion": "0.2.0",
             ]
             try PropertyListSerialization.data(fromPropertyList: validInfo, format: .xml, options: 0).write(to: validUnsigned.appendingPathComponent("Contents/Info.plist"))
-            let validControl = validUnsignedResources.appendingPathComponent("cage")
+            let validControl = validUnsignedResources.appendingPathComponent("orvo")
             try Data("#!/bin/sh\nexit 0\n".utf8).write(to: validControl)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: validControl.path)
-            try CageUpdateFiles.verifyUnsignedAppIdentity(validUnsigned, version: "0.2.0")
+            try OrvoUpdateFiles.verifyUnsignedAppIdentity(validUnsigned, version: "0.2.0")
             try rejects("unsigned identity version mismatch rejected") {
-                try CageUpdateFiles.verifyUnsignedAppIdentity(validUnsigned, version: "0.1.9")
+                try OrvoUpdateFiles.verifyUnsignedAppIdentity(validUnsigned, version: "0.1.9")
             }
             let wrongIDInfo: [String: Any] = [
                 "CFBundleIdentifier": "com.example.fork",
-                "CFBundleExecutable": "Cage",
-                "CageVersion": "0.2.0",
+                "CFBundleExecutable": "Orvo",
+                "OrvoVersion": "0.2.0",
             ]
             try PropertyListSerialization.data(fromPropertyList: wrongIDInfo, format: .xml, options: 0).write(to: validUnsigned.appendingPathComponent("Contents/Info.plist"))
             try rejects("custom fork bundle ID rejected for unsigned official upgrade") {
-                try CageUpdateFiles.verifyUnsignedAppIdentity(validUnsigned)
+                try OrvoUpdateFiles.verifyUnsignedAppIdentity(validUnsigned)
             }
 
             let eligibilityBundle = root.appendingPathComponent("eligibility.app")
-            try CageUpdateFiles.privateDirectory(eligibilityBundle.appendingPathComponent("Contents/MacOS"))
+            try OrvoUpdateFiles.privateDirectory(eligibilityBundle.appendingPathComponent("Contents/MacOS"))
             let eligibilityResources = eligibilityBundle.appendingPathComponent("Contents/Resources")
-            try CageUpdateFiles.privateDirectory(eligibilityResources)
+            try OrvoUpdateFiles.privateDirectory(eligibilityResources)
             let requestsFile = root.appendingPathComponent("eligibility-requests")
             let phaseFile = root.appendingPathComponent("eligibility-phase")
             let fixtureScript = """
@@ -386,19 +386,19 @@ enum UpdatesTests {
             fi
             printf '{"phase":"%s","latestVersion":"99.0.0","message":"fixture","retryable":false,"retryAt":""}\\n' "$phase"
             """
-            let fixtureCage = eligibilityResources.appendingPathComponent("cage")
-            try Data(fixtureScript.utf8).write(to: fixtureCage)
-            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fixtureCage.path)
+            let fixtureOrvo = eligibilityResources.appendingPathComponent("orvo")
+            try Data(fixtureScript.utf8).write(to: fixtureOrvo)
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fixtureOrvo.path)
 
             func exercise(_ operation: String, backendPhase: String, team: String?, allowUnsignedUpgrade: Bool = false, expectedArg: String, expectedPhase: String) throws -> [String: Any] {
                 try? FileManager.default.removeItem(at: requestsFile)
                 try Data(backendPhase.utf8).write(to: phaseFile)
                 var seenPhases: [String] = []
-                let candidate = CageAppUpdater(bundleURL: eligibilityBundle, onChange: { next in
+                let candidate = OrvoAppUpdater(bundleURL: eligibilityBundle, onChange: { next in
                     if let p = next["phase"] as? String { seenPhases.append(p) }
                 }, quit: {}, reconnect: {}, readTeam: {
                     if let team { return team }
-                    throw CageUpdateError("unsigned fixture")
+                    throw OrvoUpdateError("unsigned fixture")
                 }, canUpgradeUnsigned: { allowUnsignedUpgrade })
                 _ = candidate.handle(operation)
                 let end = Date().addingTimeInterval(5)
@@ -439,15 +439,15 @@ enum UpdatesTests {
 
         if CommandLine.arguments.count == 2 {
             let signed = URL(fileURLWithPath: CommandLine.arguments[1])
-            let team = try CageUpdateFiles.signingInfo(signed, bundle: true)
-            let version = Bundle(url: signed)?.object(forInfoDictionaryKey: "CageVersion") as? String ?? ""
-            try CageUpdateFiles.verifyApp(signed, version: version, team: team, gatekeeper: false)
-            try rejects("different publisher refused") { _ = try CageUpdateFiles.signingInfo(signed, bundle: true, expectedTeam: "AAAAAAAAAA") }
+            let team = try OrvoUpdateFiles.signingInfo(signed, bundle: true)
+            let version = Bundle(url: signed)?.object(forInfoDictionaryKey: "OrvoVersion") as? String ?? ""
+            try OrvoUpdateFiles.verifyApp(signed, version: version, team: team, gatekeeper: false)
+            try rejects("different publisher refused") { _ = try OrvoUpdateFiles.signingInfo(signed, bundle: true, expectedTeam: "AAAAAAAAAA") }
             let tampered = root.appendingPathComponent("tampered.app")
             try FileManager.default.copyItem(at: signed, to: tampered)
             let plist = tampered.appendingPathComponent("Contents/Info.plist")
             try Data("tampered".utf8).write(to: plist)
-            try rejects("real signature tampering refused") { _ = try CageUpdateFiles.signingInfo(tampered, bundle: true, expectedTeam: team) }
+            try rejects("real signature tampering refused") { _ = try OrvoUpdateFiles.signingInfo(tampered, bundle: true, expectedTeam: team) }
             print("PASS: real App architecture and Developer ID signature, wrong publisher, and tampered App checks")
         }
         print("PASS: absolute profile inheritance, personal data preservation, versions, containment, replacement/double-failure rollback, process cancellation, and temporary image cleanup")

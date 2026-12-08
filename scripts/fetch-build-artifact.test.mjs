@@ -11,7 +11,7 @@ const checksum = createHash("sha256").update(content).digest("hex");
 const url = "https://build-fixture.invalid/dependency.gz";
 
 async function fixture(t) {
-  const root = await mkdtemp(join(tmpdir(), "cage-build-download-test-"));
+  const root = await mkdtemp(join(tmpdir(), "orvo-build-download-test-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   return { root, destination: join(root, "dependency.gz") };
 }
@@ -139,7 +139,7 @@ test("rate limits and server errors are retried", async t => {
   assert.deepEqual(await readFile(destination), content);
 });
 
-test("CAGE_GITHUB_MIRROR prefixes only GitHub HTTPS URLs and keeps checksum verification", async t => {
+test("ORVO_GITHUB_MIRROR prefixes only GitHub HTTPS URLs and keeps checksum verification", async t => {
   const ghURL = "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.33/mihomo.gz";
   assert.equal(
     resolveArtifactURL(ghURL, "https://mirror.example.com/"),

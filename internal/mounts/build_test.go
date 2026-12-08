@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/bashref"
-	"github.com/Lee-xeo/Claude-Cage/internal/vm"
+	"github.com/wuyongheng2001-lab/Orvo/internal/bashref"
+	"github.com/wuyongheng2001-lab/Orvo/internal/vm"
 )
 
 func TestBuildBash(t *testing.T) {

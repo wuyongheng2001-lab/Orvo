@@ -10,7 +10,7 @@ param(
     [string]$Diagnostics,
     [switch]$LegacyTarget,
     # Top-level folders that stay in the installation folder during an update.
-    # A VM registered on a disk inside CageData keeps its path and handles.
+    # A VM registered on a disk inside OrvoData keeps its path and handles.
     [string[]]$KeepInPlace = @()
 )
 $ErrorActionPreference = 'Stop'
@@ -37,7 +37,7 @@ trap {
     throw $failure
 }
 if ($Operation -eq 'lock-key') {
-    # Must match UpdateInstaller.FolderInstallationMutex, which Cage checks at launch.
+    # Must match UpdateInstaller.FolderInstallationMutex, which Orvo checks at launch.
     $folder = [IO.Path]::GetFullPath($Target)
     if ($folder -ne [IO.Path]::GetPathRoot($folder)) { $folder = $folder.TrimEnd('\') }
     $sha = [Security.Cryptography.SHA256]::Create()
@@ -45,8 +45,8 @@ if ($Operation -eq 'lock-key') {
     [Console]::Out.Write([BitConverter]::ToString($hash).Replace('-', ''))
     exit 0
 }
-$manifestName = 'Cage.install-files.json'
-$identityName = 'Cage.install-id'
+$manifestName = 'Orvo.install-files.json'
+$identityName = 'Orvo.install-id'
 
 function Read-FileManifest([string]$Path) {
     $files = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::OrdinalIgnoreCase)
@@ -122,7 +122,7 @@ function Compiler-TemporaryFolder {
     $temporary = [IO.Path]::GetTempPath()
     if ($PSVersionTable.PSEdition -ne 'Desktop' -or (Test-AnsiPath $temporary)) { return $null }
     if ($env:SystemRoot) {
-        $private = Join-Path $env:SystemRoot ('Temp\cage-' + [guid]::NewGuid().ToString('N'))
+        $private = Join-Path $env:SystemRoot ('Temp\orvo-' + [guid]::NewGuid().ToString('N'))
         try {
             [IO.Directory]::CreateDirectory($private) | Out-Null
             return @{path = $private; created = $true}
@@ -138,7 +138,7 @@ function Compiler-TemporaryFolder {
 }
 
 function Initialize-VerifiedDeletion {
-    if ('CageVerifiedFile' -as [type]) { return }
+    if ('OrvoVerifiedFile' -as [type]) { return }
     # Read the C# source through .NET so csc.exe never receives a source file
     # path under a non-ANSI $PLUGINSDIR inside TEMP.
     $code = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'verified-file-deletion.cs'), [Text.Encoding]::UTF8)
@@ -177,12 +177,14 @@ function Remove-MatchingFile([string]$Root, [string]$Relative, [string]$Hash, $D
     $Path = Join-Path $Root $Relative
     if (!(Test-Path -LiteralPath $Path -PathType Leaf)) { return }
     if ((Get-Item -LiteralPath $Path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { return }
-    $windows = $env:OS -eq 'Windows_NT'
-    if ($windows) { Initialize-VerifiedDeletion; $stream = [CageVerifiedFile]::Open($Root, $Relative) }
+    # Select the handle-based deletion boundary from the actual platform, not
+    # a caller-controlled (or missing) OS environment variable.
+    $windows = [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT
+    if ($windows) { Initialize-VerifiedDeletion; $stream = [OrvoVerifiedFile]::Open($Root, $Relative) }
     else { $stream = Open-ReadLocked $Path }
     try {
         if ((Stream-Hash $stream) -eq $Hash) {
-            if ($windows) { [CageVerifiedFile]::Delete($stream) } else { [IO.File]::Delete($Path) }
+            if ($windows) { [OrvoVerifiedFile]::Delete($stream) } else { [IO.File]::Delete($Path) }
             if ($null -ne $Deleted) { $null = $Deleted.Add([IO.Path]::GetFullPath($Path)) }
         }
     }
@@ -250,7 +252,7 @@ function Move-TopLevel([string]$From, [string]$To, [string[]]$Keep, [switch]$Rem
             try {
                 $names = Program-Names $From
                 $script:blockedEntry = if ($names.Contains($entry.Name)) { 'program' }
-                    elseif ($entry.Name -eq 'Cage-preserved-files') { 'preserved' }
+                    elseif ($entry.Name -eq 'Orvo-preserved-files') { 'preserved' }
                     elseif ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { 'link' }
                     else { 'personal' }
             } catch { $script:blockedEntry = 'unknown' }
@@ -310,7 +312,7 @@ function Test-OnlyProgramFiles([string]$Root, $Files, $PendingDeletions) {
 
 function Complete-Transfer([string]$RetainedBackup) {
     $transfer = Get-Content -LiteralPath $Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($transfer.kind -ne 'cage-installation' -or !(Test-Path -LiteralPath (Join-Path $Target $identityName))) { throw '安装目录尚未恢复，事务回执已保留。' }
+    if ($transfer.kind -ne 'orvo-installation' -or !(Test-Path -LiteralPath (Join-Path $Target $identityName))) { throw '安装目录尚未恢复，事务回执已保留。' }
     $retained = $RetainedBackup -and $transfer.backupPath -and
         [IO.Path]::GetFullPath($transfer.backupPath).TrimEnd([IO.Path]::DirectorySeparatorChar) -eq [IO.Path]::GetFullPath($RetainedBackup).TrimEnd([IO.Path]::DirectorySeparatorChar)
     if ($transfer.backupPath -and !$retained -and (Test-Path -LiteralPath $transfer.backupPath)) { throw ('旧目录仍需恢复，事务回执已保留：' + $transfer.backupPath) }
@@ -327,7 +329,7 @@ function Complete-Transfer([string]$RetainedBackup) {
 
 # Both recovery entry points verify the same record against the chosen installation.
 function Confirm-RolledBackInstallation($record, [string]$parent) {
-    if ($record.kind -cne 'cage-installation' -or $record.version -ne 1 -or $record.installPath -ne $Target -or
+    if ($record.kind -cne 'orvo-installation' -or $record.version -ne 1 -or $record.installPath -ne $Target -or
         $record.moves -isnot [array] -or $record.moves.Count -ne 0 -or
         $record.files -isnot [array] -or !$record.files.Count -or $record.directories -isnot [array]) {
         throw '此回执不属于可核验的原位升级，或仍有待迁移条目。请保留回执。'
@@ -345,16 +347,16 @@ function Confirm-RolledBackInstallation($record, [string]$parent) {
         if (!$entry.path -or $entry.sha256 -notmatch '^[0-9a-f]{64}$' -or $checked.ContainsKey($entry.path)) {
             throw '回执中的文件记录不完整或重复。'
         }
-        $stream = [CageVerifiedFile]::OpenRead($Target, $entry.path)
+        $stream = [OrvoVerifiedFile]::OpenRead($Target, $entry.path)
         try { $actual = Stream-Hash $stream } finally { $stream.Dispose() }
         if ($actual -ne $entry.sha256) { throw ('原安装文件的 SHA-256 不匹配：' + $entry.path) }
         $checked[$entry.path] = $actual
     }
-    foreach ($required in @($identityName, $manifestName, 'Cage.exe', 'Uninstall.exe')) {
+    foreach ($required in @($identityName, $manifestName, 'Orvo.exe', 'Uninstall.exe')) {
         if (!$checked.ContainsKey($required)) { throw ('回执缺少原程序文件：' + $required) }
     }
     $original = Read-FileManifest (Join-Path $Target $manifestName)
-    if (!$original.Count -or (Get-Content -LiteralPath (Join-Path $Target $identityName) -Raw).Trim() -cne 'io.github.lee-xeo.cage-agents') { throw '无法核实原安装清单或应用标识。' }
+    if (!$original.Count -or (Get-Content -LiteralPath (Join-Path $Target $identityName) -Raw).Trim() -cne 'io.github.wuyongheng2001-lab.orvo') { throw '无法核实原安装清单或应用标识。' }
     foreach ($name in $original.Keys) {
         if ($checked[$name] -ne $original[$name]) { throw ('原安装清单与回执不一致：' + $name) }
     }
@@ -384,7 +386,7 @@ if ($Operation -eq 'prepare') {
     # Completing the receipt deletes it through the verified-deletion type.
     # Compiling it before the receipt exists stops an installation that could
     # not complete before any file is published.
-    if ($env:OS -eq 'Windows_NT') {
+    if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
         $diagnosticStep = 'loading_verified_deletion'
         Initialize-VerifiedDeletion
         $diagnosticStep = 'reading_new_manifest'
@@ -402,7 +404,7 @@ if ($Operation -eq 'prepare') {
     $transfers = [Collections.Generic.List[object]]::new()
     $moves = [Collections.Generic.List[object]]::new()
     $directories = @()
-    $recovery = 'Cage-preserved-files/' + [guid]::NewGuid().ToString('N')
+    $recovery = 'Orvo-preserved-files/' + [guid]::NewGuid().ToString('N')
     $programDirectories = Directory-Paths @($current.Keys)
     if ($Source -and (Test-Path -LiteralPath $Source -PathType Container)) {
         $diagnosticStep = 'scanning_previous_installation'
@@ -424,7 +426,7 @@ if ($Operation -eq 'prepare') {
             # The failed candidate's manifest identifies its program paths, so
             # current personal content can return to its original location.
             if ($legacySnapshot -and $previous.Count -and !$programContent -and !$hasOwnedChildren -and
-                $relative -notin @($manifestName, 'Cage-preserved-files')) {
+                $relative -notin @($manifestName, 'Orvo-preserved-files')) {
                 $oldCopy = Get-Item -LiteralPath (Join-Path $Target $relative) -Force -ErrorAction SilentlyContinue
                 if ($oldCopy) {
                     $oldDestination = Join-Path $Target ($recovery + '/previous/' + $relative)
@@ -471,7 +473,7 @@ if ($Operation -eq 'prepare') {
     $files = @($current.Keys | Sort-Object | ForEach-Object { @{ path = $_; sha256 = $current[$_] } })
     @{ version = 1; files = $files } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $Target $manifestName) -Encoding UTF8
     $diagnosticStep = 'writing_transaction_receipt'
-    $record = @{kind = 'cage-installation'; version = 1; installPath = $Source; stagePath = $Target; backupPath = $Backup; files = @($transfers); directories = $directories; moves = @($moves); keepInPlace = @($KeepInPlace)}
+    $record = @{kind = 'orvo-installation'; version = 1; installPath = $Source; stagePath = $Target; backupPath = $Backup; files = @($transfers); directories = $directories; moves = @($moves); keepInPlace = @($KeepInPlace)}
     $encoding = [Text.UTF8Encoding]::new($true)
     [byte[]]$bytes = $encoding.GetPreamble() + $encoding.GetBytes(($record | ConvertTo-Json -Depth 6))
     $temporary = $Receipt + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
@@ -509,8 +511,8 @@ if ($Operation -eq 'prepare') {
             throw
         }
     }
-    if ($Operation -eq 'move' -and @($moves | Where-Object { $_.destination.StartsWith('Cage-preserved-files/') }).Count) {
-        Write-Output ('同名修改或旧程序文件已保留在 ' + (Join-Path $Target 'Cage-preserved-files'))
+    if ($Operation -eq 'move' -and @($moves | Where-Object { $_.destination.StartsWith('Orvo-preserved-files/') }).Count) {
+        Write-Output ('同名修改或旧程序文件已保留在 ' + (Join-Path $Target 'Orvo-preserved-files'))
     }
 } elseif ($Operation -eq 'cleanup') {
     $diagnosticStep = 'verifying_previous_file_ownership'
@@ -530,7 +532,7 @@ if ($Operation -eq 'prepare') {
     Remove-EmptyDirectories $Source $transfer.directories
     $retainedBackup = $null
     if (@(Get-ChildItem -LiteralPath $Source -Force).Count) {
-        $recovery = Join-Path $Target ('Cage-preserved-files/late-' + [guid]::NewGuid().ToString('N'))
+        $recovery = Join-Path $Target ('Orvo-preserved-files/late-' + [guid]::NewGuid().ToString('N'))
         $preserved = Split-Path $recovery -Parent
         $createdPreserved = !(Test-Path -LiteralPath $preserved)
         [IO.Directory]::CreateDirectory($preserved) | Out-Null
@@ -550,7 +552,7 @@ if ($Operation -eq 'prepare') {
     # Source is the installation folder, Target the new backup folder.
     $diagnosticStep = 'detaching_previous_application'
     $transfer = Get-Content -LiteralPath $Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($transfer.kind -ne 'cage-installation' -or !$Source) { throw '安装事务回执无效，原安装目录已保留。' }
+    if ($transfer.kind -ne 'orvo-installation' -or !$Source) { throw '安装事务回执无效，原安装目录已保留。' }
     if (Test-Path -LiteralPath $Target) { throw '备份目录已存在，原安装目录已保留。' }
     $Source = [IO.Path]::GetFullPath($Source).TrimEnd([IO.Path]::DirectorySeparatorChar)
     Move-TopLevel $Source $Target @($transfer.keepInPlace) -RemoveEmptyTarget
@@ -566,18 +568,18 @@ if ($Operation -eq 'prepare') {
 } elseif ($Operation -in @('verify-rollback', 'recover-rollback')) {
     $diagnosticStep = 'verifying_rolled_back_installation'
     $parent = Split-Path $Target -Parent
-    $recordName = (Split-Path $Target -Leaf) + '.cage-installation.json'
+    $recordName = (Split-Path $Target -Leaf) + '.orvo-installation.json'
     Initialize-VerifiedDeletion
     $recover = $Operation -eq 'recover-rollback'
     # Keep the original file handle through verification, archival and completion.
-    $stream = if ($recover) { [CageVerifiedFile]::Open($parent, $recordName) }
-        else { [CageVerifiedFile]::OpenRead($parent, $recordName) }
+    $stream = if ($recover) { [OrvoVerifiedFile]::Open($parent, $recordName) }
+        else { [OrvoVerifiedFile]::OpenRead($parent, $recordName) }
     try {
         $reader = [IO.StreamReader]::new($stream, [Text.Encoding]::UTF8, $true, 4096, $true)
         try { $record = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
         $count = Confirm-RolledBackInstallation $record $parent
         if ($recover) {
-            # keepInPlace is an exclusion list, not an inventory. CageData may
+            # keepInPlace is an exclusion list, not an inventory. OrvoData may
             # live outside the installation. Recovery never traverses or moves it.
             $diagnosticStep = 'archiving_verified_receipt'
             $archive = Join-Path $parent ($recordName + '.' + [guid]::NewGuid().ToString('N') + '.bak')
@@ -587,7 +589,7 @@ if ($Operation -eq 'prepare') {
                 try { $stream.Position = 0; $stream.CopyTo($output); $output.Flush($true) } finally { $output.Dispose() }
                 [IO.File]::Move($temporary, $archive)
             } finally { if ([IO.File]::Exists($temporary)) { [IO.File]::Delete($temporary) } }
-            [CageVerifiedFile]::Delete($stream)
+            [OrvoVerifiedFile]::Delete($stream)
         } else {
             Write-Output ("已核对原安装的 {0} 个文件。可将回执改名留档后重试升级。" -f $count)
         }
@@ -602,7 +604,7 @@ if ($Operation -eq 'prepare') {
     # its receipt removed, so that the installation can be retried.
     $diagnosticStep = 'abandoning_first_installation'
     $transfer = Get-Content -LiteralPath $Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($transfer.kind -ne 'cage-installation' -or $transfer.backupPath -or @($transfer.moves).Count -or @($transfer.files).Count -or
+    if ($transfer.kind -ne 'orvo-installation' -or $transfer.backupPath -or @($transfer.moves).Count -or @($transfer.files).Count -or
         @($transfer.directories).Count -or (Test-HasExistingContent $transfer.installPath) -or (Test-HasExistingContent $Target)) {
         throw '安装事务涉及已有文件，回执已保留待核对。'
     }

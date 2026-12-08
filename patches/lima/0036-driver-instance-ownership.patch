@@ -1,4 +1,4 @@
-From: Cage contributors
+From: Orvo contributors
 Subject: [PATCH] registry: give each internal driver lookup independent state
 
 Configure mutates the driver. Reusing the registered instance lets concurrent

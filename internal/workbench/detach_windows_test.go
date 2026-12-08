@@ -22,10 +22,10 @@ func TestDetachedServiceLeavesCallerJobWhenPermitted(t *testing.T) {
 		t.Fatalf("breakaway flags: inside %#x, outside %#x", inside.CreationFlags, outside.CreationFlags)
 	}
 	// exec.Cmd.Start wraps CreateProcess failures in *os.PathError.
-	if !breakawayRefused(&os.PathError{Op: "fork/exec", Path: "cage.exe", Err: windows.ERROR_ACCESS_DENIED}) {
+	if !breakawayRefused(&os.PathError{Op: "fork/exec", Path: "orvo.exe", Err: windows.ERROR_ACCESS_DENIED}) {
 		t.Fatal("a job that forbids breakaway must fall back to starting inside it")
 	}
-	if breakawayRefused(&os.PathError{Op: "fork/exec", Path: "cage.exe", Err: windows.ERROR_FILE_NOT_FOUND}) || breakawayRefused(errors.New("other")) {
+	if breakawayRefused(&os.PathError{Op: "fork/exec", Path: "orvo.exe", Err: windows.ERROR_FILE_NOT_FOUND}) || breakawayRefused(errors.New("other")) {
 		t.Fatal("unrelated start failures must not be retried")
 	}
 }

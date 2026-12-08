@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { createWorkbench } from "./workbench-fixture.mjs";
 
-const evidence = process.env.CAGE_INITIALIZATION_EVIDENCE;
+const evidence = process.env.ORVO_INITIALIZATION_EVIDENCE;
 if (evidence) await fs.mkdir(evidence, { recursive: true });
 
 // A changed exit or environment configuration needs a full restart. The page
@@ -105,14 +105,14 @@ for (const platform of ["darwin", "windows", "linux"]) {
   // Every host installs the same system; there is nothing to choose.
   const system = "debian-13";
   let starts = 0, rejectComplete = true;
-  let directory = "/preview/cage-state";
-  const initialDirectory = platform === "windows" ? "/preview/Cage/CageData" : directory;
+  let directory = "/preview/orvo-state";
+  const initialDirectory = platform === "windows" ? "/preview/Orvo/OrvoData" : directory;
   const fixture = await createWorkbench({
     initialization: { required: true, tracked: true, started: false },
     clientContext: { mode: "local", connection_id: "local", client_platform: platform, server_platform: platform },
     beforeNavigate: async (page, state) => {
       // Audio is outside this initialization flow; avoid unrelated in-flight audio requests during reload.
-      await page.addInitScript(() => localStorage.setItem("cage.audio", JSON.stringify({ muted: true })));
+      await page.addInitScript(() => localStorage.setItem("orvo.audio", JSON.stringify({ muted: true })));
       state.status.local_vm_storage = true;
       await page.route("**/api/host-tools", route => route.fulfill({ json: { plugins: [], catalog: [] } }));
       await page.route("**/api/host/debian-mirrors", route => route.fulfill({ json: { decided: true } }));
@@ -123,7 +123,7 @@ for (const platform of ["darwin", "windows", "linux"]) {
           state.status.job = { id: "storage-default", kind: "storage", running: false };
           return route.fulfill({ json: state.status.job });
         }
-        return route.fulfill({ json: { directory, has_environment: false, suggested_directory: directory === "/preview/cage-state" ? initialDirectory : undefined } });
+        return route.fulfill({ json: { directory, has_environment: false, suggested_directory: directory === "/preview/orvo-state" ? initialDirectory : undefined } });
       });
       await page.route("**/api/environment/guest-systems", route => route.fulfill({ json: { fresh: true, available: false } }));
       await page.route("**/api/start", route => {
@@ -149,7 +149,7 @@ for (const platform of ["darwin", "windows", "linux"]) {
     const storage = page.getByRole("region", { name: "环境存储目录" });
     await storage.getByLabel("存储目录", { exact: true }).waitFor();
     assert.equal(await storage.getByLabel("存储目录", { exact: true }).inputValue(), initialDirectory);
-    await storage.getByText("这是 Cage 的环境数据目录。更新、重装或卸载应用会保留这里的数据；请勿手动删除。").waitFor();
+    await storage.getByText("这是 Orvo 的环境数据目录。更新、重装或卸载应用会保留这里的数据；请勿手动删除。").waitFor();
     assert.equal(await storage.getByText("当前环境目录", { exact: true }).count(), 0);
     assert.equal(await storage.getByText("新存储位置", { exact: true }).count(), 0);
     await page.locator(".initialization-content").evaluate(async element => {
@@ -217,14 +217,14 @@ for (const platform of ["darwin", "windows", "linux"]) {
     rejectComplete = false;
     await page.getByRole("button", { name: "进入工作台", exact: true }).click();
     await page.getByRole("complementary", { name: "项目与终端" }).waitFor();
-    await page.evaluate(() => window.cageNativeAction("settings"));
+    await page.evaluate(() => window.orvoNativeAction("settings"));
     await page.getByRole("region", { name: "设置", exact: true }).waitFor();
     await page.reload();
     await page.getByRole("complementary", { name: "项目与终端" }).waitFor();
-    await page.evaluate(() => window.cageNativeAction("quit"));
-    const quitDialog = page.getByRole("dialog", { name: "退出 Cage", exact: true });
+    await page.evaluate(() => window.orvoNativeAction("quit"));
+    const quitDialog = page.getByRole("dialog", { name: "退出 Orvo", exact: true });
     await quitDialog.getByRole("button", { name: "取消", exact: true }).click();
-    assert.equal(await page.getByRole("heading", { name: "为 Cage 准备独立环境" }).count(), 0);
+    assert.equal(await page.getByRole("heading", { name: "为 Orvo 准备独立环境" }).count(), 0);
     assert.deepEqual(errors, []);
     console.log(`PASS ${platform}: independent initialization without a system choice, back navigation, progress, refresh, retry, completion gate and reopen`);
   } finally { await browser.close(); }
@@ -272,7 +272,7 @@ for (const platform of ["darwin", "windows", "linux"]) {
   let imported = false, applied = false;
   const f = await createWorkbench({ initialization: { required: true, tracked: true }, beforeNavigate: async (page, state) => {
     state.status.local_vm_storage = true;
-    await page.route("**/api/environment/storage", route => route.fulfill({ json: { directory: "/preview/cage-state", has_environment: false } }));
+    await page.route("**/api/environment/storage", route => route.fulfill({ json: { directory: "/preview/orvo-state", has_environment: false } }));
     await page.route("**/api/environment/guest-systems", route => route.fulfill({ json: { fresh: true, available: false } }));
     const nodes = [{ id: "node", name: "本机测试代理", type: "socks5" }, ...Array.from({ length: 244 }, (_, i) => ({ id: `other-${i}`, name: `其他节点 ${i}`, type: "socks5" }))];
     await page.route("**/api/proxy", route => route.fulfill({ json: { active: applied, selected: applied ? "node" : "", sources: imported ? [{ id: "source", name: "自有节点", nodes }] : [], port: 17896, core_available: true } }));

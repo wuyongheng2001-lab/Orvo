@@ -3,7 +3,7 @@ import { createWorkbench } from "./workbench-fixture.mjs";
 
 let exports = 0;
 const { browser, page, state, errors } = await createWorkbench({
-  viewport: { width: Number(process.env.CAGE_STORAGE_WIDTH || 1280), height: 850 },
+  viewport: { width: Number(process.env.ORVO_STORAGE_WIDTH || 1280), height: 850 },
   clientContext: { mode: "local", connection_id: "local", client_platform: "windows", server_platform: "windows", connection: { state: "disconnected" } },
   nativeRequest: async ({ action }) => {
     if (action === "exportDiagnostics") { exports++; return { saved: true }; }
@@ -34,11 +34,11 @@ try {
   });
   await page.route("**/api/diagnostics", route => route.fulfill({ json: { bytes: 2048, files: 2 } }));
   await page.reload();
-  await page.getByRole("region", { name: "解锁 Cage", exact: true }).waitFor();
+  await page.getByRole("region", { name: "解锁 Orvo", exact: true }).waitFor();
   await page.getByLabel("账户密码", { exact: true }).fill("fixture-password");
-  await page.getByRole("button", { name: "解锁 Cage", exact: true }).click();
+  await page.getByRole("button", { name: "解锁 Orvo", exact: true }).click();
   await page.getByRole("heading", { name: "环境存储需要恢复", exact: true }).waitFor();
-  assert.equal(await page.getByRole("button", { name: "启动 Cage 环境", exact: true }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "启动 Orvo 环境", exact: true }).count(), 0);
   await page.getByRole("button", { name: "恢复环境存储", exact: true }).click();
   const panel = page.getByRole("region", { name: "本机环境存储", exact: true });
   const retry = panel.getByRole("button", { name: "重试恢复", exact: true });
@@ -76,21 +76,21 @@ try {
   });
   assert.ok(geometry.helpTop >= geometry.actionsBottom + 8, "repair instruction overlaps its controls");
   assert.ok(geometry.progressTop >= geometry.actionsBottom + 8, "recovery progress overlaps its controls");
-  if (process.env.CAGE_STORAGE_SCREENSHOT) {
+  if (process.env.ORVO_STORAGE_SCREENSHOT) {
     await panel.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: process.env.CAGE_STORAGE_SCREENSHOT });
+    await page.screenshot({ path: process.env.ORVO_STORAGE_SCREENSHOT });
   }
   assert.equal(state.requests.filter(request => request.path === "/start").length, 0);
 
-  location = { directory: "D:\\Cage 环境", has_environment: true, custom: true, backup: "C:\\Users\\demo\\.cage-agents\\state" };
+  location = { directory: "D:\\Orvo 环境", has_environment: true, custom: true, backup: "C:\\Users\\demo\\.orvo\\state" };
   state.status.storage_recovery = { required: false, repair_allowed: false };
   state.status.job = { ...state.status.job, running: false, error: "", message: "环境存储已恢复，可以启动环境" };
   await panel.getByText(location.directory, { exact: true }).waitFor();
   await page.waitForFunction(() => !document.querySelector(".environment-storage input")?.disabled);
   assert.equal(await retry.count(), 0);
   await page.getByRole("button", { name: "返回工作台", exact: true }).first().click();
-  await page.getByRole("button", { name: "启动 Cage 环境", exact: true }).click();
-  await page.waitForFunction(() => document.querySelector(".welcome h1")?.textContent === "Cage 环境已就绪");
+  await page.getByRole("button", { name: "启动 Orvo 环境", exact: true }).click();
+  await page.waitForFunction(() => document.querySelector(".welcome h1")?.textContent === "Orvo 环境已就绪");
   assert.equal(state.requests.filter(request => request.path === "/start").length, 1);
   assert.deepEqual(errors, []);
   console.log(`Storage recovery login, settings, failure cause, duplicate rejection, diagnostics, repair, preparation and normal start passed (${page.viewportSize().width}px)`);

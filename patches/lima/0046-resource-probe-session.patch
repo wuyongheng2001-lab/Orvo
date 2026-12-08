@@ -84,7 +84,7 @@ index ac30e7ba..94fe9e51 100644
  )
  
  func TestResourceProbeProcess(t *testing.T) {
- 	if mode := os.Getenv("CAGE_RESOURCE_PROBE_TEST"); mode != "" {
+ 	if mode := os.Getenv("ORVO_RESOURCE_PROBE_TEST"); mode != "" {
 -		switch mode {
 -		case "failure":
 -			fmt.Fprint(os.Stdout, "private-stdout")
@@ -129,7 +129,7 @@ index ac30e7ba..94fe9e51 100644
 -				defer cancel()
 -			}
 -			cmd := exec.CommandContext(ctx, exe, "-test.run=^TestResourceProbeProcess$")
--			cmd.Env = append(os.Environ(), "CAGE_RESOURCE_PROBE_TEST="+mode)
+-			cmd.Env = append(os.Environ(), "ORVO_RESOURCE_PROBE_TEST="+mode)
 -			cmd.WaitDelay = time.Second
 -			hideResourceProbe(cmd)
 -			if mode == "start" {
@@ -152,7 +152,7 @@ index ac30e7ba..94fe9e51 100644
 +			session := &resourceProbeSession{command: func(ctx context.Context, _ string) *exec.Cmd {
 +				starts.Add(1)
 +				cmd := exec.CommandContext(ctx, exe, "-test.run=^TestResourceProbeProcess$")
-+				cmd.Env = append(os.Environ(), "CAGE_RESOURCE_PROBE_TEST="+mode)
++				cmd.Env = append(os.Environ(), "ORVO_RESOURCE_PROBE_TEST="+mode)
 +				cmd.WaitDelay = time.Second
 +				hideResourceProbe(cmd)
 +				if mode == "start" {

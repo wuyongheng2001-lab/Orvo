@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/host"
-	"github.com/Lee-xeo/Claude-Cage/internal/mobilelink"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/host"
+	"github.com/wuyongheng2001-lab/Orvo/internal/mobilelink"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotelink"
 )
 
 // Opt-in host for the independently driven Android App. The driver imports
@@ -26,7 +26,7 @@ import (
 // for approval-pending, approves Bash once, then sends "follow-up". It writes
 // ui-saw-continuation only after the WebView displays "isolated continuation".
 func TestMobileCLIAndroidApp(t *testing.T) {
-	handoff := os.Getenv("CAGE_TEST_ANDROID_HANDOFF")
+	handoff := os.Getenv("ORVO_TEST_ANDROID_HANDOFF")
 	if handoff == "" {
 		t.Skip("requires a running Android App and an isolated HTTPS relay")
 	}
@@ -34,7 +34,7 @@ func TestMobileCLIAndroidApp(t *testing.T) {
 	if err != nil || !filepath.IsAbs(handoff) || !info.IsDir() || info.Mode().Perm()&0077 != 0 {
 		t.Fatal("handoff must be an absolute private QA directory")
 	}
-	relayOrigin := os.Getenv("CAGE_TEST_ANDROID_RELAY")
+	relayOrigin := os.Getenv("ORVO_TEST_ANDROID_RELAY")
 	u, err := url.Parse(relayOrigin)
 	if err != nil || u.Scheme != "https" || !net.ParseIP(u.Hostname()).IsLoopback() {
 		t.Fatal("this test requires a loopback HTTPS relay")
@@ -62,7 +62,7 @@ func TestMobileCLIAndroidApp(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	admin, phonePin := read("CAGE_TEST_ANDROID_ADMIN_FILE", true), read("CAGE_TEST_ANDROID_PIN_FILE", false)
+	admin, phonePin := read("ORVO_TEST_ANDROID_ADMIN_FILE", true), read("ORVO_TEST_ANDROID_PIN_FILE", false)
 	s, bridge, project, desktop, resumed := newMobileCLIWorkbench(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 	defer cancel()

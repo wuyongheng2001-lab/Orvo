@@ -16,9 +16,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
-	"github.com/Lee-xeo/Claude-Cage/internal/cagecmd"
-	"github.com/Lee-xeo/Claude-Cage/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvocmd"
+	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
 	"github.com/gorilla/websocket"
 	"golang.org/x/term"
 )
@@ -31,7 +31,7 @@ type hostCLIStatus struct {
 	Job           Job   `json:"job"`
 }
 
-const cliServiceRunning = "Cage 后台服务正在运行。"
+const cliServiceRunning = "Orvo 后台服务正在运行。"
 const cliStatusPath = "/api/status?view=runtime"
 
 func cliCall(ctx context.Context, c *controllerClient, method, path string, in, out any) error {
@@ -112,14 +112,14 @@ func launchHostCLIDesktop(config string, windowOnly bool) error {
 	if windowOnly {
 		windowSetting = "1"
 	}
-	launchEnv := []string{cage.ConfigEnv + "=" + config, desktopWindowOnlyEnv + "=" + windowSetting}
+	launchEnv := []string{orvo.ConfigEnv + "=" + config, desktopWindowOnlyEnv + "=" + windowSetting}
 	var command string
 	var args []string
 	switch runtime.GOOS {
 	case "darwin":
 		bundle := filepath.Dir(filepath.Dir(dir))
 		if filepath.Ext(bundle) != ".app" {
-			return errors.New("请使用 Cage.app 自带的终端命令打开工作台")
+			return errors.New("请使用 Orvo.app 自带的终端命令打开工作台")
 		}
 		command = "/usr/bin/open"
 		args = []string{"-a", bundle}
@@ -127,15 +127,15 @@ func launchHostCLIDesktop(config string, windowOnly bool) error {
 			args = append(args, "--env", entry)
 		}
 	case "windows":
-		command = filepath.Join(filepath.Dir(dir), "Cage.exe")
+		command = filepath.Join(filepath.Dir(dir), "Orvo.exe")
 	default:
-		command = filepath.Join(dir, "cage-desktop")
+		command = filepath.Join(dir, "orvo-desktop")
 		if _, err = os.Stat(command); err != nil {
-			command = "/usr/bin/cage-desktop"
+			command = "/usr/bin/orvo-desktop"
 		}
 	}
 	if _, err = os.Stat(command); err != nil {
-		return errors.New("无法找到随 Cage 安装的桌面窗口")
+		return errors.New("无法找到随 Orvo 安装的桌面窗口")
 	}
 	return startDetached(windowVisible, func() *exec.Cmd {
 		cmd := exec.Command(command, args...)
@@ -170,7 +170,7 @@ func showHostCLIDesktop(ctx context.Context, config string, workload *controller
 				return err
 			}
 			if view.Mode == "remote" || view.Candidate != nil && view.Candidate.Mode != "local" {
-				return errors.New("Cage 窗口正在使用远程环境。请切换到本机环境后重试此命令。")
+				return errors.New("Orvo 窗口正在使用远程环境。请切换到本机环境后重试此命令。")
 			}
 			if view.Mode == "local" && view.State.State == "connected" {
 				// A hidden window may still point at the controller replaced by
@@ -182,7 +182,7 @@ func showHostCLIDesktop(ctx context.Context, config string, workload *controller
 					return err
 				}
 				if code == http.StatusOK {
-					next, err := connectHostCage(ctx, config, false)
+					next, err := connectHostOrvo(ctx, config, false)
 					if err != nil {
 						return err
 					}
@@ -191,7 +191,7 @@ func showHostCLIDesktop(ctx context.Context, config string, workload *controller
 					return nil
 				}
 				if code != http.StatusConflict && code != http.StatusBadGateway && code != http.StatusServiceUnavailable {
-					return fmt.Errorf("无法确认 Cage 窗口的本机连接（HTTP %d）", code)
+					return fmt.Errorf("无法确认 Orvo 窗口的本机连接（HTTP %d）", code)
 				}
 			}
 			input := switchRequest{Mode: "local", ConnectionID: view.ConnectionID}
@@ -205,7 +205,7 @@ func showHostCLIDesktop(ctx context.Context, config string, workload *controller
 					input.LocalAction = "auto"
 					path = "commit"
 				case "failed":
-					return fmt.Errorf("无法连接 Cage 本机窗口：%s", view.Candidate.Connection.Message)
+					return fmt.Errorf("无法连接 Orvo 本机窗口：%s", view.Candidate.Connection.Message)
 				}
 			}
 			if path != "" {
@@ -215,14 +215,14 @@ func showHostCLIDesktop(ctx context.Context, config string, workload *controller
 				}
 				// A concurrent window may have advanced the same generation.
 				if code != http.StatusOK && code != http.StatusAccepted && code != http.StatusConflict {
-					return fmt.Errorf("无法打开 Cage 本机环境（HTTP %d）：%s", code, reason)
+					return fmt.Errorf("无法打开 Orvo 本机环境（HTTP %d）：%s", code, reason)
 				}
 			}
 		}
 		select {
 		case <-ctx.Done():
 			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-				return errors.New("Cage 本机窗口未就绪。请在 Cage 中打开本机环境后重试。")
+				return errors.New("Orvo 本机窗口未就绪。请在 Orvo 中打开本机环境后重试。")
 			}
 			return ctx.Err()
 		case <-tick.C:
@@ -236,9 +236,9 @@ func cliWorkbenchAccessHint(ctx context.Context, c *controllerClient) (string, e
 		return "", err
 	}
 	if account.Exists {
-		return "Cage 本机工作台已锁定，请在 Cage 窗口解锁。", nil
+		return "Orvo 本机工作台已锁定，请在 Orvo 窗口解锁。", nil
 	}
-	return "请在 Cage 窗口完成本机工作台的首次设置。", nil
+	return "请在 Orvo 窗口完成本机工作台的首次设置。", nil
 }
 
 // Resume only a trust grant the user already enabled. The same service that
@@ -289,7 +289,7 @@ func cliWaitAccess(ctx context.Context, c *controllerClient, config string, inte
 			if !init.Required {
 				return status, nil
 			}
-			hint = "请在 Cage 窗口完成本机环境的首次配置。"
+			hint = "请在 Orvo 窗口完成本机环境的首次配置。"
 		}
 		if !interactive {
 			return status, errors.New(hint)
@@ -309,7 +309,7 @@ func cliWaitAccess(ctx context.Context, c *controllerClient, config string, inte
 	}
 }
 
-func connectHostCage(ctx context.Context, config string, ensure bool) (*controllerClient, error) {
+func connectHostOrvo(ctx context.Context, config string, ensure bool) (*controllerClient, error) {
 	if ensure {
 		start, cancel := context.WithTimeout(ctx, 40*time.Second)
 		err := AgentStartService(start, config)
@@ -326,7 +326,7 @@ func connectHostCage(ctx context.Context, config string, ensure bool) (*controll
 	return c, err
 }
 
-func stopHostCage(ctx context.Context, config string, interactive bool, stderr io.Writer) error {
+func stopHostOrvo(ctx context.Context, config string, interactive bool, stderr io.Writer) error {
 	profile := filepath.Dir(config)
 	free, err := controllerLockStatus(profile)
 	if err != nil {
@@ -343,7 +343,7 @@ func stopHostCage(ctx context.Context, config string, interactive bool, stderr i
 	}
 	// An orphaned VM needs its workload controller to close the network gate,
 	// stop tasks and unmount projects through the same path as the workbench.
-	c, err := connectHostCage(ctx, config, true)
+	c, err := connectHostOrvo(ctx, config, true)
 	if err != nil {
 		return err
 	}
@@ -353,7 +353,7 @@ func stopHostCage(ctx context.Context, config string, interactive bool, stderr i
 		return err
 	}
 	if !view.Known {
-		return errors.New("无法确认本机环境的状态，请在 Cage 工作台检查后重试")
+		return errors.New("无法确认本机环境的状态，请在 Orvo 工作台检查后重试")
 	}
 	if view.Busy || view.Running || view.LiveTerminals > 0 {
 		if _, err = cliWaitAccess(ctx, c, config, interactive, false, stderr); err != nil {
@@ -383,11 +383,11 @@ func HostCLI(ctx context.Context, config, action string, args []string, in, out,
 		return 0, nil
 	}
 	if action == "stop" || action == "restart" {
-		if err := stopHostCage(ctx, config, term.IsTerminal(int(in.Fd())) && term.IsTerminal(int(out.Fd())), errOut); err != nil {
+		if err := stopHostOrvo(ctx, config, term.IsTerminal(int(in.Fd())) && term.IsTerminal(int(out.Fd())), errOut); err != nil {
 			return 1, err
 		}
 		if action == "stop" {
-			fmt.Fprintln(out, "Cage 环境和后台服务已停止。")
+			fmt.Fprintln(out, "Orvo 环境和后台服务已停止。")
 			return 0, nil
 		}
 		action = "start"
@@ -395,8 +395,8 @@ func HostCLI(ctx context.Context, config, action string, args []string, in, out,
 	rebuild := (action == "start" || action == "login") && slices.Contains(args, "--reset")
 	var selector, name string
 	if action == "run-by-name" {
-		if len(args) == 0 || !cagecmd.ValidAccountName(args[0]) {
-			return 2, errors.New("用法：cage <账号名称> [Claude 参数]")
+		if len(args) == 0 || !orvocmd.ValidAccountName(args[0]) {
+			return 2, errors.New("用法：orvo <账号名称> [Claude 参数]")
 		}
 		name, args = args[0], args[1:]
 	}
@@ -414,7 +414,7 @@ func HostCLI(ctx context.Context, config, action string, args []string, in, out,
 				args = args[1:]
 			}
 		default:
-			return 2, errors.New("用法：cage account list | use <账号或 auto> | run <账号> [--] [Claude 参数] | rename <账号> <新名称>")
+			return 2, errors.New("用法：orvo account list | use <账号或 auto> | run <账号> [--] [Claude 参数] | rename <账号> <新名称>")
 		}
 	}
 	profile := filepath.Dir(config)
@@ -423,15 +423,15 @@ func HostCLI(ctx context.Context, config, action string, args []string, in, out,
 		if err != nil {
 			return 1, err
 		}
-		fmt.Fprintln(out, "Cage 后台服务未运行。")
+		fmt.Fprintln(out, "Orvo 后台服务未运行。")
 		if running {
-			fmt.Fprintln(out, "Cage 环境正在运行。")
+			fmt.Fprintln(out, "Orvo 环境正在运行。")
 		} else {
-			fmt.Fprintln(out, "Cage 环境已停止。")
+			fmt.Fprintln(out, "Orvo 环境已停止。")
 		}
 		return 0, nil
 	}
-	c, err := connectHostCage(ctx, config, action != "status")
+	c, err := connectHostOrvo(ctx, config, action != "status")
 	if err != nil {
 		return 1, err
 	}
@@ -456,9 +456,9 @@ func HostCLI(ctx context.Context, config, action string, args []string, in, out,
 					return 1, err
 				}
 				if local.Known && local.Running {
-					fmt.Fprintln(out, "Cage 环境正在运行。")
+					fmt.Fprintln(out, "Orvo 环境正在运行。")
 				} else if local.Known {
-					fmt.Fprintln(out, "Cage 环境已停止。")
+					fmt.Fprintln(out, "Orvo 环境已停止。")
 				}
 				fmt.Fprintln(out, hint)
 				return 0, nil
@@ -466,12 +466,12 @@ func HostCLI(ctx context.Context, config, action string, args []string, in, out,
 			return 1, err
 		}
 		if status.Ready && status.Running {
-			fmt.Fprintln(out, "Cage 环境已就绪。")
+			fmt.Fprintln(out, "Orvo 环境已就绪。")
 			return cliExchange(ctx, c, hostCLIRequest{Action: "account-status"}, in, out, errOut, out)
 		} else if status.Running {
-			fmt.Fprintln(out, "Cage 环境正在准备。")
+			fmt.Fprintln(out, "Orvo 环境正在准备。")
 		} else {
-			fmt.Fprintln(out, "Cage 环境已停止。")
+			fmt.Fprintln(out, "Orvo 环境已停止。")
 		}
 		return 0, nil
 	}
@@ -523,7 +523,7 @@ func HostCLI(ctx context.Context, config, action string, args []string, in, out,
 		}
 	}
 	if !status.Ready || action == "start" && !status.Running || rebuild {
-		fmt.Fprintln(errOut, "正在启动 Cage 环境…")
+		fmt.Fprintln(errOut, "正在启动 Orvo 环境…")
 		operation := "start"
 		if rebuild {
 			operation = "rebuild"
@@ -535,11 +535,11 @@ func HostCLI(ctx context.Context, config, action string, args []string, in, out,
 			return 1, err
 		}
 		if !status.Ready || action == "start" && !status.Running {
-			return 1, errors.New("环境尚未就绪，请在 Cage 工作台查看启动详情")
+			return 1, errors.New("环境尚未就绪，请在 Orvo 工作台查看启动详情")
 		}
 	}
 	if action == "start" {
-		fmt.Fprintln(out, "Cage 后台服务和本机环境已就绪。")
+		fmt.Fprintln(out, "Orvo 后台服务和本机环境已就绪。")
 		if status.NetworkOpen != nil && !*status.NetworkOpen {
 			fmt.Fprintln(errOut, "本机环境可用，外网尚未放行。请在工作台查看联网检查。")
 		}
@@ -547,9 +547,9 @@ func HostCLI(ctx context.Context, config, action string, args []string, in, out,
 	}
 	if status.Running && status.NetworkOpen != nil && !*status.NetworkOpen && (action == "login" || !cliGlobal(args) && !cliSubcommand(args)) {
 		if status.NetworkPaused {
-			fmt.Fprintln(errOut, "Cage 已暂停联网，可在工作台恢复。")
+			fmt.Fprintln(errOut, "Orvo 已暂停联网，可在工作台恢复。")
 		} else {
-			fmt.Fprintln(errOut, "Cage 外网尚未放行，请在工作台查看联网检查。")
+			fmt.Fprintln(errOut, "Orvo 外网尚未放行，请在工作台查看联网检查。")
 		}
 	}
 	var dir string
@@ -596,7 +596,7 @@ func cliExchange(ctx context.Context, controller *controllerClient, in hostCLIRe
 	if err != nil {
 		if resp != nil {
 			defer resp.Body.Close()
-			return 1, fmt.Errorf("Cage 终端连接失败（HTTP %d）", resp.StatusCode)
+			return 1, fmt.Errorf("Orvo 终端连接失败（HTTP %d）", resp.StatusCode)
 		}
 		return 1, err
 	}
@@ -639,11 +639,11 @@ func cliExchange(ctx context.Context, controller *controllerClient, in hostCLIRe
 			if ctx.Err() != nil {
 				return 1, ctx.Err()
 			}
-			return 1, errors.New("Cage 终端连接已断开，或工作台已锁定")
+			return 1, errors.New("Orvo 终端连接已断开，或工作台已锁定")
 		}
 		if kind == websocket.BinaryMessage {
 			if len(data) == 0 {
-				return 1, errors.New("无效的 Cage 终端数据")
+				return 1, errors.New("无效的 Orvo 终端数据")
 			}
 			dst := stdout
 			chunk := data[1:]
@@ -658,7 +658,7 @@ func cliExchange(ctx context.Context, controller *controllerClient, in hostCLIRe
 					chunk = display.filter(chunk, data[0] == 'h')
 				}
 			default:
-				return 1, errors.New("未知的 Cage 输出通道")
+				return 1, errors.New("未知的 Orvo 输出通道")
 			}
 			if _, err = dst.Write(chunk); err != nil {
 				return 1, err

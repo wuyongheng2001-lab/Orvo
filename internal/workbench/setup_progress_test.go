@@ -18,7 +18,7 @@ func TestSetupProgressParsesComponentNamesBeforeLogRedaction(t *testing.T) {
 	_, err := m.submit(&op, "setup", 0, nil, nil, func() error {
 		e := m.execution()
 		e.setSetupProgress(&SetupProgress{Phase: "image"})
-		for _, part := range []string{"CAGE_TOOL_BYTES chromium-", "common.deb 5 10\n"} {
+		for _, part := range []string{"ORVO_TOOL_BYTES chromium-", "common.deb 5 10\n"} {
 			_, _ = e.Write([]byte(part))
 		}
 		p := m.snapshot().SetupProgress
@@ -33,16 +33,16 @@ func TestSetupProgressParsesComponentNamesBeforeLogRedaction(t *testing.T) {
 	}
 	awaitJobIdle(t, &m)
 	log := m.snapshot().Log
-	if strings.Contains(log, "static.example-provider.io") || strings.Contains(log, "1337") || strings.Contains(log, "CAGE_") || !strings.Contains(log, "connect error:") {
+	if strings.Contains(log, "static.example-provider.io") || strings.Contains(log, "1337") || strings.Contains(log, "ORVO_") || !strings.Contains(log, "connect error:") {
 		t.Fatalf("job log leaked raw output or lost error evidence: %q", log)
 	}
 }
 
 func TestRemovedGuestInstallationProgressIsIgnored(t *testing.T) {
 	for _, line := range []string{
-		"CAGE_GUEST_STAGE windows-11 oobe", "CAGE_GUEST_STAGE macos restore", "CAGE_GUEST_STAGE debian-13 tools",
-		"CAGE_GUEST_BYTES windows-11 download 1 10", "CAGE_GUEST_BYTES macos download 1 10",
-		"CAGE_HOST_BYTES chrome.dmg 25 100", "CAGE_HOST_RETRY editor.tgz 2", "下载 editor.tgz",
+		"ORVO_GUEST_STAGE windows-11 oobe", "ORVO_GUEST_STAGE macos restore", "ORVO_GUEST_STAGE debian-13 tools",
+		"ORVO_GUEST_BYTES windows-11 download 1 10", "ORVO_GUEST_BYTES macos download 1 10",
+		"ORVO_HOST_BYTES chrome.dmg 25 100", "ORVO_HOST_RETRY editor.tgz 2", "下载 editor.tgz",
 	} {
 		if parseSetupProgress(line) != nil {
 			t.Fatalf("removed installation progress accepted: %s", line)
@@ -59,7 +59,7 @@ func TestSetupProgressFromChildOutput(t *testing.T) {
 	_, err := m.submit(&op, "start", 0, nil, nil, func() error {
 		e := m.execution()
 		e.setSetupProgress(&SetupProgress{Phase: "image"})
-		for _, part := range []string{"CAGE_IMAGE_BYTES 25", " 100\n", "CAGE_IMAGE_BYTES 0 -1\n", "CAGE_IMAGE_BYTES 123 5\n", "CAGE_IMAGE_READY\n", "Installing Claude Code...\n"} {
+		for _, part := range []string{"ORVO_IMAGE_BYTES 25", " 100\n", "ORVO_IMAGE_BYTES 0 -1\n", "ORVO_IMAGE_BYTES 123 5\n", "ORVO_IMAGE_READY\n", "Installing Claude Code...\n"} {
 			_, _ = e.Write([]byte(part))
 			points = append(points, m.snapshot().SetupProgress)
 		}
@@ -80,7 +80,7 @@ func TestImageProgressKeepsSystemAndSeparatesVerification(t *testing.T) {
 	_, err := m.submit(&op, "guest-install", 0, nil, nil, func() error {
 		e := m.execution()
 		e.setSetupProgress(&SetupProgress{Phase: "image", System: "debian-13"})
-		_, _ = e.Write([]byte("CAGE_GUEST_BYTES debian-13 download 25"))
+		_, _ = e.Write([]byte("ORVO_GUEST_BYTES debian-13 download 25"))
 		if m.snapshot().SetupProgress.Received != nil {
 			t.Error("partial line became progress")
 		}
@@ -88,12 +88,12 @@ func TestImageProgressKeepsSystemAndSeparatesVerification(t *testing.T) {
 		m.mu.Lock()
 		e.progressUpdated = time.Now().Add(-2 * time.Second)
 		m.mu.Unlock()
-		_, _ = e.Write([]byte("CAGE_GUEST_BYTES debian-13 download 75 100\n"))
+		_, _ = e.Write([]byte("ORVO_GUEST_BYTES debian-13 download 75 100\n"))
 		p := m.snapshot().SetupProgress
 		if p.BytesPerSecond < 24 || p.BytesPerSecond > 26 || *p.Received != 75 {
 			t.Errorf("wrong measured rate: %+v", p)
 		}
-		_, _ = e.Write([]byte("CAGE_GUEST_BYTES debian-13 verify 0 100\n"))
+		_, _ = e.Write([]byte("ORVO_GUEST_BYTES debian-13 verify 0 100\n"))
 		p = m.snapshot().SetupProgress
 		if p.System != "debian-13" || p.Operation != "verify" || p.BytesPerSecond != 0 || *p.Received != 0 {
 			t.Errorf("download leaked into verification: %+v", p)
@@ -104,13 +104,13 @@ func TestImageProgressKeepsSystemAndSeparatesVerification(t *testing.T) {
 		t.Fatal(err)
 	}
 	awaitJobIdle(t, &m)
-	for _, line := range []string{"CAGE_GUEST_BYTES unknown download 2 10", "CAGE_GUEST_BYTES debian-13 download 11 10", "CAGE_GUEST_BYTES debian-13 verify -1 10", "CAGE_GUEST_BYTES debian-13 anything 1 10"} {
+	for _, line := range []string{"ORVO_GUEST_BYTES unknown download 2 10", "ORVO_GUEST_BYTES debian-13 download 11 10", "ORVO_GUEST_BYTES debian-13 verify -1 10", "ORVO_GUEST_BYTES debian-13 anything 1 10"} {
 		if p := parseSetupProgress(line); p != nil {
 			t.Errorf("invalid progress accepted: %s", line)
 		}
 	}
 	for _, system := range []string{"debian-12", "debian-13"} {
-		p := parseSetupProgress("CAGE_GUEST_BYTES " + system + " download 1 10")
+		p := parseSetupProgress("ORVO_GUEST_BYTES " + system + " download 1 10")
 		if p == nil || p.Total != 10 || p.System != system {
 			t.Errorf("missing shared progress for %s", system)
 		}
@@ -118,25 +118,25 @@ func TestImageProgressKeepsSystemAndSeparatesVerification(t *testing.T) {
 }
 
 func TestToolProgressUsesOnlyKnownPackageNames(t *testing.T) {
-	p := parseSetupProgress("CAGE_TOOL_BYTES claude-code-linux-x64.tgz 4980736")
+	p := parseSetupProgress("ORVO_TOOL_BYTES claude-code-linux-x64.tgz 4980736")
 	if p == nil || p.Phase != "tools" || p.Received == nil || *p.Received != 4980736 || p.Total != 0 {
 		t.Fatalf("expected current bytes without a guessed total, got %+v", p)
 	}
-	if p := parseSetupProgress("CAGE_TOOL_BYTES untrusted 12"); p != nil {
+	if p := parseSetupProgress("ORVO_TOOL_BYTES untrusted 12"); p != nil {
 		t.Fatalf("unexpected package name entered UI: %+v", p)
 	}
-	if p := parseSetupProgress("CAGE_TOOL_BYTES chromium-common.deb 5 10"); p == nil || p.Total != 10 || *p.Received != 5 {
+	if p := parseSetupProgress("ORVO_TOOL_BYTES chromium-common.deb 5 10"); p == nil || p.Total != 10 || *p.Received != 5 {
 		t.Fatalf("missing Chromium progress from signed index: %+v", p)
 	}
 	// A GitHub CLI download after Chromium must replace the Chromium label,
 	// or its failure is reported as a Chromium installation failure.
-	if p := parseSetupProgress("CAGE_TOOL_BYTES gh.deb 0"); p == nil || p.Label != "正在下载 GitHub CLI" {
+	if p := parseSetupProgress("ORVO_TOOL_BYTES gh.deb 0"); p == nil || p.Label != "正在下载 GitHub CLI" {
 		t.Fatalf("missing GitHub CLI download progress: %+v", p)
 	}
 	if p := parseSetupProgress("Installing GitHub CLI..."); p == nil || p.Label != "正在安装 GitHub CLI" {
 		t.Fatalf("missing GitHub CLI stage: %+v", p)
 	}
-	if p := parseSetupProgress("CAGE_TOOL_BYTES chromium.deb 12 10"); p != nil {
+	if p := parseSetupProgress("ORVO_TOOL_BYTES chromium.deb 12 10"); p != nil {
 		t.Fatalf("excess bytes entered UI: %+v", p)
 	}
 }
@@ -180,7 +180,7 @@ func TestBaseCloudInitAPTProgress(t *testing.T) {
 		relay("Fetched 10.6 MB in 3min 2s (58.1 kB/s)"),
 		relay("Cloud-init v. 25.1.4 running 'modules:final' at Wed, 26 Nov 2026 02:00:00 +0000."),
 		relay("Err:3 http://deb.debian.org/debian trixie/main Sources"),
-		// Cage's own setup script installs later, under its own labels.
+		// Orvo's own setup script installs later, under its own labels.
 		"Get:3 http://deb.debian.org/debian trixie/main Sources [10.5 MB]",
 		"Setting up rsync (3.4.1+ds1-5) ...",
 		`time="2026-11-26T10:00:00+08:00" level=info msg="SSH Local Port: 60022"`,
@@ -199,7 +199,7 @@ func TestBaseCloudInitAPTProgressFollowsBoot(t *testing.T) {
 		e := m.execution()
 		e.setSetupProgress(&SetupProgress{Phase: "image", System: "debian-13"})
 		for _, line := range []string{
-			"CAGE_IMAGE_READY",
+			"ORVO_IMAGE_READY",
 			`time="2026-11-26T10:00:00+08:00" level=info msg="[cloud-init] Get:3 http://deb.debian.org/debian trixie/main Sources [10.5 MB]"`,
 			`time="2026-11-26T10:03:00+08:00" level=info msg="[cloud-init] Fetched 10.6 MB in 3min 2s (58.1 kB/s)"`,
 			`time="2026-11-26T10:03:05+08:00" level=info msg="[cloud-init] Unpacking rsync (3.4.1+ds1-5) ..."`,
@@ -238,11 +238,11 @@ func TestImageProgressRateIgnoresBackToBackLines(t *testing.T) {
 	_, err := m.submit(&op, "start", 0, nil, nil, func() error {
 		e := m.execution()
 		e.setSetupProgress(&SetupProgress{Phase: "image"})
-		_, _ = e.Write([]byte("CAGE_IMAGE_BYTES 0 100\n"))
+		_, _ = e.Write([]byte("ORVO_IMAGE_BYTES 0 100\n"))
 		m.mu.Lock()
 		e.progressUpdated = time.Now().Add(-2 * time.Second)
 		m.mu.Unlock()
-		_, _ = e.Write([]byte("CAGE_IMAGE_BYTES 50 100\nCAGE_IMAGE_BYTES 60 100\nCAGE_IMAGE_BYTES 60 100\n"))
+		_, _ = e.Write([]byte("ORVO_IMAGE_BYTES 50 100\nORVO_IMAGE_BYTES 60 100\nORVO_IMAGE_BYTES 60 100\n"))
 		job := m.snapshot()
 		if p := job.SetupProgress; *p.Received != 60 || p.BytesPerSecond < 24 || p.BytesPerSecond > 26 {
 			t.Errorf("rate not kept across back-to-back lines: %+v", p)

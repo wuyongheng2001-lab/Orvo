@@ -4,7 +4,7 @@ import DOMPurify from "dompurify";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
-const endpoint = "https://token-link.shop/cage-support/ask";
+const endpoint = "https://github.com/wuyongheng2001-lab/Orvo/issues";
 const form = $<HTMLFormElement>("ask"),
   input = $<HTMLTextAreaElement>("question"),
   file = $<HTMLInputElement>("file");
@@ -39,11 +39,11 @@ let persistent = false;
 
 let channel: BroadcastChannel | undefined;
 try {
-  channel = new BroadcastChannel("cage-assistant-history");
+  channel = new BroadcastChannel("orvo-assistant-history");
 } catch {
   /* Storage still works without live tab notifications. */
 }
-const selectionKey = "cage-assistant-selected";
+const selectionKey = "orvo-assistant-selected";
 const chats: Chat[] = [];
 let active: Chat;
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -604,7 +604,7 @@ function citation(src: Source, id: number, inline: boolean): HTMLElement {
   }
   if (url.protocol !== "https:") return el("span", cls, prefix);
   const guide =
-    url.hostname === "claude-cage.com" &&
+    url.hostname === "orvo.com" &&
     guides.find((g) => g.path === url.pathname);
   if (guide) {
     const section = guide.sections.find((h) => h[0] === src.title);
@@ -684,7 +684,7 @@ function draftCard(draft: Draft, changed: () => void) {
   function receipt() {
     const link = el("a", "", "查看 Issue #" + draft.issueNumber + " ↗");
     link.href =
-      "https://github.com/Lee-xeo/Claude-Cage/issues/" + draft.issueNumber;
+      "https://github.com/wuyongheng2001-lab/Orvo/issues/" + draft.issueNumber;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     card.replaceChildren(
@@ -724,7 +724,7 @@ function draftCard(draft: Draft, changed: () => void) {
   const msg = el(
     "p",
     "",
-    "确认后，项目机器人会将以上文字公开发布到 Lee-xeo/Claude-Cage。截图不会随草稿上传。",
+    "确认后，项目机器人会将以上文字公开发布到 wuyongheng2001-lab/Orvo。截图不会随草稿上传。",
   );
   const publish = btn("确认并公开提交", async () => {
     if (!title.value.trim() || !body.value.trim()) {
@@ -740,7 +740,7 @@ function draftCard(draft: Draft, changed: () => void) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "publish_issue",
-          proof: await pageProof(endpoint, "cage_issue"),
+          proof: await pageProof(endpoint, "orvo_issue"),
           ticket: draft.ticket,
           title: title.value,
           body: body.value,
@@ -750,7 +750,7 @@ function draftCard(draft: Draft, changed: () => void) {
       const data = await res.json();
       if (!res.ok) throw Error(data.error || "提交失败，请重试。");
       if (
-        !/^https:\/\/github\.com\/Lee-xeo\/Claude-Cage\/issues\/\d+$/.test(
+        !/^https:\/\/github\.com\/Lee-xeo\/Orvo\/issues\/\d+$/.test(
           data.url,
         )
       )
@@ -769,7 +769,7 @@ function draftCard(draft: Draft, changed: () => void) {
 }
 function speaker() {
   const s = el("div", "speaker");
-  s.append(template("bot-avatar"), el("span", "", "Cage 助手"));
+  s.append(template("bot-avatar"), el("span", "", "Orvo 助手"));
   return s;
 }
 function sendMessage(question: string) {
@@ -941,7 +941,7 @@ async function run(chat: Chat, turn: Turn) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        proof: await pageProof(endpoint, "cage_ask"),
+        proof: await pageProof(endpoint, "orvo_ask"),
         suggestTitle,
         question: turn.question,
         history,

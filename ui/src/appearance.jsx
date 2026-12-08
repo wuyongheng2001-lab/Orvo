@@ -20,7 +20,7 @@ export function AppearanceProvider({ children }) {
   const [appearance, setAppearance] = useState(() => {
     try {
       return normalizeAppearance(
-        JSON.parse(localStorage.getItem("cage-appearance")) ||
+        JSON.parse(localStorage.getItem("orvo-appearance")) ||
           defaultAppearance,
       );
     } catch {
@@ -54,7 +54,7 @@ export function AppearanceProvider({ children }) {
         .then((value) => {
           if (live) {
             setAppearance(normalizeAppearance(value));
-            localStorage.setItem("cage-appearance", JSON.stringify(value));
+            localStorage.setItem("orvo-appearance", JSON.stringify(value));
           }
         })
         .catch((e) => {
@@ -64,7 +64,7 @@ export function AppearanceProvider({ children }) {
           if (live) setLoading(false);
         });
     if (location.hash)
-      window.addEventListener("cage-session-ready", load, { once: true });
+      window.addEventListener("orvo-session-ready", load, { once: true });
     else load();
     const dark = matchMedia("(prefers-color-scheme: dark)"),
       reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -74,7 +74,7 @@ export function AppearanceProvider({ children }) {
     reduced.addEventListener("change", onReduced);
     return () => {
       live = false;
-      window.removeEventListener("cage-session-ready", load);
+      window.removeEventListener("orvo-session-ready", load);
       dark.removeEventListener("change", onDark);
       reduced.removeEventListener("change", onReduced);
     };
@@ -120,7 +120,7 @@ export function AppearanceProvider({ children }) {
         danger: variables["--danger"],
         translucent: surface.translucent,
       }).catch(() =>
-        setError("外观已应用到工作台，原生窗口未能同步，请重新打开 Cage。"),
+        setError("外观已应用到工作台，原生窗口未能同步，请重新打开 Orvo。"),
       );
   }, [appearance, variant, systemReduced]);
   useEffect(() => {
@@ -149,7 +149,7 @@ export function AppearanceProvider({ children }) {
         if (id !== revision.current) return;
         try {
           await api("/appearance", next);
-          localStorage.setItem("cage-appearance", JSON.stringify(next));
+          localStorage.setItem("orvo-appearance", JSON.stringify(next));
           if (id === revision.current) setSaving(false);
           return true;
         } catch (e) {

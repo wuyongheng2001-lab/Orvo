@@ -151,7 +151,7 @@ Host *
 		t.Fatalf("preview = %+v, %v", preview, err)
 	}
 	host := preview.Hosts[0]
-	if host.Name != "dev" || host.Host != "dev.example" || host.User != "remote" || host.Port != 2222 || host.Platform != "linux" || host.Executable != "cage" {
+	if host.Name != "dev" || host.Host != "dev.example" || host.User != "remote" || host.Port != 2222 || host.Platform != "linux" || host.Executable != "orvo" {
 		t.Fatalf("preview did not return normalized fields: %+v", host)
 	}
 	reason := preview.Skipped[0].Reason

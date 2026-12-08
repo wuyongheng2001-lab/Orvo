@@ -10,13 +10,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/cage"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func boolp(v bool) *bool { return &v }
 
 func TestGuestProxyEndpointUsesGatewayForHostProxies(t *testing.T) {
-	cfg := cage.DefaultConfig()
+	cfg := orvo.DefaultConfig()
 	for _, tc := range []struct {
 		proxy, gateway, host string
 		port                 int

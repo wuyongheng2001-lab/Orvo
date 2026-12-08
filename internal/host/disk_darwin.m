@@ -2,7 +2,7 @@
 
 #import <Foundation/Foundation.h>
 
-long long cageImportantDiskCapacity(const char *path) {
+long long orvoImportantDiskCapacity(const char *path) {
     @autoreleasepool {
         NSURL *url = [NSURL fileURLWithFileSystemRepresentation:path isDirectory:YES relativeToURL:nil];
         NSNumber *capacity = nil;

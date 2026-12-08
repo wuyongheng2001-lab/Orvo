@@ -28,8 +28,8 @@ func runOfflineNamespaceWrapper(t *testing.T, binDir, payload string) (stdout, s
 	cmd.Env = []string{
 		"PATH=" + binDir + ":/usr/bin:/bin",
 		"HOME=" + home,
-		"USER=cage",
-		"LOGNAME=cage",
+		"USER=orvo",
+		"LOGNAME=orvo",
 		"TERM=xterm-256color",
 	}
 	var outBuf, errBuf bytes.Buffer
@@ -52,7 +52,7 @@ func TestWrapOfflineAccountNamespacePaths(t *testing.T) {
 		writeFakeTool(t, dir, "id", `echo 1000`)
 		writeFakeTool(t, dir, "sudo", `
 echo "sudo $*" >> "`+trace+`"
-export SUDO_UID=1000 SUDO_GID=1000 SUDO_USER=cage SUDO_COMMAND=probe
+export SUDO_UID=1000 SUDO_GID=1000 SUDO_USER=orvo SUDO_COMMAND=probe
 while [ $# -gt 0 ]; do
   case "$1" in
     -n|--preserve-env=*) shift ;;
@@ -319,7 +319,7 @@ func TestClassifyAccountProbeError(t *testing.T) {
 		{
 			name:   "guest helper missing",
 			err:    exit127,
-			stderr: "/bin/bash: line 1: /usr/local/bin/cage-claude-account: No such file or directory\n",
+			stderr: "/bin/bash: line 1: /usr/local/bin/orvo-claude-account: No such file or directory\n",
 			want:   "客机账号组件缺失或不可执行",
 		},
 		{

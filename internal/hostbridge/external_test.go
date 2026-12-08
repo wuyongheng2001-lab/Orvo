@@ -436,7 +436,7 @@ func TestExpandCommandProjectDir(t *testing.T) {
 
 func TestMissingProgramErrorAndMissingProjectDir(t *testing.T) {
 	dir := t.TempDir()
-	missingBin := "cage-nonexistent-runtime-xyz"
+	missingBin := "orvo-nonexistent-runtime-xyz"
 	pluginDir := filepath.Join(dir, "missing-rt")
 	if err := os.MkdirAll(pluginDir, 0o755); err != nil {
 		t.Fatal(err)

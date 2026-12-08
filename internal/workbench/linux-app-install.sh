@@ -41,9 +41,9 @@ if sudo test -s "$record_dir/app.json"; then
   previous_version=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1])).get("version",""))' "$record_dir/app.json" 2>/dev/null || :)
 fi
 printf '正在准备安装依赖…\n'
-cage_desktop_apt update
+orvo_desktop_apt update
 # shellcheck disable=SC2086
-cage_desktop_apt install -y --no-install-recommends $app_dependencies ${app_packages:-}
+orvo_desktop_apt install -y --no-install-recommends $app_dependencies ${app_packages:-}
 
 # The sources and keyrings a vendor's package adds for itself are recorded so
 # that removing the application removes them too.
@@ -74,6 +74,9 @@ hosts = sys.argv[2].split()
 if not isinstance(release, dict):
     sys.exit("插件未能给出最新版本")
 version, url, digest = release.get("version"), release.get("url"), release.get("sha256", "")
+archive_format = release.get("format", "tar")
+if archive_format not in ("tar", "deb"):
+    sys.exit("插件给出的归档格式无效")
 if not isinstance(version, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+_~-]{0,63}", version):
     sys.exit("插件给出的版本号无效")
 if not isinstance(url, str) or len(url) > 2048 or any(c in url for c in " \t\r\n\\\"'"):
@@ -86,8 +89,9 @@ if not isinstance(digest, str) or digest and not re.fullmatch(r"[0-9a-fA-F]{64}"
 print(version)
 print(url)
 print(digest.lower())
+print(archive_format)
 CHECK
-  { read -r release_version; read -r release_url; read -r release_digest || :; } < "$temporary/release"
+  { read -r release_version; read -r release_url; read -r release_digest; read -r release_format; } < "$temporary/release"
 }
 
 download() {
@@ -109,7 +113,7 @@ download() {
     if (( attempt > 1 )); then
       printf '下载中断，正在续传重试（%s/%s）…\n' "$attempt" "$attempts"
     fi
-    if http="$(cage_curl_download "$part" --proto '=https' --proto-redir '=https' --max-redirs 5 -fSL --connect-timeout 15 --continue-at - --write-out '%{http_code}' "$release_url" -o "$part" </dev/null)"; then
+    if http="$(orvo_curl_download "$part" --proto '=https' --proto-redir '=https' --max-redirs 5 -fSL --connect-timeout 15 --continue-at - --write-out '%{http_code}' "$release_url" -o "$part" </dev/null)"; then
       status=0
     else
       status=$?
@@ -159,7 +163,7 @@ case "$app_source" in
     vendor_source=$(sudo grep -rlsF -- "$app_repository" /etc/apt/sources.list.d 2>/dev/null | grep -vxF "$list" || :)
     if [[ -z $vendor_source ]]; then
       printf '正在验证官方安装源…\n'
-      cage_curl_download "$temporary/key" --proto '=https' --proto-redir '=https' -fSL --connect-timeout 15 "$app_key" -o "$temporary/key"
+      orvo_curl_download "$temporary/key" --proto '=https' --proto-redir '=https' -fSL --connect-timeout 15 "$app_key" -o "$temporary/key"
       mkdir -m 0700 "$temporary/gnupg"
       gpg --batch --quiet --homedir "$temporary/gnupg" --import "$temporary/key" 2>/dev/null
       fingerprints=$(gpg --batch --homedir "$temporary/gnupg" --with-colons --list-keys | awk -F: '$1 == "fpr" {print $10}')
@@ -172,17 +176,17 @@ case "$app_source" in
     else
       sudo rm -f "$list" "$keyring"
     fi
-    declare -F cage_refresh_apt_sources >/dev/null && cage_refresh_apt_sources || :
-    cage_desktop_apt update
+    declare -F orvo_refresh_apt_sources >/dev/null && orvo_refresh_apt_sources || :
+    orvo_desktop_apt update
     printf '正在下载并安装最新版本…\n'
-    cage_desktop_apt install -y --no-install-recommends "$package"
+    orvo_desktop_apt install -y --no-install-recommends "$package"
     created_apt_list=
     created_apt_keyring=
     if sudo grep -rlsF -- "$app_repository" /etc/apt/sources.list.d 2>/dev/null | grep -vqxF "$list"; then
       if sudo test -e "$list"; then
         sudo rm -f "$list" "$keyring"
-        declare -F cage_refresh_apt_sources >/dev/null && cage_refresh_apt_sources || :
-        cage_desktop_apt update
+        declare -F orvo_refresh_apt_sources >/dev/null && orvo_refresh_apt_sources || :
+        orvo_desktop_apt update
       fi
     fi
     version=$(dpkg-query -W -f='${Version}' "$package")
@@ -193,7 +197,7 @@ case "$app_source" in
     package=$(dpkg-deb -f "$temporary/app.deb" Package)
     [[ $package =~ ^[a-z0-9][a-z0-9+.-]{1,62}$ ]] || { echo '下载的安装包无效。' >&2; exit 1; }
     printf '正在安装 %s…\n' "$release_version"
-    cage_desktop_apt install -y --no-install-recommends "$temporary/app.deb"
+    orvo_desktop_apt install -y --no-install-recommends "$temporary/app.deb"
     version=$(dpkg-query -W -f='${Version}' "$package")
     ;;
   archive)
@@ -210,15 +214,21 @@ case "$app_source" in
       staging="$root/releases/.staging"
       sudo rm -rf "$staging"
       sudo install -d -m 0755 "$staging"
-      sudo tar -xf "$temporary/app.archive" -C "$staging" --no-same-owner
+      if [[ $release_format == deb ]]; then
+        # Isolated payload only: do not register the package or run maintainer
+        # scripts, which could replace another application's installation.
+        sudo dpkg-deb --extract "$temporary/app.archive" "$staging"
+      else
+        sudo tar -xf "$temporary/app.archive" -C "$staging" --no-same-owner
+      fi
       # A release whose files sit in one folder is used from inside it, so the
       # command does not depend on the folder's name for each processor.
-      sudo python3 -I - "$staging" "$root/releases/$release_version" <<'PLACE'
+      sudo python3 -I - "$staging" "$root/releases/$release_version" "$release_format" <<'PLACE'
 import os, shutil, sys
-staging, target = sys.argv[1], sys.argv[2]
+staging, target, archive_format = sys.argv[1:]
 entries = os.listdir(staging)
 source = staging
-if len(entries) == 1 and os.path.isdir(os.path.join(staging, entries[0])) and not os.path.islink(os.path.join(staging, entries[0])):
+if archive_format == "tar" and len(entries) == 1 and os.path.isdir(os.path.join(staging, entries[0])) and not os.path.islink(os.path.join(staging, entries[0])):
     source = os.path.join(staging, entries[0])
 if os.path.lexists(target):
     shutil.rmtree(target)
@@ -230,7 +240,7 @@ PLACE
       sudo chown -R root:root "$release"
       sudo chmod -R u+rwX,go+rX,go-w "$release"
       # Chromium-based applications need their sandbox helper set up as root.
-      sudo find "$release" -maxdepth 3 -type f -name chrome-sandbox -exec chmod 4755 {} +
+      sudo find "$release" -maxdepth 5 -type f -name chrome-sandbox -exec chmod 4755 {} +
       program=$(python3 -I -c 'import json,sys;print(json.loads(sys.argv[1])[0])' "$app_command")
       sudo test -x "$release/$program" || { echo '新版本中没有插件声明的启动程序，已保留原版本。' >&2; sudo rm -rf "$release"; exit 1; }
       sudo ln -sfn "releases/$release_version" "$root/current.new"
@@ -300,7 +310,7 @@ if [[ -n $app_schemes ]]; then
   # The browser's account reads it whatever the caller's umask.
   sudo chmod 0644 "/usr/local/share/applications/desktop-app-$app_id.desktop"
   for scheme in $app_schemes; do
-    sudo -H -u cage-browser xdg-mime default "desktop-app-$app_id.desktop" "x-scheme-handler/$scheme"
+    sudo -H -u orvo-browser xdg-mime default "desktop-app-$app_id.desktop" "x-scheme-handler/$scheme"
   done
 fi
 if [[ -n $previous_version && $previous_version == "$version" ]]; then

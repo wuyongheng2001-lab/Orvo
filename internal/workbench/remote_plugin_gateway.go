@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/desktop"
-	"github.com/Lee-xeo/Claude-Cage/internal/hostbridge"
-	"github.com/Lee-xeo/Claude-Cage/internal/remotehost"
+	"github.com/wuyongheng2001-lab/Orvo/internal/desktop"
+	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/remotehost"
 )
 
 type remotePluginSessionServices struct {
@@ -137,7 +137,7 @@ func (s *Server) clientPluginsRequest(w http.ResponseWriter, r *http.Request, pa
 		jsonReply(w, svc.syncer.snapshot())
 	case path == "plugins/sync" && r.Method == http.MethodPost:
 		if !s.hasTrustedView(r) {
-			http.Error(w, "请在本机 Cage 窗口同步插件", http.StatusForbidden)
+			http.Error(w, "请在本机 Orvo 窗口同步插件", http.StatusForbidden)
 			return
 		}
 		svc.syncer.requestSync()
@@ -146,7 +146,7 @@ func (s *Server) clientPluginsRequest(w http.ResponseWriter, r *http.Request, pa
 		jsonReply(w, svc.bridge.snapshot())
 	case path == "plugins/bridge" && r.Method == http.MethodPost:
 		if !s.hasTrustedView(r) {
-			http.Error(w, "请在本机 Cage 窗口共享本机插件", http.StatusForbidden)
+			http.Error(w, "请在本机 Orvo 窗口共享本机插件", http.StatusForbidden)
 			return
 		}
 		var in struct {

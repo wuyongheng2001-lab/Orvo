@@ -109,9 +109,9 @@ export function displaySizeSync(resize, { onError = () => {}, onSuccess = () => 
 }
 
 // Linux GTK3 leaves devicePixelRatio at 1 when X11 scales via Xft.dpi.
-// The native shell exposes that multiplier on window.cageHostDisplayScale.
+// The native shell exposes that multiplier on window.orvoHostDisplayScale.
 export function hostDisplayScale(view = window) {
-  const value = Number(view?.cageHostDisplayScale);
+  const value = Number(view?.orvoHostDisplayScale);
   return Number.isFinite(value) && value > 1 ? Math.min(4, value) : 1;
 }
 
@@ -130,7 +130,7 @@ export function followDisplaySize({
 }) {
   let followScreen = follow, disposed = false, verifyTimer, reasserted = -Infinity;
   const reassert = () => {
-    const want = sizeSync.target(), shown = client.cageFramebufferSize;
+    const want = sizeSync.target(), shown = client.orvoFramebufferSize;
     if (disposed || !want || !shown?.width || (shown.width === want.width && shown.height === want.height)) return;
     if (view.performance.now() - reasserted < 3000) return;
     reasserted = view.performance.now();
@@ -162,7 +162,7 @@ export function followDisplaySize({
     },
   );
   container.addEventListener("pointerdown", reassert, true);
-  view.addEventListener?.("cage-display-scale", update);
+  view.addEventListener?.("orvo-display-scale", update);
   const observer = new view.ResizeObserver(update);
   observer.observe(container);
   const unwatch = watchPixelRatio(() => {
@@ -181,7 +181,7 @@ export function followDisplaySize({
       sizeSync.dispose();
       clearTimeout(verifyTimer);
       container.removeEventListener("pointerdown", reassert, true);
-      view.removeEventListener?.("cage-display-scale", update);
+      view.removeEventListener?.("orvo-display-scale", update);
       observer.disconnect();
       unwatch();
     },

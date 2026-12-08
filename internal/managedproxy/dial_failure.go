@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
+	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -49,7 +49,7 @@ type DialFailure struct {
 // DialFailureMarker prefixes the proxy log record that carries a classified
 // failure. Only fixed words follow it, so it survives diagnostic redaction
 // while node names and addresses do not.
-const DialFailureMarker = "cage-dial-failure="
+const DialFailureMarker = "orvo-dial-failure="
 
 func (f DialFailure) marker() string {
 	marker := DialFailureMarker + f.Stage + "/" + f.Cause
@@ -214,7 +214,7 @@ func failedHop(line, runtimePath string) string {
 
 // runtimeRouteHops lists the candidate server endpoints for each hop from entry
 // to exit of the group's selected node, following dialer-proxy across both
-// individual nodes and relay proxy-groups (such as CAGE-RELAY-*).
+// individual nodes and relay proxy-groups (such as ORVO-RELAY-*).
 func runtimeRouteHops(path string) [][]string {
 	data, err := os.ReadFile(path)
 	if err != nil {
