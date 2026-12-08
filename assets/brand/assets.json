@@ -1,0 +1,42 @@
+{
+  "master": "assets/brand/orvo.svg",
+  "masterSha256": "dd000f6ba135af227e93cf782f8977e94b3d0d9b6bcf46793084a66093d8c084",
+  "outputs": [
+    {
+      "path": "packaging/windows/Orvo.ico",
+      "sha256": "1b1b257936d0155b8935cd765b43e3b284f6e0a3f82914ab293e16d7c5076e33"
+    },
+    {
+      "path": "assets/brand/orvo.png",
+      "sha256": "754ef046e364172bd5a3a9f51f04a6ab675b9a05280d32c3fc9a226a11d54422"
+    },
+    {
+      "path": "ui/src/logo.png",
+      "sha256": "754ef046e364172bd5a3a9f51f04a6ab675b9a05280d32c3fc9a226a11d54422"
+    },
+    {
+      "path": "ui/public/cage.png",
+      "sha256": "754ef046e364172bd5a3a9f51f04a6ab675b9a05280d32c3fc9a226a11d54422"
+    },
+    {
+      "path": "logo.png",
+      "sha256": "754ef046e364172bd5a3a9f51f04a6ab675b9a05280d32c3fc9a226a11d54422"
+    },
+    {
+      "path": "packaging/windows/OrvoTrayLight.ico",
+      "sha256": "a89f55f971b522d7cae00f75a196b7aed73e6cc547ab3e5a092ef93ef83b5b09"
+    },
+    {
+      "path": "assets/brand/orvo-tray-light.png",
+      "sha256": "bd0df71259f0ff36dcfc859d884ea002d95461ed9f3d0b1a1dd30e4386cf91c7"
+    },
+    {
+      "path": "packaging/windows/OrvoTrayDark.ico",
+      "sha256": "87d790838e6567c3b65396e9d5f8ef080c3d417d3a30f80d366127aaeeb6548f"
+    },
+    {
+      "path": "assets/brand/orvo-tray-dark.png",
+      "sha256": "aceb4093c179da230f42c3834c8a9dfb8c886b3d78b467e830ca9c2b54990e96"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "default": "codex",
+  "agents": [
+    {
+      "id": "codex",
+      "label": "Codex",
+      "desktop": {
+        "id": "codex",
+        "title": "Codex · Linux Preview",
+        "preview": true
+      },
+      "name": "Codex"
+    },
+    {
+      "id": "opencode",
+      "label": "OpenCode",
+      "desktop": {
+        "id": "opencode",
+        "title": "OpenCode Desktop"
+      },
+      "name": "OpenCode"
+    },
+    {
+      "id": "cursor",
+      "label": "Cursor",
+      "desktop": {
+        "id": "cursor",
+        "title": "Cursor · Linux"
+      },
+      "name": "Cursor"
+    },
+    {
+      "id": "antigravity",
+      "label": "Antigravity",
+      "desktop": {
+        "id": "antigravity",
+        "title": "Antigravity · Linux"
+      },
+      "name": "Antigravity"
+    }
+  ]
+}

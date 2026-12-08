@@ -1,0 +1,54 @@
+[
+  {
+    "id": "codex",
+    "title": "Codex · Linux Preview",
+    "source": {
+      "type": "apt",
+      "repository": "https://persistent.oaistatic.com/codex-app-prod/linux/deb",
+      "suite": "stable",
+      "components": ["main"],
+      "key": "https://persistent.oaistatic.com/codex-app-prod/linux/repository-signing-key.gpg",
+      "fingerprint": "3BFA0E4AE8B8CC16A2D9BA684A3B4A566C4660E4",
+      "package": "chatgpt"
+    },
+    "command": ["/usr/bin/chatgpt"],
+    "schemes": ["codex"],
+    "packages": ["git"]
+  },
+  {
+    "id": "opencode",
+    "title": "OpenCode Desktop",
+    "source": {
+      "type": "deb",
+      "resolve": ["agent-desktop-resolve.py", "opencode"],
+      "hosts": ["opencode.ai", "api.github.com", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"]
+    },
+    "command": ["/opt/OpenCode/ai.opencode"],
+    "schemes": ["opencode"],
+    "packages": ["git"]
+  },
+  {
+    "id": "cursor",
+    "title": "Cursor · Linux",
+    "source": {
+      "type": "deb",
+      "resolve": ["agent-desktop-resolve.py", "cursor"],
+      "hosts": ["cursor.com", "api2.cursor.sh", "downloads.cursor.com"]
+    },
+    "command": ["/usr/bin/cursor"],
+    "schemes": ["cursor"],
+    "packages": ["git", "libnss3", "libgbm1", "libasound2t64"]
+  },
+  {
+    "id": "antigravity",
+    "title": "Antigravity · Linux",
+    "source": {
+      "type": "archive",
+      "resolve": ["agent-desktop-resolve.py", "antigravity"],
+      "hosts": ["antigravity-hub-auto-updater-974169037036.us-central1.run.app", "storage.googleapis.com"]
+    },
+    "command": ["antigravity"],
+    "schemes": ["antigravity"],
+    "packages": ["libnss3", "libgtk-3-0t64", "libgbm1", "libasound2t64", "libatk-bridge2.0-0t64", "libcups2t64", "libxss1", "libxtst6", "libsecret-1-0", "libnotify4", "libxshmfence1", "libdrm2", "libxkbfile1", "git"]
+  }
+]

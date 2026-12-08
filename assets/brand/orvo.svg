@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" data-tray-viewbox="34 35 184 197">
+  <title>Orvo · 序间</title>
+  <desc>Two independent, softly rounded workspace planes. The source for all application and tray icon sizes.</desc>
+  <defs>
+    <linearGradient id="blue" x1="48" y1="56" x2="130" y2="213" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#537DAF"/>
+      <stop offset="1" stop-color="#3C6496"/>
+    </linearGradient>
+    <linearGradient id="graphite" x1="145" y1="100" x2="206" y2="218" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#484F55"/>
+      <stop offset="1" stop-color="#353C42"/>
+    </linearGradient>
+  </defs>
+  <rect id="tile" x="5" y="5" width="246" height="246" rx="54" fill="#FCFBF9" stroke="#EAE8E5" stroke-width="1"/>
+  <g id="orvo-mark">
+    <path id="left-plane" d="M57 77 112 51Q130 42 130 62V174Q130 185 120 190L69 215Q48 225 48 202V93Q48 82 57 77Z" fill="url(#blue)"/>
+    <path id="right-plane" d="M152 113 187 96Q206 87 206 108V188Q206 200 195 206L165 220Q144 229 144 208V129Q144 118 152 113Z" fill="url(#graphite)"/>
+  </g>
+</svg>
