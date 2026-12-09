@@ -56,6 +56,9 @@ type desktopAppTarget struct {
 // desktopAppTarget finds an application of an enabled plugin that this
 // version of the application can run.
 func (s *Server) desktopAppTarget(plugin, app string) (desktopAppTarget, bool) {
+	if plugin == linuxSystemDesktopPlugin {
+		return linuxSystemDesktopTarget(app)
+	}
 	if plugin == builtinAgentPlugin {
 		return builtinAgentDesktopTarget(app)
 	}
@@ -404,6 +407,10 @@ func (s *Server) desktopApp(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "插件未启用，或这个版本的 Orvo 还不能运行它的应用", http.StatusNotFound)
 		return
 	}
+	if isLinuxSystemDesktop(target) && action == "remove" {
+		http.Error(w, "Linux 桌面不提供卸载操作", http.StatusMethodNotAllowed)
+		return
+	}
 	var size displaySize
 	var scale string
 	if action == "resize" {
@@ -472,6 +479,9 @@ func (s *Server) desktopApp(w http.ResponseWriter, r *http.Request) {
 		// of a Desktop instance. It shares the environment's namespaces, so
 		// entering those of its main process changes nothing.
 		script := accountDesktopResizeScript(target.id, size.Width, size.Height, scale)
+		if isLinuxSystemDesktop(target) {
+			script = linuxSystemDesktopResizeScript(target.id, size.Width, size.Height, scale)
+		}
 		output, err := s.guestQuick(ctx, script)
 		if err != nil {
 			http.Error(w, "应用画面尺寸未能调整", 502)
@@ -523,6 +533,9 @@ func (s *Server) changeDesktopApp(t desktopAppTarget, action string) error {
 		} else {
 			s.setMessage("正在下载并安装 " + title + "，可在操作详情查看进度…")
 			script = orvo.InstallTLS12Prelude(tls12Compat) + script
+		}
+		if isLinuxSystemDesktop(t) {
+			s.setMessage("正在准备 Linux 桌面组件，可在操作详情查看进度…")
 		}
 		opts := maintenanceOptions{
 			installHTTPSHosts: plan.httpsHosts,
@@ -589,7 +602,11 @@ func (s *Server) runDesktopAppSupport(ctx context.Context, t desktopAppTarget) e
 func (s *Server) runDesktopApp(ctx context.Context, t desktopAppTarget, action string, key []byte) error {
 	ctx, cancel := context.WithTimeout(ctx, 100*time.Second)
 	defer cancel()
-	command := fmt.Sprintf("exec /bin/bash -c %s -- %s %s", shellescape.Quote(linuxAppDesktop), t.id, action)
+	script := linuxAppDesktop
+	if isLinuxSystemDesktop(t) {
+		script = linuxSystemDesktopSession
+	}
+	command := fmt.Sprintf("exec /bin/bash -c %s -- %s %s", shellescape.Quote(script), t.id, action)
 	cmd := s.sshCommand(ctx, "-T", s.sshTarget(), "--", command)
 	cmd.Stdin = bytes.NewReader(key)
 	var output bytes.Buffer

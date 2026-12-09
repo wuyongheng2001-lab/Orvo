@@ -161,7 +161,7 @@ func desktopVNCCredentialsScript(id, inputHome string) string {
 	run := "/run/desktop-" + id
 	return "systemctl is-active --quiet desktop-" + id + ".service && cat " + run + `/password` +
 		` && { if test -S "$HOME/.local/share/` + inputHome + `/.cache/input-method/input.sock"; then printf 1; else printf 0; fi; }` +
-		` && if test -f ` + run + `/xsettings.pid; then printf ' %s' "$(cat ` + run + `/base-display-scale 2>/dev/null)"; fi`
+		` && if test -f ` + run + `/xsettings.pid || test -f ` + run + `/xfce-settings; then printf ' %s' "$(cat ` + run + `/base-display-scale 2>/dev/null)"; fi`
 }
 
 // accountDesktopCredentials reads the password, whether native input is

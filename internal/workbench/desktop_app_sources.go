@@ -48,6 +48,12 @@ type desktopAppInstallPlan struct {
 
 func prepareDesktopAppInstall(t desktopAppTarget, review desktopAppReview) (desktopAppInstallPlan, error) {
 	var plan desktopAppInstallPlan
+	if t.plugin == linuxSystemDesktopPlugin {
+		if !isLinuxSystemDesktop(t) {
+			return plan, errors.New("不支持的 Linux 系统桌面")
+		}
+		return desktopAppInstallPlan{script: linuxSystemDesktopInstallScript()}, nil
+	}
 	if t.plugin == builtinAgentPlugin {
 		canonical, ok := builtinAgentDesktopTarget(t.app.ID)
 		if !ok {

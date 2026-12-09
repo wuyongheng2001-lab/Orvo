@@ -33,6 +33,14 @@ keywords: 项目 Claude Code 主机终端 CLI orvo start orvo login orvo up orvo
 
 共享文件在环境内显示为当前用户所有，Git 可正常读取已打开项目的状态与历史。文件内容仍属于原来的主机目录，Git 元数据与项目一起共享，环境中的 Git 操作会直接更新主机仓库。授权目录内的隐藏文件、工具配置、Git 配置和钩子均按普通项目文件共享。Orvo 不按文件名额外隐藏文件或禁止写入；云端共享的整目录只读授权仍然生效。
 
+## 在 Linux 桌面访问本机文件夹
+
+从侧栏选择 **Linux 桌面**。初次使用时点击 **安装桌面**，完成后点击 **进入桌面**。切换工作台页面时，桌面中的程序继续运行。
+
+点击 **共享本机文件夹 → 选择文件夹…**，挑选需要访问的目录，再确认共享。共享记录保存在 Orvo 的项目列表中，已有项目可以直接使用。在 Linux 文件管理器里按 **Ctrl+L** 输入挂载路径。例如 Windows 的 `D:\Projects\Demo` 对应 Linux 的 `/d/Projects/Demo`。
+
+共享目录可读写，桌面中对文件的修改和删除会写回本机。只需选择实际要用的文件夹。
+
 ## 在本机终端使用 Claude Code
 
 主机 CLI 是 v0.2.2 完整版功能。有 Node.js 20 或更高版本时，可从 npm 安装。已有桌面版也可直接启用终端命令。macOS 在 **Orvo → 安装终端命令…** 中安装 `orvo`，然后打开新终端。Windows 安装完整版后，在新开的 PowerShell 或命令提示符中使用 `orvo`。Linux 可直接用 `orvo` 替换下文的 `orvo`。短名空闲时可用 `orvo install-cli` 安装。[从 npm 安装](installation.md#从-npm-安装)

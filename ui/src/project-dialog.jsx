@@ -24,10 +24,11 @@ export function ProjectDialog({
   const groups = projectGroups(status);
   const projects = groups.map(group => group.workspace);
   const initialGroup = groups.find(group => group.folders.includes(initialPath));
+  const desktopShare = initialMode === "desktop-share";
   const directEdit = initialMode === "edit" && Boolean(initialGroup);
   const directRemoveTarget = initialMode === "remove" ? (initialGroup?.workspace || initialPath) : "";
-  const [adding, setAdding] = useState(directEdit || Boolean(initialPath && !initialGroup && !directRemoveTarget) || projects.length === 0);
-  const [path, setPath] = useState(directEdit ? "" : (initialGroup?.workspace || initialPath || groups.find(group => group.folders.includes(status.workspace))?.workspace || projects[0] || ""));
+  const [adding, setAdding] = useState(desktopShare || directEdit || Boolean(initialPath && !initialGroup && !directRemoveTarget) || projects.length === 0);
+  const [path, setPath] = useState(directEdit || desktopShare ? "" : (initialGroup?.workspace || initialPath || groups.find(group => group.folders.includes(status.workspace))?.workspace || projects[0] || ""));
   const [editing, setEditing] = useState(directEdit ? initialGroup.workspace : "");
   const [name, setName] = useState(directEdit ? initialGroup.name : "");
   const [folders, setFolders] = useState(directEdit ? initialGroup.folders : []);
@@ -208,7 +209,7 @@ export function ProjectDialog({
   };
   return (
     <Modal
-      title={adding ? editing ? tr("编辑项目") : tr("创建项目") : activate ? tr("打开项目") : tr("选择工作项目")}
+      title={desktopShare ? tr("共享本机文件夹") : adding ? editing ? tr("编辑项目") : tr("创建项目") : activate ? tr("打开项目") : tr("选择工作项目")}
       onClose={busy ? undefined : onClose}
       footer={
         <>
@@ -231,7 +232,7 @@ export function ProjectDialog({
             ) : (
               <FolderOpen size={15} />
             )}
-            {adding ? editing ? tr("保存项目") : tr("创建项目") : activate ? tr("打开项目") : tr("使用此项目")}
+            {desktopShare ? tr("共享本机文件夹") : adding ? editing ? tr("保存项目") : tr("创建项目") : activate ? tr("打开项目") : tr("使用此项目")}
           </button>
         </>
       }
@@ -241,7 +242,8 @@ export function ProjectDialog({
         className="modal-body project-form"
         onSubmit={open}
       >
-        <p>{adding ? tr("为项目命名，并添加需要一起使用的文件夹。") : activate ? tr("选择要打开的项目，或添加新项目。") : tr("从 Orvo 项目列表选择工作目录。新项目由 Orvo 授权并共享。")}</p>
+        <p>{desktopShare ? tr("选择要在 Linux 桌面中访问的本机文件夹。它们会保存到 Orvo 的项目列表。")
+          : adding ? tr("为项目命名，并添加需要一起使用的文件夹。") : activate ? tr("选择要打开的项目，或添加新项目。") : tr("从 Orvo 项目列表选择工作目录。新项目由 Orvo 授权并共享。")}</p>
         {canShare && <>
           <button type="button" className="quiet-button project-picker-add" onClick={() => { setSharing(!sharing); setWriteAccess(false); }} disabled={busy} aria-expanded={sharing}>
             <FolderOpen size={16} />{tr("共享本机项目…")}
@@ -331,7 +333,7 @@ export function ProjectDialog({
             <button type="button" disabled={browsing || !directories.selectable} onClick={() => { appendFolder(directories.path); setDirectories(null); }}>{tr("选择此云端文件夹")}</button>
           </section>}
         </>}
-        {adding && <p className="field-help">{tr("Claude 从默认文件夹启动，并可读写其余绑定文件夹。修改绑定后，新建或重新打开会话生效。")}{editing && tr("默认文件夹用于关联会话历史，需保留。解绑前请关闭项目的终端、运行中会话和编辑器。")}</p>}
+        {adding && !desktopShare && <p className="field-help">{tr("Claude 从默认文件夹启动，并可读写其余绑定文件夹。修改绑定后，新建或重新打开会话生效。")}{editing && tr("默认文件夹用于关联会话历史，需保留。解绑前请关闭项目的终端、运行中会话和编辑器。")}</p>}
         <p className="field-help project-picker-note">
           <span>{remote ? tr("云端项目保存在服务器上。") : tr("绑定文件夹中的改动会直接写入本机。")}</span>
           <span>{tr("所有项目共用 Orvo 环境，已有终端和网页会保持运行。")}</span>

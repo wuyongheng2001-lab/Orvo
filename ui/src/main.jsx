@@ -49,6 +49,7 @@ import { useAgentSessions as useCLISessions, desktopSessionRequest, sessionsChan
 
 import { agentDesktopPages, BUILTIN_AGENT_PLUGIN } from "./agents";
 import { rememberAgentDesktop } from "./agent-desktops.mjs";
+import { linuxDesktopPage, LINUX_DESKTOP_PLUGIN } from "./linux-desktop.mjs";
 import { TERMINAL_LIMIT, liveTerminalCount } from "./session-order.mjs";
 import { InitializationGate } from "./initialization";
 import { EnvironmentStorage } from "./environment-storage";
@@ -380,9 +381,10 @@ function App() {
   const pluginsAvailable = Boolean(status?.local_vm_storage) || remotePluginsSupported;
   // The plugin list stays current, slowly, so plugin pages can sit in the main sidebar.
   const hostPlugins = useHostPlugins(pluginsAvailable && (pluginSidebar || managementPage === "plugins" ? true : "light"));
-  const pages = [...pluginPages(hostPlugins), ...builtInAgentPages];
+  const pages = [...pluginPages(hostPlugins), ...builtInAgentPages, linuxDesktopPage];
   const openPage = pages.find(page => page.key === pluginView);
   const pluginDesktopOpen = managementPage === "plugin-view" && openPage?.kind === "desktop-app";
+  const linuxDesktopOpen = pluginDesktopOpen && openPage.key === linuxDesktopPage.key;
   const builtInAgentOpen = pluginDesktopOpen && openPage.plugin === BUILTIN_AGENT_PLUGIN;
   const activeAgentKey = builtInAgentOpen ? openPage.key : "";
   const activeAgentRunning = Boolean(pluginDesktopRunning[activeAgentKey]);
@@ -647,7 +649,8 @@ function App() {
     }
   };
   const clipboardConnection = getClientContext().connection_id;
-  const clipboardYielded = workbenchYieldsClipboard({ accountDesktopShown: viewingAccountDesktop, managementPage, page: openPage, pluginDesktopRunning });
+  const clipboardPage = linuxDesktopOpen && pluginDesktopInstance?.key !== linuxDesktopPage.key ? null : openPage;
+  const clipboardYielded = workbenchYieldsClipboard({ accountDesktopShown: viewingAccountDesktop, managementPage, page: clipboardPage, pluginDesktopRunning });
   const clipboardRef = useRef(null);
   const accountDesktopControl = useRef(null);
   useEffect(() => {
@@ -2057,6 +2060,8 @@ function App() {
         {!sidebarCollapsed && (
           <>
           <WorkspaceSidebar
+            linuxDesktopOpen={linuxDesktopOpen}
+            onLinuxDesktop={() => openPluginView(linuxDesktopPage)}
             selectedAgent={builtInAgentOpen ? openPage.app.id : ""}
             onAgentDesktop={id => openPluginView(findAgentPage(id))}
             onAgentHidden={() => { setManagementPage(""); setHome(true); }}
@@ -2067,7 +2072,7 @@ function App() {
             tailscaleOpen={managementPage === "tailscale"}
             plugins={pluginsAvailable ? { model: hostPlugins, open: pluginSidebar, page: managementPage === "plugins" ? pluginPage : null,
               onConfirm: confirm, onOpen: () => setPluginSidebar(true), onBack: leavePlugins, onPage: openPluginPage,
-              pages: pages.filter(page => page.plugin !== BUILTIN_AGENT_PLUGIN), pageOpen: managementPage === "plugin-view" ? pluginView : "",
+              pages: pages.filter(page => page.plugin !== BUILTIN_AGENT_PLUGIN && page.plugin !== LINUX_DESKTOP_PLUGIN), pageOpen: managementPage === "plugin-view" ? pluginView : "",
               floatingOpen: floatingPages.map(page => page.key), onView: openPluginView,
               desktopRunning: pluginDesktopRunning, onDesktopStop: stopPluginDesktopApp } : null}
             updateAction={<AppUpdateButton updates={appUpdates} />}
@@ -2191,12 +2196,15 @@ function App() {
                 {[...mountedAgentDesktops, ...(pluginDesktopOpen && !builtInAgentOpen ? [openPage] : [])].map(page => {
                   const shown = pluginDesktopOpen && page.key === openPage.key;
                   const agent = page.plugin === BUILTIN_AGENT_PLUGIN;
+                  const systemDesktop = page.key === linuxDesktopPage.key;
                   return <PluginDesktopApp key={`${clientConnectionId}:${page.key}`}
                     titleId={shown ? managementPage + "-title" : undefined}
                     hidden={!shown}
                     agentCLI={agent}
+                    systemDesktop={systemDesktop}
+                    onShareFolder={systemDesktop && status?.ready && !isRemoteClient() ? () => setProjectDialog({ mode: "desktop-share" }) : undefined}
                     onRunCLI={runAgentCLI}
-                    autoStart={!agent && !pluginDesktopStopped[page.key]}
+                    autoStart={!agent && !systemDesktop && !pluginDesktopStopped[page.key]}
                     refreshSignal={pluginDesktopSignal}
                     sessionAction={agent ? agentDesktopActions[page.key] : undefined}
                     onSessionAction={agent ? action => trackAgentDesktopAction(page.key, action) : undefined}
@@ -2204,7 +2212,7 @@ function App() {
                       if (shown && (!agent || !agentDesktopActions[page.key])) handlePluginDesktopRunning(page.key, isRunning);
                     }}
                     onInstanceChange={(id) => setPluginDesktopInstance((prev) => id && shown ? { key: page.key, id } : prev?.key === page.key ? null : prev)}
-                    plugin={page.plugin} app={page.app} status={status} uploads={desktopFiles.uploads} visible={shown && !settingsOpen && windowVisible}
+                    plugin={page.plugin} app={page.app} status={status} uploads={desktopFiles.uploads} visible={shown && !settingsOpen && windowVisible && (!systemDesktop || !projectDialog)}
                     keyboard={status?.keyboard} systemClipboard={browser.capabilities?.systemClipboard !== false}
                     onStatus={notify} onFallback={(text, message) => setTransfer({ text, message })} onConfirm={confirm} onDetails={() => setDetails(true)}
                     onProjectOpened={async () => { await refreshSettings(); await refreshStatus.current?.(); }} />;
@@ -2627,9 +2635,10 @@ function App() {
           status={status}
           initialPath={projectDialog.path}
           initialMode={projectDialog.mode || "browse"}
+          activate={projectDialog.mode !== "desktop-share"}
           onClose={() => setProjectDialog(null)}
           onSettings={() => { setProjectDialog(null); openSettings("project"); }}
-          onOpened={openedProject}
+          onOpened={projectDialog.mode === "desktop-share" ? savedProject : openedProject}
           onSaved={savedProject}
           onRemoved={async (removed, workspace) => {
             const members = groups.find(group => group.workspace === removed)?.folders || [removed];

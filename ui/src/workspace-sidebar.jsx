@@ -10,6 +10,7 @@ import {
   FileCode2,
   Folder,
   Globe2,
+  Monitor,
   MoreHorizontal,
   Network,
   Palette,
@@ -264,6 +265,8 @@ export function WorkspaceSidebar({
   plugins,
   selectedAgent,
   onAgentDesktop,
+  onLinuxDesktop,
+  linuxDesktopOpen,
   onAgentHidden,
   agentRunning,
   canStopAgent,
@@ -387,6 +390,11 @@ export function WorkspaceSidebar({
             {tr("浏览器")}
           </button>
         </div>
+        {onLinuxDesktop && <button className={`sidebar-link ${linuxDesktopOpen ? "selected" : ""}`}
+          aria-current={linuxDesktopOpen ? "page" : undefined}
+          onClick={onLinuxDesktop} aria-label={tr("打开 Linux 桌面")}>
+          <Monitor size={17} aria-hidden="true" />{tr("Linux 桌面")}
+        </button>}
         <AgentNavigation selected={selectedAgent} onDesktop={onAgentDesktop} onHideCurrent={onAgentHidden}
           running={agentRunning} canStop={canStopAgent} onStop={onAgentStop} />
         {(plugins || onTailscale) && (
