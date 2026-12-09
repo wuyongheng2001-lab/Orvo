@@ -1,4 +1,4 @@
-import { isMac, terminalModifier, shortcutKey } from "./platform.mjs";
+import { isMac, isWindows, primaryModifier, terminalModifier, shortcutKey } from "./platform.mjs";
 import { terminalZoomAction } from "./workbench-shortcuts.mjs";
 import React, {
   useEffect,
@@ -12,7 +12,8 @@ import { terminalTheme, systemCodeFont } from "./appearance-state.mjs";
 import { Terminal } from "../.generated/xterm.mjs";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { signInHistoryHint } from "./backend-message.mjs";
-import { claudeLoginLink, isClaudeLoginLink } from "./terminal-login-link.mjs";
+import { isClaudeLoginLink } from "./terminal-login-link.mjs";
+import { isValidSuggestionURL } from "./browser-omnibox.mjs";
 import { FitAddon } from "@xterm/addon-fit";
 import RFB from "../.generated/novnc/core/rfb.js";
 import { api, writeClipboard, nativeAvailable } from "./api";
@@ -296,7 +297,7 @@ export function TerminalView(props) {
   return <OpenedTerminalView {...props} />;
 }
 
-function OpenedTerminalView({ session, visible, focused = true, onStatus, onControls, onAccountChanged, onLoginTab, onContinued }) {
+function OpenedTerminalView({ session, visible, focused = true, onStatus, onControls, onAccountChanged, onLoginTab, onOpenLink, onContinued }) {
   const tr = useTranslation();
   const { appearance, theme, variant } = useAppearance();
   const box = useRef(),
@@ -324,6 +325,8 @@ function OpenedTerminalView({ session, visible, focused = true, onStatus, onCont
   visibleRef.current = visible;
   const focusedRef = useRef(focused);
   focusedRef.current = focused;
+  const linkActions = useRef({ onLoginTab, onOpenLink });
+  linkActions.current = { onLoginTab, onOpenLink };
   useEffect(() => {
     setConnected(false);
     setScreenReady(false);
@@ -344,20 +347,20 @@ function OpenedTerminalView({ session, visible, focused = true, onStatus, onCont
       result.then(reset, reset);
       return result;
     };
-    const activateLogin = async (_event, uri) => {
-      if (disposed || !visibleRef.current || !focusedRef.current || !isClaudeLoginLink(uri)) return;
+    const activateLink = async (event, uri) => {
+      if (disposed || !visibleRef.current || !focusedRef.current || event.button !== 0 || event.shiftKey ||
+          (isMac && event.altKey) || terminal.hasSelection() || !isValidSuggestionURL(uri)) return;
+      event.preventDefault();
       try {
-        const tab = await api(`/terminals/${session.id}/login-link`, { url: uri });
-        if (!disposed && visibleRef.current && focusedRef.current) await onLoginTab?.({ ...tab, url: uri });
+        if (isClaudeLoginLink(uri)) {
+          const tab = await api(`/terminals/${session.id}/login-link`, { url: uri });
+          if (!disposed && visibleRef.current && focusedRef.current) await linkActions.current.onLoginTab?.({ ...tab, url: uri });
+        } else await linkActions.current.onOpenLink?.(uri);
       } catch (error) { if (!disposed) onStatus(error.message); }
     };
     const terminal = new Terminal({
       disableStdin: paused.current,
-      linkHandler: { activate(event, uri) {
-        if (isClaudeLoginLink(uri)) return void activateLogin(event, uri);
-        // Keep xterm's user confirmation for other explicit HTTP(S) links.
-        if (window.confirm(translate("打开此终端链接？\n{0}", uri))) window.open(uri, "_blank", "noopener,noreferrer");
-      } },
+      linkHandler: { activate: activateLink },
       fontFamily: theme.fonts.code || systemCodeFont,
       fontSize: appearance.codeFontSize,
       lineHeight: 1.3,
@@ -369,7 +372,7 @@ function OpenedTerminalView({ session, visible, focused = true, onStatus, onCont
     });
     const fitter = new FitAddon();
     terminal.loadAddon(fitter);
-    terminal.loadAddon(new WebLinksAddon(activateLogin, { urlRegex: claudeLoginLink }));
+    terminal.loadAddon(new WebLinksAddon(activateLink));
     terminal.open(box.current);
     instance.current = terminal;
     let startupPending = Boolean(session.cli_session_id && !session.closed);
@@ -619,6 +622,8 @@ function OpenedTerminalView({ session, visible, focused = true, onStatus, onCont
         return false;
       },
     });
+    const terminalKind = session.terminalKind || session.kind;
+    const agentTerminal = terminalKind === "agent" || terminalKind === "agent-login";
     terminal.attachCustomKeyEventHandler((event) => {
       if (event.key === "Enter" && event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey &&
           !event.isComposing && event.keyCode !== 229) {
@@ -631,11 +636,16 @@ function OpenedTerminalView({ session, visible, focused = true, onStatus, onCont
         }
         return false;
       }
-      if (event.type !== "keydown") return true;
+      if (event.type !== "keydown" || event.isComposing) return true;
       const key = shortcutKey(event);
-      const claudeImagePaste = ((session.terminalKind || session.kind) === "claude" || session.cli_session_id) &&
-        event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && key === "v";
-      if (claudeImagePaste && nativeAvailable()) {
+      const plainControl = primaryModifier(event, true) && !event.shiftKey;
+      if (isWindows && agentTerminal && plainControl && key === "c" && terminal.hasSelection()) {
+        event.preventDefault();
+        copySelection();
+        return false;
+      }
+      const nativeAgentPaste = (agentTerminal || terminalKind === "claude" || session.cli_session_id) && plainControl && key === "v";
+      if (nativeAgentPaste && nativeAvailable()) {
         event.preventDefault();
         receive(readClipboardContent());
         return false;

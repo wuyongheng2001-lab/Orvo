@@ -2300,6 +2300,8 @@ function App() {
                           visible={visible && windowVisible && !settingsOpen && !managementPage}
                           focused={active === tab.id}
                           onStatus={notify}
+                          onOpenLink={url => openBrowserPage(url, false)}
+                          onLoginTab={result => showBrowserResult({ ...result, kind: "web", login: true, title: tr("账号授权") })}
                           onAccountChanged={view => { if (view?.desktop_terminal_id && view.desktop_terminal_id !== tab.sessionId) void openSessionTerminal({id:tab.cli_session_id}); }}
                         />
                       </div>
