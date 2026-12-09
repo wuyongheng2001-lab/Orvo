@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Bot, Monitor, SlidersHorizontal } from "lucide-react";
+import { Bot, Monitor, Power, SlidersHorizontal } from "lucide-react";
 import { desktopAgents } from "./agent-desktops.mjs";
 import { api } from "./api";
 import { getClientContext } from "./client-context.mjs";
@@ -15,7 +15,7 @@ export function AgentNavigation(props) {
   return <AgentNavigationContent key={getClientContext().connection_id} {...props} />;
 }
 
-function AgentNavigationContent({ selected, onDesktop, onHideCurrent }) {
+function AgentNavigationContent({ selected, onDesktop, onHideCurrent, running, canStop, onStop }) {
   const tr = useTranslation();
   const [enabled, setEnabled] = useState(null);
   const [error, setError] = useState("");
@@ -56,12 +56,19 @@ function AgentNavigationContent({ selected, onDesktop, onHideCurrent }) {
     {error && <div className="agent-navigation-error" role="alert"><SafetyMessage message={error} />
       <button className="text-button" onClick={() => setRevision(n => n + 1)}>{tr("重试")}</button>
     </div>}
-    {desktopAgents.filter(agent => enabled?.includes(agent.id)).map(agent => <button key={agent.id}
-      className={`sidebar-link ${selected === agent.id ? "selected" : ""}`}
-      aria-current={selected === agent.id ? "page" : undefined}
-      onClick={() => onDesktop(agent.id)}>
-      <Monitor size={17} aria-hidden="true" /><span>{agent.label}</span>
-    </button>)}
+    {desktopAgents.filter(agent => enabled?.includes(agent.id)).map(agent => (
+      <div key={agent.id} className={`sidebar-browser-row agent-navigation-row ${selected === agent.id ? "selected" : ""}`}>
+        <button type="button" className="sidebar-link" aria-current={selected === agent.id ? "page" : undefined}
+          onClick={() => onDesktop(agent.id)}>
+          <Monitor size={17} aria-hidden="true" /><span>{agent.label}</span>
+        </button>
+        {running(agent.id) && <button type="button" className="icon-button agent-close-button"
+          aria-label={tr("关闭 {0}", agent.label)} title={tr("关闭 {0}", agent.label)}
+          disabled={!canStop(agent.id)} onClick={event => onStop(agent.id, event.currentTarget)}>
+          <Power size={15} aria-hidden="true" />
+        </button>}
+      </div>
+    ))}
     {enabled?.length === 0 && <p className="agent-navigation-empty">{tr("选择要显示的 Agent")}</p>}
     {draft && <Modal title="显示的 Agent" onClose={saving ? undefined : () => setDraft(null)} footer={<>
       <button className="button secondary" disabled={saving} onClick={() => setDraft(null)}>{tr("取消")}</button>

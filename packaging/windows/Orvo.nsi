@@ -31,7 +31,12 @@ ManifestSupportedOS all
 !define APP_ID "io.github.wuyongheng2001-lab.orvo"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Orvo"
 !define WEBVIEW2_APP_ID "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
-Name "Orvo ${VERSION}"
+!ifdef UPDATE_BASE_MANIFEST
+  Name "Orvo ${VERSION} Update"
+  !define ORVO_UPDATE_BASE_ERROR "此更新包需要匹配的旧版 Orvo。没有匹配安装时，请使用完整安装包。$\r$\nThis update requires the matching previous Orvo build. Use the full installer if it does not match."
+!else
+  Name "Orvo ${VERSION}"
+!endif
 OutFile "${OUTPUT_FILE}"
 InstallDir "$LOCALAPPDATA\Programs\Orvo"
 InstallDirRegKey HKCU "${UNINSTALL_KEY}" "InstallLocation"
@@ -437,6 +442,12 @@ Function CheckDestination
     SetErrorLevel 2
     Abort "$(OrvoSetupOtherFiles)"
   done:
+!ifdef UPDATE_BASE_MANIFEST
+    ${If} $ExistingInstall != "1"
+      SetErrorLevel 2
+      Abort "${ORVO_UPDATE_BASE_ERROR}"
+    ${EndIf}
+!endif
     ClearErrors
 FunctionEnd
 
@@ -564,6 +575,25 @@ Section "Orvo" Main
   ${EndIf}
   StrCpy $HelperExit ""
 
+!ifdef UPDATE_BASE_MANIFEST
+  SetOutPath "$PLUGINSDIR"
+  File /oname=orvo-update-base.json "${UPDATE_BASE_MANIFEST}"
+  SetOutPath "$TEMP"
+  !insertmacro AcquireFolderInstallationMutex
+  !insertmacro InstallPhase "verifying_update_base_and_staging_files"
+  nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\installation-files.ps1" -Operation stage-update -Source "$INSTDIR" -Target "$StageDir" -Manifest "$PLUGINSDIR\orvo-update-base.json" $DiagnosticArguments'
+  Pop $0
+  Pop $1
+  StrCpy $HelperExit $0
+  Call WriteInstallDiagnostic
+  ${If} $0 != 0
+    DetailPrint "$1"
+    RMDir /r "$StageDir"
+    SetErrorLevel 2
+    Abort "${ORVO_UPDATE_BASE_ERROR}"
+  ${EndIf}
+!endif
+
   ; Install the bundled offline runtime only when WebView2 is absent.
   !insertmacro InstallPhase "detecting_webview_runtime"
   SetRegView 32
@@ -597,7 +627,9 @@ Section "Orvo" Main
   ${EndIf}
   ; Taken before the second probe below, so a Orvo opened after it exits at
   ; launch and one opened earlier is still found by that probe.
+!ifndef UPDATE_BASE_MANIFEST
   !insertmacro AcquireFolderInstallationMutex
+!endif
   DetailPrint "$(OrvoSetupDetail6)"
   !insertmacro InstallPhase "preparing_file_transaction"
   ; OrvoData is the default storage of a packaged Windows installation. It

@@ -8,7 +8,8 @@
   font-size: 12px;
   font-weight: 500;
 }
-.agent-navigation > .sidebar-link { width: 100%; margin: 0; }
+.agent-navigation-row .sidebar-link > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-navigation-row > .agent-close-button { flex: none; margin-inline-end: 4px; }
 .agent-navigation-heading > .icon-button { margin-left: auto; }
 .agent-navigation-empty, .agent-navigation-error { margin: 4px 16px; color: var(--muted); font-size: 12px; }
 .agent-navigation-error .text-button { display: block; margin-top: 4px; }

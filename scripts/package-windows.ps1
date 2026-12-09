@@ -7,7 +7,8 @@ param(
     [string]$AppDirectory,
     [string]$OutputDirectory,
     [string]$DependencyCache,
-    [string]$QemuSourceArchive
+    [string]$QemuSourceArchive,
+    [string]$UpdateBaseDirectory
 )
 . (Join-Path $PSScriptRoot 'windows-common.ps1')
 $repository = Split-Path $PSScriptRoot -Parent
@@ -84,18 +85,58 @@ foreach ($file in $files) {
 $numericVersion = ($version -split '-')[0] + '.0'
 $prefix = if ($IsWindows) { '/' } else { '-' }
 # Source files are UTF-8; Windows ACP must not reinterpret Chinese UI text.
-$arguments = @("${prefix}V3", "${prefix}INPUTCHARSET", 'UTF8', "${prefix}DAPP_DIR=$AppDirectory", "${prefix}DVERSION=$version", "${prefix}DVERSION_NUMERIC=$numericVersion", "${prefix}DOUTPUT_FILE=$artifact", "${prefix}DFILE_MANIFEST=$manifest")
+$commonArguments = @("${prefix}V3", "${prefix}INPUTCHARSET", 'UTF8', "${prefix}DVERSION=$version", "${prefix}DVERSION_NUMERIC=$numericVersion", "${prefix}DFILE_MANIFEST=$manifest")
 if ($signed) {
-    $arguments += @("${prefix}DSIGN_PWSH=$((Get-Process -Id $PID).Path)", "${prefix}DSIGN_SCRIPT=$(Join-Path $PSScriptRoot 'sign-windows-file.ps1')")
+    $commonArguments += @("${prefix}DSIGN_PWSH=$((Get-Process -Id $PID).Path)", "${prefix}DSIGN_SCRIPT=$(Join-Path $PSScriptRoot 'sign-windows-file.ps1')")
 }
-$arguments += (Join-Path $repository 'packaging/windows/Orvo.nsi')
-Invoke-BuildTool $makeNSIS $arguments
-Invoke-BuildTool (Get-BuildCommand @('node.exe', 'node')) @(
-    (Join-Path $PSScriptRoot 'verify-windows-installer-icon.mjs'),
-    $artifact, (Join-Path $repository 'packaging/windows/Orvo.ico'), $sevenZip
-)
-if ($signed) { Sign-OrvoFile $artifact $signTool }
-if ((Get-Item -LiteralPath $artifact).Length -gt 512MB) { throw 'Installer exceeds the application updater 512 MiB limit.' }
+$nsisScript = Join-Path $repository 'packaging/windows/Orvo.nsi'
+function New-OrvoInstaller([string]$Payload, [string]$Destination, [string[]]$Options) {
+    if (Test-Path -LiteralPath $Destination) { throw "Installer output already exists: $Destination" }
+    $arguments = $commonArguments + @("${prefix}DAPP_DIR=$Payload", "${prefix}DOUTPUT_FILE=$Destination") + $Options + $nsisScript
+    Invoke-BuildTool $makeNSIS $arguments
+    Invoke-BuildTool (Get-BuildCommand @('node.exe', 'node')) @(
+        (Join-Path $PSScriptRoot 'verify-windows-installer-icon.mjs'),
+        $Destination, (Join-Path $repository 'packaging/windows/Orvo.ico'), $sevenZip
+    )
+    if ($signed) { Sign-OrvoFile $Destination $signTool }
+    if ((Get-Item -LiteralPath $Destination).Length -gt 512MB) { throw 'Installer exceeds the application updater 512 MiB limit.' }
+}
+
+$updateArtifact = $null
+if ($UpdateBaseDirectory) {
+    $base = [IO.Path]::GetFullPath($UpdateBaseDirectory)
+    if ((Get-Content -LiteralPath (Join-Path $base 'Orvo.install-id') -Raw).Trim() -ne 'io.github.wuyongheng2001-lab.orvo') {
+        throw 'Update base directory must be an existing Orvo installation.'
+    }
+    $baseVersion = (Get-Content -LiteralPath (Join-Path $base 'version.txt') -Raw).Trim()
+    if ($baseVersion -eq $version) { throw 'Update base version must differ from the target version.' }
+    $oldManifest = Get-Content -LiteralPath (Join-Path $base 'Orvo.install-files.json') -Raw | ConvertFrom-Json
+    if ($oldManifest.version -ne 1) { throw 'Unsupported update base manifest version.' }
+    $oldFiles = @{}
+    foreach ($entry in $oldManifest.files) { $oldFiles.Add($entry.path, $entry.sha256) }
+    $baseFiles = foreach ($path in @('Orvo.install-id', 'version.txt', 'Orvo.exe', 'resources/orvo.exe')) {
+        $digest = (Get-FileHash -LiteralPath (Join-Path $base $path)).Hash.ToLowerInvariant()
+        if ($oldFiles[$path] -ne $digest) { throw "Installed update base file does not match its manifest: $path" }
+        @{path = $path; sha256 = $digest}
+    }
+    $workspace = Join-Path $repository ('_output/windows-update-' + [guid]::NewGuid().ToString('N'))
+    $payload = Join-Path $workspace 'payload'
+    [void][IO.Directory]::CreateDirectory($payload)
+    $baseManifest = Join-Path $workspace 'orvo-update-base.json'
+    @{ version = 1; files = @($baseFiles) } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $baseManifest -Encoding utf8
+    $changed = @($ownership | Where-Object { $_.path -eq 'LICENSE.txt' -or $oldFiles[$_.path] -ne $_.sha256 })
+    foreach ($entry in $changed) {
+        $target = Join-Path $payload $entry.path
+        [void][IO.Directory]::CreateDirectory((Split-Path $target -Parent))
+        Copy-Item -LiteralPath (Join-Path $AppDirectory $entry.path) -Destination $target
+    }
+    Copy-Item -LiteralPath $manifest -Destination (Join-Path $payload 'Orvo.install-files.json')
+    $updateArtifact = Join-Path $OutputDirectory "Orvo-$version-windows-amd64-update$suffix.exe"
+    Write-Host "Packaging update from $baseVersion to $version ($($changed.Count) files). Staging: $workspace"
+    New-OrvoInstaller $payload $updateArtifact @("${prefix}DUPDATE_BASE_MANIFEST=$baseManifest")
+    Write-Host "Windows update installer: $updateArtifact"
+}
+New-OrvoInstaller $AppDirectory $artifact @()
 
 # Source materials travel beside the binary, not inside the application directory.
 $coreSource = Join-Path $OutputDirectory "mihomo-$($dependencies.mihomo.version)-source.tar.gz"
@@ -103,6 +144,7 @@ $verifiedCoreSource = Get-VerifiedDependency $dependencies.mihomoSource $Depende
 Copy-Item -LiteralPath $verifiedCoreSource -Destination $coreSource -Force
 Invoke-BuildTool $sevenZip @('t', '-bso0', '-bsp0', $coreSource)
 $releaseFiles = @($artifact, $coreSource)
+if ($updateArtifact) { $releaseFiles += $updateArtifact }
 $qemuSource = Join-Path $OutputDirectory ($dependencies.qemuSource.file + '.gz')
 if (Test-Path -LiteralPath $qemuSource) { Remove-Item -LiteralPath $qemuSource }
 Invoke-BuildTool $sevenZip @('a', '-tgzip', '-mx=9', '-bso0', '-bsp0', $qemuSource, $qemuTar)

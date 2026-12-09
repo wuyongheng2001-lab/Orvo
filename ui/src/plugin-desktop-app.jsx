@@ -18,7 +18,7 @@ export const desktopAppPath = (plugin, app) =>
 // PluginDesktopApp is a vendor's application that a plugin runs in the
 // environment: installed from the vendor's source at its latest release,
 // updated from here, and shown in a display of its own.
-export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refreshSignal = 0, onRunningChange, onInstanceChange, status, uploads = [], visible = true, keyboard, systemClipboard = true,
+export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refreshSignal = 0, onRunningChange, onSessionAction, sessionAction, onInstanceChange, status, uploads = [], visible = true, keyboard, systemClipboard = true,
   onStatus, onFallback, onConfirm, onDetails, onProjectOpened, agentCLI = false, onRunCLI }) {
   const tr = useTranslation();
   const displayTitle = app.title;
@@ -32,6 +32,7 @@ export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refre
   const [closedChooser, setClosedChooser] = useState("");
   const opened = useRef(false);
   const seenJob = useRef(false);
+  const launchAfterJob = useRef("");
   const lastRunning = useRef(null);
   const {
     ownJob,
@@ -49,7 +50,7 @@ export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refre
     appID: app.id,
     status,
     state,
-    submitting,
+    submitting: submitting || Boolean(sessionAction),
     jobID,
     visible,
     windowVisible,
@@ -71,11 +72,13 @@ export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refre
     try {
       const job = await api(`${path}/${action}`, {});
       if (job?.local) {
+        onSessionAction?.(action);
         setState((prev) => prev
           ? { ...prev, busy: true, action, message: job.message || prev.message, error: "" }
           : prev);
         setPollRevision((n) => n + 1);
       } else if (job?.id) {
+        if (action === "install" || action === "update") launchAfterJob.current = job.id;
         seenJob.current = false;
         setJobID(job.id);
       }
@@ -88,6 +91,7 @@ export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refre
   useEffect(() => {
     opened.current = false;
     seenJob.current = false;
+    launchAfterJob.current = "";
     lastRunning.current = null;
     setJobID("");
     setError("");
@@ -101,10 +105,6 @@ export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refre
       onRunningChange?.(isRunning);
     }
   }, [state, onRunningChange]);
-  useEffect(() => {
-    if (!refreshSignal || !status?.vm_running) return;
-    void refresh();
-  }, [refreshSignal, status?.vm_running]);
   useEffect(() => {
     if (ownJob && status?.job?.running && status.job.id && jobID !== status.job.id) {
       seenJob.current = true;
@@ -129,18 +129,19 @@ export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refre
     };
     poll();
     return () => { disposed = true; clearTimeout(timer); };
-  }, [canPollStatus, path, sessionBlockedByGlobalJob, ownGlobalJobRunning, pollRevision]);
+  }, [canPollStatus, path, autoStart, sessionBlockedByGlobalJob, ownGlobalJobRunning, pollRevision, refreshSignal]);
   useEffect(() => {
     if (!jobID) return;
     if (status?.job?.id === jobID) {
       seenJob.current = true;
       if (status.job.running) return;
       setJobID("");
-      if (status.job.error) {
-        setError(status.job.error);
+      if (status.job.error || status.job.canceled) {
+        setError(status.job.error || tr("操作已取消"));
         return;
       }
-      if (["desktop-app-install", "desktop-app-update"].includes(status.job.kind)) run("start");
+      const shouldLaunch = !agentCLI || launchAfterJob.current === jobID;
+      if (shouldLaunch && ["desktop-app-install", "desktop-app-update"].includes(status.job.kind)) run("start");
       else refresh();
       return;
     }

@@ -265,6 +265,9 @@ export function WorkspaceSidebar({
   selectedAgent,
   onAgentDesktop,
   onAgentHidden,
+  agentRunning,
+  canStopAgent,
+  onAgentStop,
   onClaudeWeb,
   onClaudeDesktop,
   defaultDesktopRunning,
@@ -384,7 +387,8 @@ export function WorkspaceSidebar({
             {tr("浏览器")}
           </button>
         </div>
-        <AgentNavigation selected={selectedAgent} onDesktop={onAgentDesktop} onHideCurrent={onAgentHidden} />
+        <AgentNavigation selected={selectedAgent} onDesktop={onAgentDesktop} onHideCurrent={onAgentHidden}
+          running={agentRunning} canStop={canStopAgent} onStop={onAgentStop} />
         {(plugins || onTailscale) && (
           <>
             <div className="sidebar-nav-divider" aria-hidden="true" />

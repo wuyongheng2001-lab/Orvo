@@ -1,7 +1,7 @@
 ﻿#requires -Version 5.1
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('prepare', 'move', 'restore', 'cleanup', 'complete', 'abandon', 'verify-rollback', 'recover-rollback', 'uninstall', 'detach', 'attach', 'lock-key')][string]$Operation,
+    [Parameter(Mandatory)][ValidateSet('prepare', 'stage-update', 'move', 'restore', 'cleanup', 'complete', 'abandon', 'verify-rollback', 'recover-rollback', 'uninstall', 'detach', 'attach', 'lock-key')][string]$Operation,
     [Parameter(Mandatory)][string]$Target,
     [string]$Source,
     [string]$Receipt,
@@ -380,7 +380,49 @@ foreach ($rootPath in @($Target, $Source)) {
         throw ('安装目录本身是文件系统链接，原文件已保留。请选择实际程序目录：' + $rootPath)
     }
 }
-if ($Operation -eq 'prepare') {
+if ($Operation -eq 'stage-update') {
+    $diagnosticStep = 'verifying_update_base'
+    $Source = [IO.Path]::GetFullPath($Source).TrimEnd([IO.Path]::DirectorySeparatorChar)
+    if ($Source -eq $Target -or (Split-Path $Source -Parent) -ne (Split-Path $Target -Parent)) {
+        throw 'The update requires a separate staging directory beside the existing installation.'
+    }
+    Initialize-VerifiedDeletion
+    $base = Read-FileManifest $Manifest
+    $required = @($identityName, 'version.txt', 'Orvo.exe', 'resources/orvo.exe')
+    if ($base.Count -ne $required.Count) { throw 'Invalid update base manifest.' }
+    foreach ($path in $required) {
+        if (!$base.ContainsKey($path)) { throw 'The update base manifest is incomplete.' }
+        $stream = [OrvoVerifiedFile]::OpenRead($Source, $path)
+        try { if ((Stream-Hash $stream) -ne $base[$path]) { throw "Update base mismatch: $path" } }
+        finally { $stream.Dispose() }
+    }
+    $previous = Read-FileManifest (Join-Path $Source $manifestName)
+    $current = Read-FileManifest (Join-Path $Target $manifestName)
+    if (!$previous.Count -or !$current.Count) { throw 'The installed or update file manifest is invalid.' }
+    $diagnosticStep = 'staging_verified_update_files'
+    foreach ($path in $current.Keys) {
+        if ($path -match '^(OrvoData)(/|$)' -or $path -in @($manifestName, 'Uninstall.exe')) {
+            throw 'The update manifest contains an unexpected path.'
+        }
+        $destination = Join-Path $Target $path
+        if (Test-Path -LiteralPath $destination) {
+            $stream = [OrvoVerifiedFile]::OpenRead($Target, $path)
+            try { if ((Stream-Hash $stream) -ne $current[$path]) { throw "Update payload checksum mismatch: $path" } }
+            finally { $stream.Dispose() }
+            continue
+        }
+        if (!$previous.ContainsKey($path) -or $previous[$path] -ne $current[$path]) {
+            throw "The update does not provide $path for this installed version."
+        }
+        $stream = [OrvoVerifiedFile]::OpenRead($Source, $path)
+        try {
+            if ((Stream-Hash $stream) -ne $current[$path]) { throw "Installed file checksum mismatch: $path" }
+            [void][IO.Directory]::CreateDirectory((Split-Path $destination -Parent))
+            $output = [IO.File]::Open($destination, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+            try { $stream.CopyTo($output) } finally { $output.Dispose() }
+        } finally { $stream.Dispose() }
+    }
+} elseif ($Operation -eq 'prepare') {
     $diagnosticStep = 'reading_new_manifest'
     if (Test-Path -LiteralPath $Receipt) { throw ('仍有未完成的安装事务，请保留并检查回执：' + $Receipt) }
     # Completing the receipt deletes it through the verified-deletion type.
