@@ -395,6 +395,13 @@ function App() {
   const mountedAgentDesktops = builtInAgentPages.filter(page => page.key === activeAgentKey || (
     running && recentAgentKeys.includes(page.key) && pluginDesktopRunning[page.key] && agentDesktopActions[page.key] !== "stop"
   ));
+  // Keep the system desktop's viewer across navigation. Its connection is
+  // only created after the user enters and is released when the session stops.
+  const mountedDesktopPages = [
+    ...mountedAgentDesktops,
+    ...(linuxDesktopOpen || running ? [linuxDesktopPage] : []),
+    ...(pluginDesktopOpen && !builtInAgentOpen && !linuxDesktopOpen ? [openPage] : []),
+  ];
   const floatingPages = floatingPluginViews
     .map(key => pages.find(page => page.key === key && page.floating))
     .filter(Boolean);
@@ -2184,7 +2191,7 @@ function App() {
               </button>
             </div>
           )}
-          {(managementPage || mountedAgentDesktops.length > 0) && (
+          {(managementPage || mountedDesktopPages.length > 0) && (
             <main className="management-page" hidden={!managementPage} aria-labelledby={managementPage ? managementPage + "-title" : undefined}>
               {managementPage && !pluginDesktopOpen && (
                 <header className="chrome management-header">
@@ -2193,7 +2200,7 @@ function App() {
                 </header>
               )}
               <div className="management-content">
-                {[...mountedAgentDesktops, ...(pluginDesktopOpen && !builtInAgentOpen ? [openPage] : [])].map(page => {
+                {mountedDesktopPages.map(page => {
                   const shown = pluginDesktopOpen && page.key === openPage.key;
                   const agent = page.plugin === BUILTIN_AGENT_PLUGIN;
                   const systemDesktop = page.key === linuxDesktopPage.key;

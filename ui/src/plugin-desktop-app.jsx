@@ -103,13 +103,16 @@ export function PluginDesktopApp({ plugin, app, titleId, hidden = false, autoSta
     setState(null);
   }, [path]);
   useEffect(() => {
+    if (systemDesktop && (!status?.vm_running || (lastRunning.current && state && !state.running))) {
+      setEntered(false);
+    }
     if (!state) return;
     const isRunning = Boolean(state.running);
     if (lastRunning.current !== isRunning) {
       lastRunning.current = isRunning;
       onRunningChange?.(isRunning);
     }
-  }, [state, onRunningChange]);
+  }, [state, onRunningChange, status?.vm_running, systemDesktop]);
   useEffect(() => {
     if (ownJob && status?.job?.running && status.job.id && jobID !== status.job.id) {
       seenJob.current = true;

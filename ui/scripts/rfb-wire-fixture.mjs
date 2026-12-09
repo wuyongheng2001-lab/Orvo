@@ -3,7 +3,9 @@ import { createHash } from "node:crypto";
 
 // A bounded RFB display over real browser WebSockets. Playwright's WebSocket
 // replacement lacks the prototype properties checked by the shipped noVNC.
-export async function startDisplay(upstream, { frameInterval = 50, sharedClipboard = false } = {}) {
+export async function startDisplay(upstream, {
+  frameInterval = 50, sharedClipboard = false, displayPaths = ["/api/vnc", "/api/claude-desktop/vnc"],
+} = {}) {
   const stats = { connections: 0, closed: 0, frames: 0, clipboardConnections: 0, clipboardUpdates: [], keys: [] };
   const sockets = new Set();
   const displays = new Set();
@@ -24,9 +26,10 @@ export async function startDisplay(upstream, { frameInterval = 50, sharedClipboa
     proxy.on("error", () => { res.writeHead(502); res.end(); });
   });
   server.on("upgrade", (req, socket) => {
-    const shared = sharedClipboard && new URL(req.url,upstream).pathname === "/api/clipboard";
-    const terminal = sharedClipboard && /^\/api\/terminals\/[^/]+\/stream$/.test(new URL(req.url, upstream).pathname);
-    if (!shared && !terminal && !["/api/vnc", "/api/claude-desktop/vnc"].includes(new URL(req.url, upstream).pathname)) { socket.destroy(); return; }
+    const path = new URL(req.url, upstream).pathname;
+    const shared = sharedClipboard && path === "/api/clipboard";
+    const terminal = sharedClipboard && /^\/api\/terminals\/[^/]+\/stream$/.test(path);
+    if (!shared && !terminal && !displayPaths.includes(path)) { socket.destroy(); return; }
     sockets.add(socket);
     stats.connections++;
     const key = createHash("sha1").update(req.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");

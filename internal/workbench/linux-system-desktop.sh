@@ -49,6 +49,9 @@ on_term() {
 }
 trap on_term TERM
 export PATH=/usr/local/bin:/usr/bin:/bin
+# Xfce's default browser launcher runs sensible-browser without a URL.
+# Give it Chromium in this display instead of Orvo's URL handler.
+export BROWSER=/usr/bin/chromium
 export XDG_CONFIG_HOME="$base/config" XDG_CACHE_HOME="$base/cache"
 export XDG_CURRENT_DESKTOP=XFCE XDG_SESSION_DESKTOP=xfce XDG_SESSION_TYPE=x11
 mkdir -p "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
@@ -70,7 +73,7 @@ for _ in {1..100}; do test -s "$XDG_RUNTIME_DIR/display" && break; sleep .05; do
 export DISPLAY=":$(cat "$XDG_RUNTIME_DIR/display")"
 xauth -f "$XAUTHORITY" add "$DISPLAY" . "$cookie"
 printf '%s' "$DBUS_SESSION_BUS_ADDRESS" > "$XDG_RUNTIME_DIR/bus-address"
-dbus-update-activation-environment DISPLAY XAUTHORITY HOME XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_CACHE_HOME XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE TZ LANG LC_ALL
+dbus-update-activation-environment DISPLAY XAUTHORITY HOME XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_CACHE_HOME XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE BROWSER TZ LANG LC_ALL
 # Xfce owns its own settings; do not run the single-app Openbox/maximize loop.
 set_xfconf() {
   local channel=$1 property=$2 type=$3 value=$4
