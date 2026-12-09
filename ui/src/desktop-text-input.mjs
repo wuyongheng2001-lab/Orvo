@@ -1,4 +1,5 @@
-export async function commitDesktopText(request, state, text, valid) {
+export async function commitDesktopText(request, state, text, valid, fallback) {
+  if (!state.available && fallback && valid()) return fallback(text);
   if (!state.available || !state.context || !valid()) throw new Error("输入位置已失去焦点，请重新点击输入框");
   const session = crypto.randomUUID().replaceAll("-", "");
   const begun = await request({ mode: "begin", context: state.context, session, sequence: 0 });

@@ -10,6 +10,7 @@ import { useWindowVisibility } from "./window-visibility";
 import { useTranslation } from "./interface-language.mjs";
 import { derivePluginDesktopAppState } from "./plugin-desktop-app-state.mjs";
 import { AgentCLI } from "./agent-cli";
+import { isWindows } from "./platform.mjs";
 import "./desktop-app.css";
 
 export const desktopAppPath = (plugin, app) =>
@@ -221,6 +222,7 @@ export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refre
               focused
               onFocus={() => {}}
               keyboard={keyboard}
+              maxPixels={isWindows && nativeAvailable() ? 1920 * 1080 : undefined}
               systemClipboard={systemClipboard}
               onStatus={onStatus}
               onFallback={onFallback}

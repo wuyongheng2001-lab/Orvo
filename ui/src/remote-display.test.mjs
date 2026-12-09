@@ -42,6 +42,20 @@ test("a guest that follows its viewer renders one pixel per screen pixel", () =>
   assert.deepEqual(displayGeometry(size, { desktop: true, pixelRatio: 2, hostScale: 2, zoom: NaN }), { width: 2000, height: 1400, scale: 4 });
 });
 
+test("software-rendered app desktops trade framebuffer pixels for proportionate guest DPI", () => {
+  const maxPixels = 1920 * 1080;
+  const options = { desktop: true, pixelRatio: 2, maxPixels };
+  const size = { width: 1648, height: 926 };
+  const capped = displayGeometry(size, options);
+  assert.deepEqual(capped, { width: 1921, height: 1079, scale: 1.171875 });
+  assert.ok(capped.width * capped.height <= maxPixels);
+  assert.deepEqual(displayGeometry({ width: 640, height: 480 }, options), { width: 1280, height: 960, scale: 2 });
+  assert.deepEqual(displayGeometry(size, { ...options, pixelRatio: undefined }), { width: 3296, height: 1852 });
+  const tall = displayGeometry({ width: 320, height: 10_000 }, options);
+  assert.equal(tall.width, 320);
+  assert.ok(tall.width * tall.height <= maxPixels);
+});
+
 test("fractional CSS panes on 2x displays snap to even framebuffers within exact 1:1 pixel scale", async () => {
   const previousWindow = globalThis.window;
   if (previousWindow === undefined) globalThis.window = { console, devicePixelRatio: 2 };

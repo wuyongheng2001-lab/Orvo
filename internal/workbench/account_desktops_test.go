@@ -268,6 +268,17 @@ func TestDesktopInstanceResizeHTTP(t *testing.T) {
 	}
 }
 
+func TestDesktopCredentialsProbeGuestInputMethod(t *testing.T) {
+	id := strings.Repeat("a", 24)
+	for _, home := range []string{"desktop-apps/" + id + "/input", "desktop-profiles/" + id + "/home"} {
+		script := desktopVNCCredentialsScript(id, home)
+		want := `test -S "$HOME/.local/share/` + home + `/.cache/input-method/input.sock"`
+		if !strings.Contains(script, want) {
+			t.Errorf("expected the credentials probe to check %q", want)
+		}
+	}
+}
+
 func TestDesktopInstanceCredentialsReportDensity(t *testing.T) {
 	for _, tc := range []struct {
 		output  string

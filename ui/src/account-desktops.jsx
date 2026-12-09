@@ -591,6 +591,7 @@ export function DesktopPane({
   focused,
   onFocus,
   keyboard,
+  maxPixels,
   systemClipboard = true,
   onStatus,
   onFallback,
@@ -717,7 +718,7 @@ export function DesktopPane({
           // A session started by an earlier version keeps 96 DPI and reports
           // display_scale 1: its pane is sized in CSS pixels as before.
           sizing = followDisplaySize({
-            client, container, desktop: true, density: display_scale ?? 1, follow: dynamic_scale === true,
+            client, container, desktop: true, density: display_scale ?? 1, follow: dynamic_scale === true, maxPixels,
             resize: (size) => api(path + "/resize", size),
             onError: () => { if (live) setSizeError(true); },
             onSuccess: () => { if (live) setSizeError(false); },
@@ -727,10 +728,12 @@ export function DesktopPane({
           channel?.dispose();
           const connection = desktopInputChannel(() => new WebSocket(runtimeSocketURL(path + "/input")));
           channel = connection;
+          let seenInputContext = false;
           const request = async (value) => {
             if (value.mode !== "cancel" && !valid()) throw new Error("输入实例已切换，请重新点击输入框");
             const result = await connection.request(value);
             if (value.mode !== "cancel" && !valid()) throw new Error("输入实例已切换，请重新点击输入框");
+            if (value.mode === "status" && result.available && result.context) seenInputContext = true;
             return result;
           };
           input.current = installRemoteInput(
@@ -768,10 +771,12 @@ export function DesktopPane({
                 // Both transports here belong to this account and connection.
                 const targetValid = committed ? () => live : valid;
                 if (!native_input) return client.orvoPasteContent(Promise.resolve({ text }), undefined, targetValid);
-                return client.orvoRunInput(async () => {
+                return client.orvoRunInput(async (_sendKey, paste) => {
                   if (!targetValid()) throw new Error("输入实例已切换，请重新点击输入框");
-                  const state = await connection.request({ mode: "status" });
-                  return commitDesktopText(connection.request, state, text, targetValid);
+                  const state = await request({ mode: "status" });
+                  // Some vendor editors never expose an IBus context. Keep their
+                  // VNC text path until a native context is actually observed.
+                  return commitDesktopText(connection.request, state, text, targetValid, seenInputContext ? undefined : paste);
                 });
               },
               pasteContent: (content) => client.orvoPasteContent(
@@ -827,7 +832,7 @@ export function DesktopPane({
       rfb.current = null;
       client?.disconnect();
     };
-  }, [account.id, account.generation, screenVisible, attempt, instancePath, claudeDesktop]);
+  }, [account.id, account.generation, screenVisible, attempt, instancePath, claudeDesktop, maxPixels]);
   return (
     <section
       className="account-desktop-pane"

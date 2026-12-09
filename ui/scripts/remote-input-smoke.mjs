@@ -368,6 +368,20 @@ try {
   await page.waitForFunction(() => probe.nativeRequests.some(value => value.operation === "activate"));
   await page.evaluate(() => {
     const owner = probe.nativeRequests.find(value => value.operation === "activate").owner;
+    for (const key of "abc") {
+      for (const kind of ["keydown", "keyup"]) {
+        window.dispatchEvent(new CustomEvent("orvo-native-input", {
+          detail: { owner, kind, key, code: `Key${key.toUpperCase()}`, textKey: kind === "keydown" },
+        }));
+      }
+    }
+  });
+  assert.deepEqual((await keys()).map(({ sym, down }) => [sym, down]),
+    [[97, 1], [97, 0], [98, 1], [98, 0], [99, 1], [99, 0]], "Windows native English input reaches the guest without a paste");
+  assert.deepEqual(await texts(), []);
+  await clear();
+  await page.evaluate(() => {
+    const owner = probe.nativeRequests.find(value => value.operation === "activate").owner;
     for (const kind of ["keydown", "keyup"]) {
       window.dispatchEvent(new CustomEvent("orvo-native-input", {
         detail: { owner, kind, key: "Enter", code: "Enter", shiftKey: true },

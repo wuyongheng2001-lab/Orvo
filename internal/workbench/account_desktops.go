@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 //go:embed linux-account-desktop.sh
@@ -94,7 +94,7 @@ func (s *Server) accountDesktop(w http.ResponseWriter, r *http.Request) {
 		// A session with a settings manager renders at the density its viewer
 		// names. One started by an earlier version keeps 96 DPI: its viewer
 		// sizes the display in CSS pixels.
-		b, err := s.guest(ctx, "systemctl is-active --quiet desktop-"+id+".service && cat "+run+`/password && { if test -S "$HOME/.local/share/desktop-profiles/`+id+`/home/.cache/orvo-input/input.sock"; then printf 1; else printf 0; fi; } && if test -f `+run+`/xsettings.pid; then printf ' %s' "$(cat `+run+`/base-display-scale 2>/dev/null)"; fi`)
+		b, err := s.guest(ctx, desktopVNCCredentialsScript(id, "desktop-profiles/"+id+"/home"))
 		reply, ok := accountDesktopCredentials(b)
 		if err != nil || !ok {
 			http.Error(w, "此 Desktop 尚未启动", 409)
@@ -155,6 +155,13 @@ func (s *Server) accountDesktop(w http.ResponseWriter, r *http.Request) {
 		}
 		return s.changeAccountDesktop(ctx, id, owner, action)
 	})
+}
+
+func desktopVNCCredentialsScript(id, inputHome string) string {
+	run := "/run/desktop-" + id
+	return "systemctl is-active --quiet desktop-" + id + ".service && cat " + run + `/password` +
+		` && { if test -S "$HOME/.local/share/` + inputHome + `/.cache/input-method/input.sock"; then printf 1; else printf 0; fi; }` +
+		` && if test -f ` + run + `/xsettings.pid; then printf ' %s' "$(cat ` + run + `/base-display-scale 2>/dev/null)"; fi`
 }
 
 // accountDesktopCredentials reads the password, whether native input is

@@ -4,7 +4,7 @@
 // screen showing it: it renders one pixel per screen pixel, and zoom changes
 // the density instead of the pixel count. The reduced-clarity setting (1.5)
 // caps the density at 1.5x so screens at 150% or lower stay 1:1 sharp.
-export function displayGeometry({ width, height }, { desktop = false, zoom = 1, density = 2, pixelRatio, hostScale = 1 } = {}) {
+export function displayGeometry({ width, height }, { desktop = false, zoom = 1, density = 2, pixelRatio, hostScale = 1, maxPixels } = {}) {
   if (width < (desktop ? 320 : 160) || height < 240) return null;
   const follow = pixelRatio > 0;
   const automatic = desktop && zoom === "auto" && !follow;
@@ -13,10 +13,11 @@ export function displayGeometry({ width, height }, { desktop = false, zoom = 1, 
     ? density : density === 1.5 ? 1.5 : 2;
   let ratio = scale / zoomFactor;
   if (follow) ratio = Math.max(1, Math.min(scale, pixelRatio));
-  // Native Windows uses guest DPI; Linux follows the host screen density.
-  // Only native automatic mode limits allocation to twelve million pixels.
+  // Cap render area only when the guest can change DPI with its framebuffer.
+  const budget = desktop && follow && maxPixels > 0 ? maxPixels : automatic ? 12_000_000 : Infinity;
   const limit = Math.min(1, 8192 / (width * ratio), 8192 / (height * ratio),
-    automatic ? Math.sqrt(12_000_000 / (width * height * ratio * ratio)) : 1);
+    Math.sqrt(budget / (width * height * ratio * ratio)),
+    budget / (240 * width * ratio), budget / (320 * height * ratio));
   // A full-density 2× framebuffer fits an integer CSS canvas when its
   // dimensions are even. Preserve single-pixel steps at other densities and limits.
   const step = ratio === 2 && limit === 1 ? 2 : 1;
@@ -126,7 +127,7 @@ export function hostDisplayScale(view = window) {
 // dispose.
 export function followDisplaySize({
   client, container, resize, desktop = false, zoom = () => 1, density, follow = false,
-  onError = () => {}, onSuccess = () => {}, view = window, verifyDelay = 1500,
+  maxPixels, onError = () => {}, onSuccess = () => {}, view = window, verifyDelay = 1500,
 }) {
   let followScreen = follow, disposed = false, verifyTimer, reasserted = -Infinity;
   const reassert = () => {
@@ -139,7 +140,7 @@ export function followDisplaySize({
   const update = () => {
     if (disposed) return;
     sizeSync.update(displayGeometry(container.getBoundingClientRect(), {
-      desktop, zoom: zoom(), density,
+      desktop, zoom: zoom(), density, maxPixels,
       hostScale: followScreen ? hostDisplayScale(view) : 1,
       pixelRatio: followScreen ? view.devicePixelRatio : undefined,
     }));

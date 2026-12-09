@@ -4,6 +4,7 @@ param(
     [switch]$Release,
     [switch]$Sign,
     [switch]$SkipBuild,
+    [switch]$UpdateOnly,
     [string]$AppDirectory,
     [string]$OutputDirectory,
     [string]$DependencyCache,
@@ -13,6 +14,7 @@ param(
 . (Join-Path $PSScriptRoot 'windows-common.ps1')
 $repository = Split-Path $PSScriptRoot -Parent
 $version = Get-OrvoVersion $repository
+if ($UpdateOnly -and -not $UpdateBaseDirectory) { throw '-UpdateOnly requires -UpdateBaseDirectory.' }
 $signed = $Release -or $Sign
 if (-not $AppDirectory) { $AppDirectory = Join-Path $repository '_output/windows-amd64/app' }
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $repository "_output/releases/$version/windows" }
@@ -136,15 +138,20 @@ if ($UpdateBaseDirectory) {
     New-OrvoInstaller $payload $updateArtifact @("${prefix}DUPDATE_BASE_MANIFEST=$baseManifest")
     Write-Host "Windows update installer: $updateArtifact"
 }
-New-OrvoInstaller $AppDirectory $artifact @()
+$releaseFiles = @()
+if (-not $UpdateOnly) {
+    New-OrvoInstaller $AppDirectory $artifact @()
+    $releaseFiles += $artifact
+    Write-Host "Windows installer: $artifact"
+}
+if ($updateArtifact) { $releaseFiles += $updateArtifact }
 
 # Source materials travel beside the binary, not inside the application directory.
 $coreSource = Join-Path $OutputDirectory "mihomo-$($dependencies.mihomo.version)-source.tar.gz"
 $verifiedCoreSource = Get-VerifiedDependency $dependencies.mihomoSource $DependencyCache
 Copy-Item -LiteralPath $verifiedCoreSource -Destination $coreSource -Force
 Invoke-BuildTool $sevenZip @('t', '-bso0', '-bsp0', $coreSource)
-$releaseFiles = @($artifact, $coreSource)
-if ($updateArtifact) { $releaseFiles += $updateArtifact }
+$releaseFiles += $coreSource
 $qemuSource = Join-Path $OutputDirectory ($dependencies.qemuSource.file + '.gz')
 if (Test-Path -LiteralPath $qemuSource) { Remove-Item -LiteralPath $qemuSource }
 Invoke-BuildTool $sevenZip @('a', '-tgzip', '-mx=9', '-bso0', '-bsp0', $qemuSource, $qemuTar)
@@ -168,5 +175,4 @@ if ($Release) {
 }
 $sums = foreach ($file in $releaseFiles) { (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($file) }
 [IO.File]::WriteAllLines((Join-Path $OutputDirectory 'SHA256SUMS'), $sums)
-Write-Host "Windows installer: $artifact"
 if (-not $signed) { Write-Warning 'Unsigned development installer. Do not publish it as an automatic update; Windows VM and installation acceptance are still required.' }
