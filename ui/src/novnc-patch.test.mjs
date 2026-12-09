@@ -124,6 +124,44 @@ function paste(RFB) {
 
 const ctrlV = [[0xffe1, false], [0xffe3, true], [0x76, true], [0x76, false], [0xffe3, false], [0xffe1, true]];
 
+test("a reselected Agent cannot send input queued before it was hidden", async (t) => {
+  const RFB = await loadRFB(t);
+  if (!RFB) return;
+  const p = paste(RFB);
+  t.after(p.restore);
+  p.rfb._keyboard = { grab() {}, ungrab() {} };
+  p.rfb.orvoSetInputActive(true);
+  const pending = p.rfb.orvoRunInput(() => assert.fail("old input ran after hiding"));
+  const queued = p.rfb._orvoQueueInput(() => assert.fail("old queued key ran after hiding"));
+  const results = Promise.allSettled([pending, queued]);
+  await new Promise(resolve => setImmediate(resolve));
+  p.rfb.orvoSetInputActive(false);
+  p.rfb.orvoSetInputActive(true);
+  p.fence("orvo-input-1");
+  for (const result of await results) assert.match(result.reason.message, /target changed/);
+  await p.rfb._orvoQueueInput(() => p.rfb._orvoSendKey(97, "KeyA", true));
+  assert.deepEqual(p.keys, [[97, true]]);
+});
+
+test("a paused pull-based viewer keeps its last frame without requesting another", async (t) => {
+  const RFB = await loadRFB(t);
+  if (!RFB) return;
+  const sent = [];
+  const socket = { rQshift8: () => 0, sQpush8: n => sent.push(n), sQpush16: n => sent.push(n), flush() {} };
+  const rfb = Object.assign(Object.create(RFB.prototype), {
+    _rfbConnectionState: "connected", _FBU: { rects: 0 }, _sock: socket, _fbWidth: 800, _fbHeight: 600,
+    _framebufferUpdate: () => true,
+  });
+  rfb._orvoRequestFrame(true);
+  rfb.orvoSetFramebufferPaused(true);
+  rfb._normalMsg();
+  assert.deepEqual(sent, [3, 1, 0, 0, 800, 600]);
+  rfb.orvoSetFramebufferPaused(false);
+  rfb.orvoSetFramebufferPaused(true);
+  rfb.orvoSetFramebufferPaused(false);
+  assert.deepEqual(sent, [3, 1, 0, 0, 800, 600, 3, 1, 0, 0, 800, 600]);
+});
+
 test("Windows Desktop commits to the current field with clipboard sync offline", async (t) => {
   const RFB = await loadRFB(t);
   if (!RFB) return;

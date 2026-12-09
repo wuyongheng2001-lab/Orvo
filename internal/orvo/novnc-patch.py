@@ -56,7 +56,11 @@ replace_once('''    focus(options) {
 replace_once('    clipboardPasteFrom(text) {', '''    // Orvo: serialize the clipboard notification, data transfer and paste.
     // A server fence confirms it has processed the provided clipboard data.
     _orvoQueueInput(action) {
-        const result = (this._orvoInputChain || Promise.resolve()).then(action);
+        const generation = this._orvoInputGeneration;
+        const result = (this._orvoInputChain || Promise.resolve()).then(() => {
+            if (generation !== this._orvoInputGeneration) throw new Error('Input target changed');
+            return action();
+        });
         this._orvoInputChain = result;
         const clear = () => {
             if (this._orvoInputChain === result) this._orvoInputChain = null;
@@ -67,6 +71,28 @@ replace_once('    clipboardPasteFrom(text) {', '''    // Orvo: serialize the cli
         return result;
     }
 
+    orvoSetInputActive(active) {
+        this._orvoWireKeys ||= new Map();
+        if (this._viewOnly === !active) return;
+        if (!active) {
+            this._orvoInputGeneration = (this._orvoInputGeneration || 0) + 1;
+            this._orvoInputChain = null;
+            for (const pending of [this._orvoInputFence, this._orvoPasteJob]) {
+                if (!pending) continue;
+                clearTimeout(pending.timer);
+                pending.reject(new Error('Input target changed'));
+            }
+            this._orvoInputFence = this._orvoPasteJob = null;
+            for (const [code, keysym] of this._orvoWireKeys.values()) this._orvoSendKey(keysym, code, false);
+            this._orvoWireKeys.clear();
+            if (this._orvoMouseDown) this._orvoSendMouse(...this._orvoMouseDown, 0);
+            this._mouseButtonMask = 0;
+            clearTimeout(this._mouseMoveTimer);
+            this._mouseMoveTimer = null;
+        }
+        this.viewOnly = !active;
+    }
+
     orvoRunInput(action) {
         return this._orvoQueueInput(() => this._orvoRunInput(action));
     }
@@ -75,19 +101,25 @@ replace_once('    clipboardPasteFrom(text) {', '''    // Orvo: serialize the cli
         if (this._rfbConnectionState !== 'connected' || this._viewOnly || !this._supportsFence)
             throw new Error('Input transport is not ready');
         // Flush preceding VNC clicks/keys before a browser text insertion.
+        const generation = this._orvoInputGeneration;
         await new Promise((resolve, reject) => {
             const id = 'orvo-input-' + (this._orvoInputSequence = (this._orvoInputSequence || 0) + 1);
             const timer = setTimeout(() => {
                 this._orvoInputFence = null;
                 reject(new Error('Input fence timed out'));
             }, 4000);
-            this._orvoInputFence = { id, timer, resolve };
+            this._orvoInputFence = { id, timer, resolve, reject };
             RFB.messages.clientFence(this._sock, (1 << 31) | 1, id);
         });
-        if (this._rfbConnectionState !== 'connected') throw new Error('Input disconnected');
+        const ensureTarget = () => {
+            if (this._rfbConnectionState !== 'connected') throw new Error('Input disconnected');
+            if (generation !== this._orvoInputGeneration) throw new Error('Input target changed');
+        };
+        ensureTarget();
         // These operations keep the current queue position. Queuing a new
         // paste from inside the action would wait for the action itself.
-        return action((...key) => this._orvoSendKey(...key), text => this._orvoPasteText(text));
+        return action((...key) => { ensureTarget(); return this._orvoSendKey(...key); },
+                      text => { ensureTarget(); return this._orvoPasteText(text); });
     }
 
     orvoPasteContent(content, pasteImage, valid, pasteText) {
@@ -131,7 +163,7 @@ replace_once('    clipboardPasteFrom(text) {', '''    // Orvo: serialize the cli
             // answered with this text by noVNC. A guest clipboard watcher may
             // read first: Xvnc then keeps the data and serves the paste itself
             // without asking again, so a provide before Ctrl+V is remembered.
-            this._orvoPasteJob = {id, timer, resolve, phase: 'announce', provided: false};
+            this._orvoPasteJob = {id, timer, resolve, reject, phase: 'announce', provided: false};
             this.clipboardPasteFrom(text);
             RFB.messages.clientFence(this._sock, (1 << 31) | 1, id);
         });
@@ -173,6 +205,11 @@ replace_once('''        const scancode = XtScancode[code];''', '''        // Tra
             if (down) this._orvoModifiers.set(code, keysym);
             else this._orvoModifiers.delete(code);
         }
+        if (this._orvoWireKeys) {
+            const key = code || keysym;
+            if (down) this._orvoWireKeys.set(key, [code, keysym]);
+            else this._orvoWireKeys.delete(key);
+        }
         const scancode = XtScancode[code];''')
 # WebKit on macOS fills MouseEvent.buttons from the hardware state when it
 # handles the event ([NSEvent pressedMouseButtons]), not from the event: a
@@ -199,6 +236,9 @@ replace_once('''    _sendMouse(x, y, mask) {''', '''    _sendMouse(x, y, mask) {
     }
 
     _orvoSendMouse(x, y, mask) {''')
+replace_once('''        // Highest bit in mask is never sent to the server''', '''        if (this._orvoWireKeys) this._orvoMouseDown = mask ? [x, y] : null;
+
+        // Highest bit in mask is never sent to the server''')
 provide = 'RFB.messages.extendedClipboardProvide(this._sock, [extendedClipboardFormatText], [this._clipboardText]);'
 replace_once(provide, provide + '''
                         const orvoPaste = this._orvoPasteJob;
@@ -240,7 +280,7 @@ replace_once('''        if (!(flags & (1<<31))) {
                 // Replacing the clipboard at once can lose that paste, so a
                 // following text transfer waits briefly.
                 job.phase = 'settle';
-                setTimeout(() => {
+                job.timer = setTimeout(() => {
                     if (this._orvoPasteJob === job) this._orvoPasteJob = null;
                     job.resolve();
                 }, 150);

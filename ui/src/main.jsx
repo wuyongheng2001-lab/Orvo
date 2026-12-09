@@ -48,6 +48,7 @@ import { WorkspaceSidebar } from "./workspace-sidebar";
 import { useAgentSessions as useCLISessions, desktopSessionRequest, sessionsChanged, useAgentDesktops as useAccountDesktops } from "./agent-workspace-state.mjs";
 
 import { agentDesktopPages, BUILTIN_AGENT_PLUGIN } from "./agents";
+import { rememberAgentDesktop } from "./agent-desktops.mjs";
 import { TERMINAL_LIMIT, liveTerminalCount } from "./session-order.mjs";
 import { InitializationGate } from "./initialization";
 import { EnvironmentStorage } from "./environment-storage";
@@ -150,6 +151,7 @@ function App() {
   const [pluginDesktopRunning, setPluginDesktopRunning] = useState({});
   const [pluginDesktopStopped, setPluginDesktopStopped] = useState({});
   const [pluginDesktopSignal, setPluginDesktopSignal] = useState(0);
+  const [recentAgentDesktops, setRecentAgentDesktops] = useState([]);
   const [agentDesktopActions, setAgentDesktopActions] = useState({});
   // The running instance the open plugin desktop application reported: { key, id }.
   const [pluginDesktopInstance, setPluginDesktopInstance] = useState(null);
@@ -382,6 +384,15 @@ function App() {
   const openPage = pages.find(page => page.key === pluginView);
   const pluginDesktopOpen = managementPage === "plugin-view" && openPage?.kind === "desktop-app";
   const builtInAgentOpen = pluginDesktopOpen && openPage.plugin === BUILTIN_AGENT_PLUGIN;
+  const activeAgentKey = builtInAgentOpen ? openPage.key : "";
+  const activeAgentRunning = Boolean(pluginDesktopRunning[activeAgentKey]);
+  const recentAgentKeys = activeAgentRunning ? rememberAgentDesktop(recentAgentDesktops, activeAgentKey) : recentAgentDesktops;
+  useEffect(() => {
+    if (activeAgentRunning) setRecentAgentDesktops(recent => rememberAgentDesktop(recent, activeAgentKey));
+  }, [activeAgentKey, activeAgentRunning]);
+  const mountedAgentDesktops = builtInAgentPages.filter(page => page.key === activeAgentKey || (
+    running && recentAgentKeys.includes(page.key) && pluginDesktopRunning[page.key] && agentDesktopActions[page.key] !== "stop"
+  ));
   const floatingPages = floatingPluginViews
     .map(key => pages.find(page => page.key === key && page.floating))
     .filter(Boolean);
@@ -391,6 +402,7 @@ function App() {
     setPluginDesktopRunning({});
     setPluginDesktopStopped({});
     setAgentDesktopActions({});
+    setRecentAgentDesktops([]);
   }, [clientConnectionId]);
   const openPluginView = (page) => {
     if (page.floating) {
@@ -470,6 +482,7 @@ function App() {
       setPluginDesktopRunning({});
       setPluginDesktopStopped({});
       setAgentDesktopActions({});
+      setRecentAgentDesktops([]);
     }
   }, [running]);
   const handleDefaultDesktopRunning = useCallback((isRunning) => {
@@ -503,11 +516,28 @@ function App() {
     }
     return () => { cancelled = true; };
   }, [running, status?.ready, desktopAppKeys, clientConnectionId, handlePluginDesktopRunning]);
-  const agentPagesToWatch = builtInAgentPages.filter(page => agentDesktopActions[page.key] ||
-    (pluginDesktopRunning[page.key] && (!builtInAgentOpen || openPage.key !== page.key)));
-  const agentWatchKeys = agentPagesToWatch.map(page => page.key).join("\n");
+  const agentPagesToWatch = builtInAgentPages.filter(page => agentDesktopActions[page.key]);
+  const backgroundAgents = useRef([]);
+  backgroundAgents.current = builtInAgentPages.filter(page => pluginDesktopRunning[page.key] && page.key !== activeAgentKey && !agentDesktopActions[page.key]);
   useEffect(() => {
-    if (!running || !status?.ready || !windowVisible || !agentWatchKeys) return;
+    if (!running || !status?.ready || !windowVisible) return;
+    let disposed = false, timer;
+    const poll = async () => {
+      await Promise.all(backgroundAgents.current.map(async page => {
+        try {
+          const value = await api(`${desktopAppPath(page.plugin, page.app.id)}/status`);
+          if (!disposed && backgroundAgents.current.some(item => item.key === page.key)) {
+            handlePluginDesktopRunning(page.key, Boolean(value.running));
+          }
+        } catch { /* Keep the last confirmed status. */ }
+      }));
+      if (!disposed) timer = setTimeout(poll, 15000);
+    };
+    timer = setTimeout(poll, 15000);
+    return () => { disposed = true; clearTimeout(timer); };
+  }, [running, status?.ready, windowVisible, clientConnectionId, handlePluginDesktopRunning]);
+  useEffect(() => {
+    if (!running || !status?.ready || !windowVisible || !agentPagesToWatch.length) return;
     let disposed = false, timer;
     const poll = async () => {
       await Promise.all(agentPagesToWatch.map(async page => {
@@ -530,11 +560,11 @@ function App() {
           }
         } catch { /* A failed status read cannot establish that the app stopped. */ }
       }));
-      if (!disposed) timer = setTimeout(poll, Object.keys(agentDesktopActions).length ? 800 : 5000);
+      if (!disposed) timer = setTimeout(poll, 800);
     };
     void poll();
     return () => { disposed = true; clearTimeout(timer); };
-  }, [running, status?.ready, windowVisible, clientConnectionId, agentWatchKeys, agentDesktopActions, handlePluginDesktopRunning, tr]);
+  }, [running, status?.ready, windowVisible, clientConnectionId, agentDesktopActions, handlePluginDesktopRunning, tr]);
   const trackAgentDesktopAction = (key, action) => {
     if ((getClientContext().connection_id || "local") !== clientConnectionId) return;
     setAgentDesktopActions(prev => ({ ...prev, [key]: action }));
@@ -2149,32 +2179,37 @@ function App() {
               </button>
             </div>
           )}
-          {managementPage && (
-            <main className="management-page" aria-labelledby={managementPage + "-title"}>
-              {!pluginDesktopOpen && (
+          {(managementPage || mountedAgentDesktops.length > 0) && (
+            <main className="management-page" hidden={!managementPage} aria-labelledby={managementPage ? managementPage + "-title" : undefined}>
+              {managementPage && !pluginDesktopOpen && (
                 <header className="chrome management-header">
                   {sidebarButton()}
                   <h1 id={managementPage + "-title"} tabIndex={-1}>{managementPage === "tailscale" ? "Tailscale" : managementPage === "plugins" && pluginPage ? pluginPageTitle(hostPlugins, pluginPage) : managementPage === "plugin-view" ? openPage?.title || tr("插件页面") : "Agents"}</h1>
                 </header>
               )}
               <div className="management-content">
-                {pluginDesktopOpen ? <PluginDesktopApp key={`${currentClient.connection_id || "local"}:${pluginView}`}
-                  titleId={managementPage + "-title"}
-                  agentCLI={builtInAgentOpen}
-                  onRunCLI={runAgentCLI}
-                  autoStart={!builtInAgentOpen && !pluginDesktopStopped[openPage.key]}
-                  refreshSignal={pluginDesktopSignal}
-                  sessionAction={builtInAgentOpen ? agentDesktopActions[openPage.key] : undefined}
-                  onSessionAction={builtInAgentOpen ? action => trackAgentDesktopAction(openPage.key, action) : undefined}
-                  onRunningChange={(isRunning) => {
-                    if (!builtInAgentOpen || !agentDesktopActions[openPage.key]) handlePluginDesktopRunning(openPage.key, isRunning);
-                  }}
-                  onInstanceChange={(id) => setPluginDesktopInstance((prev) => id ? { key: openPage.key, id } : prev?.key === openPage.key ? null : prev)}
-                  plugin={openPage.plugin} app={openPage.app} status={status} uploads={desktopFiles.uploads} visible={!settingsOpen && windowVisible}
-                  keyboard={status.keyboard} systemClipboard={browser.capabilities?.systemClipboard !== false}
-                  onStatus={notify} onFallback={(text, message) => setTransfer({ text, message })} onConfirm={confirm} onDetails={() => setDetails(true)}
-                  onProjectOpened={async () => { await refreshSettings(); await refreshStatus.current?.(); }} />
-                : managementPage === "plugin-view" ? <PluginView key={`${currentClient.connection_id || "local"}:${pluginView}`} plugin={openPage?.plugin || pluginView.split("/")[0]} view={openPage?.view || { id: pluginView.split("/")[1] || "" }}
+                {[...mountedAgentDesktops, ...(pluginDesktopOpen && !builtInAgentOpen ? [openPage] : [])].map(page => {
+                  const shown = pluginDesktopOpen && page.key === openPage.key;
+                  const agent = page.plugin === BUILTIN_AGENT_PLUGIN;
+                  return <PluginDesktopApp key={`${clientConnectionId}:${page.key}`}
+                    titleId={shown ? managementPage + "-title" : undefined}
+                    hidden={!shown}
+                    agentCLI={agent}
+                    onRunCLI={runAgentCLI}
+                    autoStart={!agent && !pluginDesktopStopped[page.key]}
+                    refreshSignal={pluginDesktopSignal}
+                    sessionAction={agent ? agentDesktopActions[page.key] : undefined}
+                    onSessionAction={agent ? action => trackAgentDesktopAction(page.key, action) : undefined}
+                    onRunningChange={(isRunning) => {
+                      if (shown && (!agent || !agentDesktopActions[page.key])) handlePluginDesktopRunning(page.key, isRunning);
+                    }}
+                    onInstanceChange={(id) => setPluginDesktopInstance((prev) => id && shown ? { key: page.key, id } : prev?.key === page.key ? null : prev)}
+                    plugin={page.plugin} app={page.app} status={status} uploads={desktopFiles.uploads} visible={shown && !settingsOpen && windowVisible}
+                    keyboard={status?.keyboard} systemClipboard={browser.capabilities?.systemClipboard !== false}
+                    onStatus={notify} onFallback={(text, message) => setTransfer({ text, message })} onConfirm={confirm} onDetails={() => setDetails(true)}
+                    onProjectOpened={async () => { await refreshSettings(); await refreshStatus.current?.(); }} />;
+                })}
+                {!pluginDesktopOpen && (managementPage === "plugin-view" ? <PluginView key={`${currentClient.connection_id || "local"}:${pluginView}`} plugin={openPage?.plugin || pluginView.split("/")[0]} view={openPage?.view || { id: pluginView.split("/")[1] || "" }}
                   onConfirm={confirm} onNotify={notify} onOpenUrl={async url => Boolean(await openBrowserPage(url, false))} />
                 : managementPage === "plugins" ? pluginPage && <HostPluginsPanel model={hostPlugins} page={pluginPage} onPage={openPluginPage} status={status} onConfirm={confirm} /> : managementPage === "tailscale" ? <TailscalePanel status={status}
                   onOpenBrowser={async url => Boolean(await openBrowserPage(url, false))}
@@ -2185,7 +2220,7 @@ function App() {
                   }}
                   onConfirm={confirm} onInstall={async () => {
                     await action("/tailscale/install", {});
-                  }} /> : null}
+                  }} /> : null)}
               </div>
             </main>
           )}

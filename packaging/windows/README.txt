@@ -11,7 +11,7 @@ This edition uses its own .orvo profile and Orvo shortcuts.
 It does not receive upstream project updates. Choose a new environment data folder.
 The installer is unsigned. Real VM initialization, GUI install and sign-in need user validation.
 
-Orvo 0.2.7 for Windows 10 and Windows 11 (x64)
+Orvo 0.2.8 for Windows 10 and Windows 11 (x64)
 
 Install Orvo for the current Windows user. On the Shortcuts page, choose a
 desktop shortcut and Start menu entries. Both are selected on a fresh install.

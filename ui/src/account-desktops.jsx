@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useCallback, forwardRef, useImperativeHandle } from "react";
+import React, { useRef, useState, useEffect, useLayoutEffect, useCallback, forwardRef, useImperativeHandle } from "react";
 import {
   ChevronDown,
   ChevronRight,
@@ -588,6 +588,7 @@ export function DesktopPane({
   ready = true,
   visible,
   windowVisible = true,
+  retainConnection = false,
   focused,
   onFocus,
   keyboard,
@@ -606,9 +607,10 @@ export function DesktopPane({
   const clipboardRef = useRef(null);
   const clipboardReady = useRef(false);
   const screenVisible = visible && windowVisible;
+  const connectScreen = screenVisible || retainConnection;
   const clipboardState = desktopClipboardState({
     ready,
-    focused,
+    focused: focused && (!retainConnection || screenVisible),
     visible,
     windowVisible,
     native: nativeAvailable(),
@@ -623,6 +625,10 @@ export function DesktopPane({
   const [attempt, retry] = useState(0);
   const failures = useRef(0);
   const sizingRef = useRef(null);
+  const syncConnection = useRef(null);
+  useLayoutEffect(() => {
+    syncConnection.current?.();
+  }, [screenVisible, focused]);
   useEffect(() => {
     if (!focused) input.current?.deactivate();
   }, [focused]);
@@ -663,34 +669,47 @@ export function DesktopPane({
     return () => onControl(account.id, null);
   }, [account.id, onControl]);
   useEffect(() => {
-    if (!screenVisible) return;
+    if (!connectScreen) return;
     const container = box.current;
     if (!container) return;
     let live = true,
       client,
       keys,
-      channel,
+      stopInput,
       sizing,
-      reconnectTimer;
-    const valid = () => live && current.current.visible;
+      reconnectTimer,
+      retryDelay;
     setConnected(false);
     setMessage("正在连接…");
     setSizeError(false);
     const path = instancePath;
+    const queueRetry = () => {
+      if (retryDelay === undefined || reconnectTimer !== undefined || (retainConnection && !current.current.visible)) return;
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = undefined;
+        retry(v => v + 1);
+      }, retryDelay);
+    };
     const scheduleRetry = (text) => {
       if (!live) return;
       setConnected(false);
       setMessage(text);
-      clearTimeout(reconnectTimer);
-      reconnectTimer = setTimeout(
-        () => retry((v) => v + 1),
-        Math.min(1000 * 2 ** failures.current++, 5000),
-      );
+      retryDelay ??= Math.min(1000 * 2 ** failures.current++, 5000);
+      queueRetry();
     };
     const stopSizing = () => {
       sizing?.dispose();
       sizing = undefined;
       sizingRef.current = null;
+    };
+    if (retainConnection) syncConnection.current = () => {
+      const active = current.current.visible;
+      if (active) queueRetry();
+      else {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = undefined;
+      }
+      client?.orvoSetFramebufferPaused(!active);
     };
     api(path + "/vnc-credentials")
       .then(({ password, native_input, display_scale, dynamic_scale }) => {
@@ -709,25 +728,21 @@ export function DesktopPane({
         client.focusOnClick = true;
         client.qualityLevel = 8;
         client.compressionLevel = 2;
-        client.addEventListener("connect", () => {
-          if (!live) return;
-          failures.current = 0;
-          setConnected(true);
-          setMessage("");
-          stopSizing();
-          // A session started by an earlier version keeps 96 DPI and reports
-          // display_scale 1: its pane is sized in CSS pixels as before.
-          sizing = followDisplaySize({
-            client, container, desktop: true, density: display_scale ?? 1, follow: dynamic_scale === true, maxPixels,
-            resize: (size) => api(path + "/resize", size),
-            onError: () => { if (live) setSizeError(true); },
-            onSuccess: () => { if (live) setSizeError(false); },
-          });
-          sizingRef.current = sizing;
-          input.current?.dispose();
-          channel?.dispose();
+        const syncRetryAndFrame = syncConnection.current;
+        const startInput = () => {
+          let inputLive = true;
+          let cancelComposition;
+          const valid = () => live && inputLive && current.current.visible;
           const connection = desktopInputChannel(() => new WebSocket(runtimeSocketURL(path + "/input")));
-          channel = connection;
+          stopInput = () => {
+            if (retainConnection) input.current?.deactivate();
+            input.current?.dispose();
+            input.current = null;
+            inputLive = false;
+            if (cancelComposition) void cancelComposition.then(connection.dispose, connection.dispose);
+            else connection.dispose();
+            stopInput = undefined;
+          };
           let seenInputContext = false;
           const request = async (value) => {
             if (value.mode !== "cancel" && !valid()) throw new Error("输入实例已切换，请重新点击输入框");
@@ -758,18 +773,24 @@ export function DesktopPane({
               },
               caretRect: native_input ? (session) => request({ mode: "status", session }) : undefined,
               insertComposition: native_input
-                ? (_id, value) => client.orvoRunInput(async () => {
+                ? (_id, value) => {
+                  if (retainConnection && value.mode === "cancel" && !valid()) {
+                    cancelComposition = request(value);
+                    return cancelComposition;
+                  }
+                  return client.orvoRunInput(async () => {
                     const result = await request(value);
                     if (value.mode !== "cancel" && !result.available) {
                       throw new Error("输入位置已失去焦点，请重新点击输入框");
                     }
                     return result;
-                  })
+                  });
+                }
                 : undefined,
               insertText: (text, { committed = false } = {}) => {
                 // A confirmed batch may finish after another pane gains focus.
                 // Both transports here belong to this account and connection.
-                const targetValid = committed ? () => live : valid;
+                const targetValid = committed && !retainConnection ? () => live && inputLive : valid;
                 if (!native_input) return client.orvoPasteContent(Promise.resolve({ text }), undefined, targetValid);
                 return client.orvoRunInput(async (_sendKey, paste) => {
                   if (!targetValid()) throw new Error("输入实例已切换，请重新点击输入框");
@@ -797,21 +818,53 @@ export function DesktopPane({
               tabId: () => `desktop:${account.id}`,
               mode: () => current.current.keyboard,
               isActive: valid,
-              onStatus: (text) => current.current.onStatus?.(text),
-              onFallback: (...args) => current.current.onFallback?.(...args),
+              onStatus: (text) => { if (!retainConnection || valid()) current.current.onStatus?.(text); },
+              onFallback: (...args) => { if (!retainConnection || valid()) current.current.onFallback?.(...args); },
             },
           );
           if (valid() && !document.activeElement?.closest(".chrome")) {
             client.focus();
           }
+        };
+        if (retainConnection) {
+          syncConnection.current = () => {
+            syncRetryAndFrame();
+            const active = current.current.visible;
+            if (!active) {
+              stopInput?.();
+              keys.stop();
+            }
+            client.orvoSetInputActive(active);
+            if (active && sizing && !stopInput) {
+              client.scaleViewport = true;
+              sizing.update();
+              startInput();
+            }
+          };
+          syncConnection.current();
+        }
+        client.addEventListener("connect", () => {
+          if (!live) return;
+          failures.current = 0;
+          setConnected(true);
+          setMessage("");
+          // Older sessions keep 96 DPI and are sized in CSS pixels.
+          sizing = followDisplaySize({
+            client, container, desktop: true, density: display_scale ?? 1, follow: dynamic_scale === true, maxPixels,
+            active: () => !retainConnection || current.current.visible,
+            resize: (size) => api(path + "/resize", size),
+            onError: () => { if (live) setSizeError(true); },
+            onSuccess: () => { if (live) setSizeError(false); },
+          });
+          sizingRef.current = sizing;
+          if (retainConnection) syncConnection.current();
+          else startInput();
         });
         client.addEventListener("disconnect", () => {
+          if (!live) return;
           keys?.stop();
           stopSizing();
-          input.current?.dispose();
-          input.current = null;
-          channel?.dispose();
-          channel = undefined;
+          stopInput?.();
           scheduleRetry("画面已断开");
         });
         client.addEventListener("securityfailure", () => {
@@ -824,15 +877,15 @@ export function DesktopPane({
     return () => {
       live = false;
       clearTimeout(reconnectTimer);
+      syncConnection.current = null;
       stopSizing();
-      input.current?.dispose();
-      input.current = null;
-      channel?.dispose();
+      stopInput?.();
+      if (retainConnection) client?.orvoSetInputActive(false);
       keys?.stop();
       rfb.current = null;
       client?.disconnect();
     };
-  }, [account.id, account.generation, screenVisible, attempt, instancePath, claudeDesktop, maxPixels]);
+  }, [account.id, account.generation, connectScreen, retainConnection, attempt, instancePath, claudeDesktop, maxPixels]);
   return (
     <section
       className="account-desktop-pane"

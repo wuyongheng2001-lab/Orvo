@@ -9,10 +9,11 @@
   white-space: nowrap;
   border: 0;
 }
-.management-content:has(> .plugin-desktop-app) {
+.management-content:has(> .plugin-desktop-app:not([hidden])) {
   padding: 0;
   overflow: hidden;
 }
+.plugin-desktop-app[hidden] { display: none; }
 .claude-desktop-view {
   position: relative;
   display: flex;

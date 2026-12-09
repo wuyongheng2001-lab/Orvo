@@ -127,18 +127,18 @@ export function hostDisplayScale(view = window) {
 // dispose.
 export function followDisplaySize({
   client, container, resize, desktop = false, zoom = () => 1, density, follow = false,
-  maxPixels, onError = () => {}, onSuccess = () => {}, view = window, verifyDelay = 1500,
+  maxPixels, onError = () => {}, onSuccess = () => {}, view = window, verifyDelay = 1500, active = () => true,
 }) {
   let followScreen = follow, disposed = false, verifyTimer, reasserted = -Infinity;
   const reassert = () => {
     const want = sizeSync.target(), shown = client.orvoFramebufferSize;
-    if (disposed || !want || !shown?.width || (shown.width === want.width && shown.height === want.height)) return;
+    if (disposed || !active() || !want || !shown?.width || (shown.width === want.width && shown.height === want.height)) return;
     if (view.performance.now() - reasserted < 3000) return;
     reasserted = view.performance.now();
     sizeSync.retry();
   };
   const update = () => {
-    if (disposed) return;
+    if (disposed || !active()) return;
     sizeSync.update(displayGeometry(container.getBoundingClientRect(), {
       desktop, zoom: zoom(), density, maxPixels,
       hostScale: followScreen ? hostDisplayScale(view) : 1,
@@ -169,7 +169,7 @@ export function followDisplaySize({
   const unwatch = watchPixelRatio(() => {
     // Rescale the current frame for the new screen at once; the guest's
     // frame for it follows.
-    if (!disposed) client.scaleViewport = true;
+    if (!disposed && active()) client.scaleViewport = true;
     update();
   }, view);
   update();

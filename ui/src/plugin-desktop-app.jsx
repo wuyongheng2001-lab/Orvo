@@ -19,7 +19,7 @@ export const desktopAppPath = (plugin, app) =>
 // PluginDesktopApp is a vendor's application that a plugin runs in the
 // environment: installed from the vendor's source at its latest release,
 // updated from here, and shown in a display of its own.
-export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refreshSignal = 0, onRunningChange, onSessionAction, sessionAction, onInstanceChange, status, uploads = [], visible = true, keyboard, systemClipboard = true,
+export function PluginDesktopApp({ plugin, app, titleId, hidden = false, autoStart = true, refreshSignal = 0, onRunningChange, onSessionAction, sessionAction, onInstanceChange, status, uploads = [], visible = true, keyboard, systemClipboard = true,
   onStatus, onFallback, onConfirm, onDetails, onProjectOpened, agentCLI = false, onRunCLI }) {
   const tr = useTranslation();
   const displayTitle = app.title;
@@ -154,14 +154,14 @@ export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refre
   }, [status?.job, jobID]);
   // The instance ID comes from this application's own status, which the
   // workbench answers only for the plugin and app in this view's path.
-  const runningInstance = state?.running && status?.vm_running && state.id ? state.id : "";
+  const runningInstance = !hidden && state?.running && status?.vm_running && state.id ? state.id : "";
   const instanceReport = useRef(onInstanceChange);
   instanceReport.current = onInstanceChange;
   useEffect(() => {
     instanceReport.current?.(runningInstance);
     return () => instanceReport.current?.("");
   }, [runningInstance]);
-  const appUploads = uploads.filter((item) => state?.id && item.desktop === state.id);
+  const appUploads = uploads.filter((item) => !hidden && state?.id && item.desktop === state.id);
   const directoryRequest = appUploads.find((item) => item.directory && item.id !== closedChooser);
   const update = async () => {
     if (state?.running && !await onConfirm({ title: tr("更新 {0}？", displayTitle), body: tr("请先保存应用内的工作。更新会关闭应用，安装官方最新版本后重新打开；登录与设置继续保留。"), confirm: tr("更新应用") })) return;
@@ -173,7 +173,7 @@ export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refre
   };
   const visibleError = error || state?.error || "";
   return (
-    <section className="claude-desktop-view plugin-desktop-app" aria-label={displayTitle}>
+    <section className="claude-desktop-view plugin-desktop-app" hidden={hidden} aria-label={displayTitle}>
       <h1 id={titleId} className="sr-only" tabIndex={-1}>{displayTitle}</h1>
       {agentCLI && state?.running && <AgentCLI agent={app.id} status={status} visible={visible} onDetails={onDetails} onRun={onRunCLI} compact />}
       {!nativeAvailable() && <BrowserUploads requests={appUploads} onStatus={onStatus} />}
@@ -219,6 +219,7 @@ export function PluginDesktopApp({ plugin, app, titleId, autoStart = true, refre
               closeLabel="关闭应用"
               visible={visible}
               windowVisible={windowVisible}
+              retainConnection={agentCLI}
               focused
               onFocus={() => {}}
               keyboard={keyboard}

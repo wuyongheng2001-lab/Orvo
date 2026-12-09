@@ -1,5 +1,10 @@
 export const BUILTIN_AGENT_PLUGIN = "orvo";
 
+// Keep the selected desktop plus at most two previously used desktop viewers.
+export function rememberAgentDesktop(recent, key) {
+  return recent[0] === key ? recent : [key, ...recent.filter(item => item !== key)].slice(0, 3);
+}
+
 // Definitions remain available when hidden; visibility never changes installs.
 export const desktopAgents = Object.freeze([
   {

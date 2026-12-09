@@ -147,6 +147,9 @@ export default class RFB extends EventTargetMixin {
 
         this._supportsContinuousUpdates = false;
         this._enabledContinuousUpdates = false;
+        this._orvoFramebufferPaused = false;
+        this._orvoContinuousPausing = false;
+        this._orvoFrameRequested = false;
 
         this._supportsSetDesktopSize = false;
         this._screenID = 0;
@@ -362,6 +365,31 @@ export default class RFB extends EventTargetMixin {
     // The guest's framebuffer size. Another viewer or a restarted display may
     // leave it different from the size this viewer requested.
     get orvoFramebufferSize() { return { width: this._fbWidth, height: this._fbHeight }; }
+
+    // Retained Agent views keep their canvas and connection while hidden.
+    orvoSetFramebufferPaused(paused) {
+        if (this._orvoFramebufferPaused === paused) return;
+        this._orvoFramebufferPaused = paused;
+        if (this._rfbConnectionState !== 'connected' || this._orvoContinuousPausing) return;
+        if (paused) {
+            if (this._enabledContinuousUpdates) {
+                this._orvoContinuousPausing = true;
+                RFB.messages.enableContinuousUpdates(this._sock, false, 0, 0,
+                                                     this._fbWidth, this._fbHeight);
+            }
+        } else if (this._supportsContinuousUpdates) {
+            this._enabledContinuousUpdates = true;
+            this._updateContinuousUpdates();
+        } else {
+            this._orvoRequestFrame(true);
+        }
+    }
+
+    _orvoRequestFrame(incremental) {
+        if (this._orvoFramebufferPaused || this._orvoFrameRequested) return;
+        this._orvoFrameRequested = true;
+        RFB.messages.fbUpdateRequest(this._sock, incremental, 0, 0, this._fbWidth, this._fbHeight);
+    }
 
     get scaleViewport() { return this._scaleViewport; }
     set scaleViewport(scale) {
@@ -2320,6 +2348,7 @@ export default class RFB extends EventTargetMixin {
 
         RFB.messages.pixelFormat(this._sock, this._fbDepth, true);
         this._sendEncodings();
+        this._orvoFrameRequested = true;
         RFB.messages.fbUpdateRequest(this._sock, false, 0, 0, this._fbWidth, this._fbHeight);
 
         this._updateConnectionState('connected');
@@ -2675,9 +2704,9 @@ export default class RFB extends EventTargetMixin {
         switch (msgType) {
             case 0:  // FramebufferUpdate
                 ret = this._framebufferUpdate();
-                if (ret && !this._enabledContinuousUpdates) {
-                    RFB.messages.fbUpdateRequest(this._sock, true, 0, 0,
-                                                 this._fbWidth, this._fbHeight);
+                if (ret) {
+                    this._orvoFrameRequested = false;
+                    if (!this._enabledContinuousUpdates) this._orvoRequestFrame(true);
                 }
                 return ret;
 
@@ -2698,13 +2727,15 @@ export default class RFB extends EventTargetMixin {
                 first = !this._supportsContinuousUpdates;
                 this._supportsContinuousUpdates = true;
                 this._enabledContinuousUpdates = false;
-                if (first) {
+                // The acknowledgement may arrive after another foreground switch.
+                if ((first || this._orvoContinuousPausing) && !this._orvoFramebufferPaused) {
+                    this._orvoContinuousPausing = false;
                     this._enabledContinuousUpdates = true;
                     this._updateContinuousUpdates();
                     Log.Info("Enabling continuous updates.");
                 } else {
-                    // FIXME: We need to send a framebufferupdaterequest here
-                    // if we add support for turning off continuous updates
+                    this._orvoContinuousPausing = false;
+                    this._orvoRequestFrame(true);
                 }
                 return true;
 
@@ -3100,7 +3131,7 @@ export default class RFB extends EventTargetMixin {
     }
 
     _updateContinuousUpdates() {
-        if (!this._enabledContinuousUpdates) { return; }
+        if (!this._enabledContinuousUpdates || this._orvoFramebufferPaused || this._orvoContinuousPausing) { return; }
 
         RFB.messages.enableContinuousUpdates(this._sock, true, 0, 0,
                                              this._fbWidth, this._fbHeight);
