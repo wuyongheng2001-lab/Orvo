@@ -2214,7 +2214,6 @@ function App() {
                     agentCLI={agent}
                     systemDesktop={systemDesktop}
                     desktopQuality={desktopQuality}
-                    onDesktopQualityChange={(quality) => persist("orvo-desktop-quality", quality, setDesktopQuality)}
                     onShareFolder={systemDesktop && status?.ready && !isRemoteClient() ? () => setProjectDialog({ mode: "desktop-share" }) : undefined}
                     onRunCLI={runAgentCLI}
                     autoStart={!agent && !systemDesktop && !pluginDesktopStopped[page.key]}
@@ -2637,6 +2636,8 @@ function App() {
           status={status}
           workspace={workspace}
           initialSection={settingsSection}
+          desktopQuality={desktopQuality}
+          onDesktopQualityChange={(quality) => persist("orvo-desktop-quality", quality, setDesktopQuality)}
           onClose={() => setSettingsOpen(false)}
           onSaved={refreshSettings}
           onConfirm={confirm}

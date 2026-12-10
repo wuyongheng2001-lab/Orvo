@@ -113,6 +113,8 @@ export function SettingsPanel({
   onSaved,
   onConfirm,
   initialSection = "keyboard",
+  desktopQuality,
+  onDesktopQualityChange,
 }) {
   const tr = useTranslation();
   const activeWorkspace = workspace || status?.workspace || current.workspace || status?.projects?.[0] || "";
@@ -328,7 +330,7 @@ export function SettingsPanel({
       </aside>
       <div className="settings-main">
         <div className={section === "archived-sessions" ? "settings-content settings-content--archives" : "settings-content"} ref={contentRef}>
-          {section === "appearance" && <AppearanceSettings />}
+          {section === "appearance" && <AppearanceSettings desktopQuality={desktopQuality} onDesktopQualityChange={onDesktopQualityChange} />}
           {section === "notifications" && <NotificationSettings />}
           {section === "about" && <AboutSettings />}
           {section === "vault" && <PasswordVaultSettings onConfirm={onConfirm} onDirty={setAccountDirty} />}

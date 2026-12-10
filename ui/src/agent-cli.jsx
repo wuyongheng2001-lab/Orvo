@@ -5,7 +5,7 @@ import { SafetyMessage } from "./safety-message";
 import { useTranslation } from "./interface-language.mjs";
 import { isVMLifecycleJobRunning } from "./plugin-desktop-app-state.mjs";
 
-export function AgentCLI({ agent, status, visible = true, onDetails, onRun, compact = false, children }) {
+export function AgentCLI({ agent, status, visible = true, onDetails, onRun, compact = false }) {
   const tr = useTranslation();
   const [state, setState] = useState(null);
   const [error, setError] = useState("");
@@ -62,7 +62,6 @@ export function AgentCLI({ agent, status, visible = true, onDetails, onRun, comp
     <div className="agent-install-card-title"><Terminal size={19} aria-hidden="true" /><h3>{tr("命令行工具")}</h3>
       <button className="icon-button" disabled={!canRead || busy} aria-label={tr("刷新 CLI 状态")} title={tr("刷新 CLI 状态")} onClick={refresh}><RefreshCw size={14} /></button>
     </div>
-    <p className="agent-cli-version">{state?.name || "CLI"}{state?.version ? ` · ${state.version}` : state?.installed ? ` · ${tr("已安装")}` : ""}</p>
     {failure && <p className="error-message" role="alert"><SafetyMessage message={failure} /></p>}
     <div className="desktop-actions">
       {busy ? <><span role="status"><LoaderCircle className="spin" size={15} />{tr("正在安装 CLI…")}</span><button className="quiet-button" onClick={onDetails}>{tr("操作详情")}</button></>
@@ -71,6 +70,5 @@ export function AgentCLI({ agent, status, visible = true, onDetails, onRun, comp
       {failure && !busy && <button className="quiet-button" disabled={!canRead} onClick={refresh}>{tr("重新检测")}</button>}
       {!state && !failure && canRead && !busy && <span role="status">{tr("正在读取状态…")}</span>}
     </div>
-    {children}
   </section>;
 }

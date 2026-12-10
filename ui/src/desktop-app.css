@@ -62,14 +62,6 @@
   background: var(--chrome);
 }
 .linux-desktop-toolbar strong { margin-inline-end: auto; font-size: 13px; }
-.desktop-quality-select {
-  min-height: 34px;
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--paper);
-  color: var(--ink);
-}
 .plugin-desktop-app:fullscreen { background: var(--paper); }
 .desktop-empty {
   display: flex;
@@ -102,7 +94,7 @@
 .agent-install-card-title h3 {font-size:15px;margin:0;}
 .agent-install-card-title > button {margin-inline-start:auto;}
 .agent-install-card .desktop-actions {justify-content:flex-start;margin-top:12px;}
-.agent-install-note,.agent-cli-version {color:var(--muted);font-size:13px;overflow-wrap:anywhere;}
+.agent-install-note {color:var(--muted);font-size:13px;overflow-wrap:anywhere;}
 .agent-install-card .agent-install-note {margin-top:10px;}
 .agent-install-card [role="status"] {display:inline-flex;align-items:center;gap:6px;font-size:13px;}
 .agent-cli.compact {display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;flex:none;border-radius:0;border-width:0 0 1px;padding:8px 14px;text-align:start;}

@@ -21,7 +21,7 @@ export const desktopAppPath = (plugin, app) =>
 // updated from here, and shown in a display of its own.
 export function PluginDesktopApp({ plugin, app, titleId, hidden = false, autoStart = true, refreshSignal = 0, onRunningChange, onSessionAction, sessionAction, onInstanceChange, status, uploads = [], visible = true, keyboard, systemClipboard = true,
   onStatus, onFallback, onConfirm, onDetails, onErrorDetails, onProjectOpened, agentCLI = false, onRunCLI, systemDesktop = false, onShareFolder,
-  desktopQuality, onDesktopQualityChange }) {
+  desktopQuality }) {
   const tr = useTranslation();
   const displayTitle = systemDesktop ? tr("Linux 桌面") : app.title;
   const path = desktopAppPath(plugin, app.id);
@@ -198,14 +198,7 @@ export function PluginDesktopApp({ plugin, app, titleId, hidden = false, autoSta
     <FolderOpen size={16} aria-hidden="true" />{tr("共享本机文件夹")}
   </button>;
   const windowsDesktop = isWindows && nativeAvailable();
-  const adjustableQuality = windowsDesktop && (systemDesktop || agentCLI);
-  const sharp = adjustableQuality && desktopQuality === "sharp";
-  const desktopQualityControl = adjustableQuality && (
-    <select className="desktop-quality-select" aria-label={tr("桌面画质")} value={desktopQuality} onChange={event => onDesktopQualityChange(event.target.value)}>
-      <option value="smooth">{tr("流畅模式")}</option>
-      <option value="sharp">{tr("清晰模式")}</option>
-    </select>
-  );
+  const sharp = (systemDesktop || agentCLI) && desktopQuality === "sharp";
   let visibleError = error || state?.error;
   if (!visibleError && state?.failed) {
     visibleError = state.failure_reason === "oom-kill"
@@ -217,17 +210,12 @@ export function PluginDesktopApp({ plugin, app, titleId, hidden = false, autoSta
       <h1 id={titleId} className="sr-only" tabIndex={-1}>{displayTitle}</h1>
       {systemDesktop && desktopReady && <header className="linux-desktop-toolbar">
         <strong>{displayTitle}</strong>
-        {desktopQualityControl}
         {shareFolder}
         <button className="icon-button" aria-label={tr("重新连接桌面")} title={tr("重新连接桌面")} onClick={() => setReconnect(n => n + 1)}><RefreshCw size={16} /></button>
         <button className="icon-button" aria-label={tr("切换桌面全屏")} title={tr("切换桌面全屏")} onClick={fullscreen}><Maximize size={16} /></button>
         <button disabled={sessionBusy} onClick={stopDesktop}><Power size={15} />{tr("停止桌面")}</button>
       </header>}
-      {agentCLI && state?.running && (
-        <AgentCLI agent={app.id} status={status} visible={visible} onDetails={onDetails} onRun={onRunCLI} compact>
-          {desktopReady && desktopQualityControl}
-        </AgentCLI>
-      )}
+      {agentCLI && state?.running && <AgentCLI agent={app.id} status={status} visible={visible} onDetails={onDetails} onRun={onRunCLI} compact />}
       {!nativeAvailable() && <BrowserUploads requests={appUploads} onStatus={onStatus} />}
       {directoryRequest && status && <ProjectDialog
         key={directoryRequest.id}

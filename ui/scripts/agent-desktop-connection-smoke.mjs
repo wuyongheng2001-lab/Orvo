@@ -1,7 +1,7 @@
 // Run against the UI development server. The guest is a small RFB fixture.
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
-import { createWorkbench } from "./workbench-fixture.mjs";
+import { chooseInline, createWorkbench } from "./workbench-fixture.mjs";
 
 const agents = new Map(["codex", "opencode", "cursor", "antigravity", "linux-desktop"].map((id, index) => [id, {
   id: String(index + 1).repeat(24), opens: 0, closes: 0, statusReads: 0, running: true,
@@ -64,6 +64,7 @@ const fixture = await createWorkbench({ deviceScaleFactor: 2, waitForReady: fals
     if (["warning", "error"].includes(message.type())) diagnostics.push(message.text());
   });
   Object.assign(state.status, { vm_running: true, ready: true, account_desktops_supported: false, keyboard: "native" });
+  for (const cli of Object.values(state.agentCLIs)) Object.assign(cli, { installed: true, version: "fixture-cli-version" });
   state.status.job = { id: "vm-start", kind: "start", running: false, log: "Previous VM startup log" };
   await page.route(/\/api\/desktop-apps\/orvo(?:-system)?\/[^/]+\/(status|vnc-credentials|resize|stop)$/, route => {
     const [id, action] = new URL(route.request().url()).pathname.split("/").slice(-2);
@@ -155,10 +156,22 @@ try {
     return width > previousWidth && (width * height > 1920 * 1080) === larger;
   });
   const desktopQuality = page.getByRole("combobox", { name: "桌面画质", exact: true });
+  const openAppearance = async () => {
+    await page.getByRole("button", { name: /^设置/ }).click();
+    await page.getByRole("button", { name: "外观", exact: true }).click();
+    await desktopQuality.waitFor();
+  };
+  const back = page.getByRole("button", { name: "返回工作台", exact: true });
+  const cliTools = page.getByRole("region", { name: "命令行工具", exact: true });
   await select("Codex");
-  assert.equal(await desktopQuality.inputValue(), "smooth");
+  await cliTools.getByRole("button", { name: "运行 CLI", exact: true }).waitFor();
+  assert.equal(await cliTools.getByText(/fixture-cli-version/).count(), 0);
+  assert.equal(await desktopQuality.count(), 0);
+  await openAppearance();
+  assert.equal(await desktopQuality.getAttribute("value"), "smooth");
   const backgroundSizes = opencode.sizes.length;
-  await Promise.all([waitForSize("codex", true), desktopQuality.selectOption("sharp")]);
+  await chooseInline(desktopQuality, "sharp");
+  await Promise.all([waitForSize("codex", true), back.click()]);
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("orvo-desktop-quality"))), "sharp");
   assert.equal(opencode.sizes.length, backgroundSizes, "changing quality must keep background displays idle");
   assert.deepEqual([codex.opens, codex.closes], [1, 0], "changing quality must preserve the VNC connection");
@@ -167,16 +180,19 @@ try {
   await page.getByRole("button", { name: "打开 Linux 桌面", exact: true }).click();
   await Promise.all([waitForSize("linux-desktop", true), page.getByRole("button", { name: "进入桌面", exact: true }).click()]);
   await pixel("Linux 桌面", linux.frame);
-  assert.equal(await desktopQuality.inputValue(), "sharp");
+  assert.equal(await desktopQuality.count(), 0);
   await Promise.all([waitForSize("linux-desktop", true, linux.sizes.at(-1).width), page.setViewportSize({ width: 1920, height: 1020 })]);
   const paneSize = await page.locator('.plugin-desktop-app[aria-label="Linux 桌面"] .account-desktop-screen').boundingBox();
   const physicalSize = linux.sizes.at(-1);
   assert.ok(Math.abs(physicalSize.width - paneSize.width * 2) < 2);
   assert.ok(Math.abs(physicalSize.height - paneSize.height * 2) < 2);
-  await Promise.all([waitForSize("linux-desktop", false), desktopQuality.selectOption("smooth")]);
+  await openAppearance();
+  assert.equal(await desktopQuality.getAttribute("value"), "sharp");
+  await chooseInline(desktopQuality, "smooth");
+  await Promise.all([waitForSize("linux-desktop", false), back.click()]);
   assert.deepEqual([linux.opens, linux.closes], [1, 0]);
   await select("Codex");
-  assert.equal(await desktopQuality.inputValue(), "smooth");
+  assert.equal(await desktopQuality.count(), 0);
 
   await page.getByRole("button", { name: "打开 Tailscale", exact: true }).click();
   await page.locator(".plugin-desktop-app:not([hidden])").waitFor({ state: "hidden" });
@@ -242,12 +258,14 @@ try {
   codex.error = "操作 Codex失败：桌面会话仍在关闭。等桌面退出后再打开。";
   codex.log = "Codex service is deactivating";
   await select("Codex");
+  await cliTools.getByRole("button", { name: "运行 CLI", exact: true }).waitFor();
+  assert.equal(await cliTools.getByText(/fixture-cli-version/).count(), 0);
   await page.getByRole("alert").getByRole("button", { name: "操作详情", exact: true }).click();
   const details = page.getByRole("dialog", { name: "操作详情" });
   await details.getByText(codex.log, { exact: true }).waitFor();
   assert.equal(await details.getByText("Previous VM startup log", { exact: true }).count(), 0);
   assert.deepEqual(errors, []);
-  console.log("PASS: shared desktop quality, cached frames, update pause/resume, input isolation, eviction, explicit close and app failure details");
+  console.log("PASS: shared quality in settings, hidden CLI version text, cached frames, update pause/resume, input isolation, eviction, explicit close and app failure details");
   console.table(times);
 } catch (error) {
   console.error(await fixture.page.locator(".plugin-desktop-app:not([hidden])").allTextContents());

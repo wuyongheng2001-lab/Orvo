@@ -647,7 +647,7 @@ function ThemeLibrary({ appearance, update, saving, onError }) {
     </section>
   );
 }
-export function AppearanceSettings() {
+export function AppearanceSettings({ desktopQuality, onDesktopQualityChange }) {
   const tr = useTranslation();
   const { appearance, theme, variant, loading, saving, error, update, retry } =
     useAppearance();
@@ -802,6 +802,14 @@ export function AppearanceSettings() {
         </div>
         <h4>{tr("显示与交互")}</h4>
         <div className="settings-card">
+          {isWindows && nativeAvailable() && (
+            <SettingRow label={tr("桌面画质")}>
+              <InlineSelect aria-label={tr("桌面画质")} value={desktopQuality} onValueChange={onDesktopQualityChange}>
+                <option value="smooth">{tr("流畅模式")}</option>
+                <option value="sharp">{tr("清晰模式")}</option>
+              </InlineSelect>
+            </SettingRow>
+          )}
           <SettingRow label={tr("使用指针光标")}>
             <label className="appearance-switch">
               <input
