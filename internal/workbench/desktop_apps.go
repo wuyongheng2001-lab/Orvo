@@ -178,6 +178,7 @@ type desktopAppOp struct {
 	running bool
 	message string
 	err     string
+	log     string
 	cancel  context.CancelFunc
 	done    chan struct{}
 }
@@ -197,17 +198,17 @@ type desktopAppOpManager struct {
 	closed bool
 }
 
-func (m *desktopAppOpManager) snapshot(appID string) (busy bool, action, message, errText string) {
+func (m *desktopAppOpManager) snapshot(appID string) (busy bool, action, message, errText, log string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	op := m.ops[appID]
 	if op == nil {
-		return false, "", "", ""
+		return false, "", "", "", ""
 	}
 	if op.running {
-		return true, op.action, op.message, ""
+		return true, op.action, op.message, "", ""
 	}
-	return false, "", "", op.err
+	return false, "", "", op.err, op.log
 }
 
 func (m *desktopAppOpManager) clearError(appID string) {
@@ -215,6 +216,7 @@ func (m *desktopAppOpManager) clearError(appID string) {
 	defer m.mu.Unlock()
 	if op := m.ops[appID]; op != nil && !op.running {
 		op.err = ""
+		op.log = ""
 	}
 }
 
@@ -230,6 +232,7 @@ func (m *desktopAppOpManager) cancelAndWait(appID string) {
 			done = op.done
 		} else {
 			op.err = ""
+			op.log = ""
 		}
 	}
 	m.mu.Unlock()
@@ -248,6 +251,7 @@ func (m *desktopAppOpManager) cancelAll() {
 		}
 		if !op.running {
 			op.err = ""
+			op.log = ""
 		}
 	}
 }
@@ -348,6 +352,10 @@ func (m *desktopAppOpManager) start(s *Server, target desktopAppTarget, action s
 		op.message = ""
 		if runErr != nil && !errors.Is(runErr, context.Canceled) {
 			op.err = usererror.Display(jobName("desktop-app-"+action), runErr, "仍无法处理时，"+failureHelp).Error()
+			var failure *desktopAppExecutionError
+			if errors.As(runErr, &failure) {
+				op.log = failure.log
+			}
 			diagnostics.Log("error", "desktop-app", fmt.Sprintf("%s %s: %v", target.id, action, runErr))
 		} else {
 			op.err = ""
@@ -371,6 +379,7 @@ type desktopAppState struct {
 	Action  string `json:"action,omitempty"`
 	Message string `json:"message,omitempty"`
 	Error   string `json:"error,omitempty"`
+	Log     string `json:"log,omitempty"`
 }
 
 const desktopAppSnapshot = `python3 -I - %s <<'APP_STATE'
@@ -445,7 +454,7 @@ func (s *Server) desktopApp(w http.ResponseWriter, r *http.Request) {
 		if state.Running {
 			s.desktopAppOps.clearError(target.id)
 		}
-		state.Busy, state.Action, state.Message, state.Error = s.desktopAppOps.snapshot(target.id)
+		state.Busy, state.Action, state.Message, state.Error, state.Log = s.desktopAppOps.snapshot(target.id)
 		jsonReply(w, state)
 		return
 	case "vnc":
@@ -594,7 +603,7 @@ func (s *Server) runDesktopAppSupport(ctx context.Context, t desktopAppTarget) e
 			_, _ = s.guest(cleanup, "sudo systemctl stop "+unit+".service")
 			return ctx.Err()
 		}
-		return executionFailure("准备 "+t.app.Title, err, output.String())
+		return desktopAppExecutionFailure("准备 "+t.app.Title, err, output.String())
 	}
 	return nil
 }
@@ -621,7 +630,23 @@ func (s *Server) runDesktopApp(ctx context.Context, t desktopAppTarget, action s
 		if bytes.Contains(output.Bytes(), []byte("应用程序缺失")) {
 			return errors.New(t.app.Title + " 的程序缺失，请点击“更新 / 修复安装”")
 		}
-		return executionFailure("操作 "+t.app.Title, errors.Join(ctx.Err(), err), output.String())
+		return desktopAppExecutionFailure("操作 "+t.app.Title, err, output.String())
 	}
 	return nil
+}
+
+type desktopAppExecutionError struct {
+	error
+	log string
+}
+
+func (e *desktopAppExecutionError) Unwrap() error { return e.error }
+
+func desktopAppExecutionFailure(action string, err error, output string) error {
+	log := strings.TrimSpace(diagnostics.Redact(output))
+	const maxLogBytes = 4096
+	if len(log) > maxLogBytes {
+		log = strings.ToValidUTF8(log[len(log)-maxLogBytes:], "")
+	}
+	return &desktopAppExecutionError{error: executionFailure(action, err, output), log: log}
 }

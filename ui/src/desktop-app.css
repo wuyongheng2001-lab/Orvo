@@ -62,6 +62,14 @@
   background: var(--chrome);
 }
 .linux-desktop-toolbar strong { margin-inline-end: auto; font-size: 13px; }
+.desktop-quality-select {
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+}
 .plugin-desktop-app:fullscreen { background: var(--paper); }
 .desktop-empty {
   display: flex;

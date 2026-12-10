@@ -6,6 +6,19 @@
 # long as the unit is starting or running; the unit's TimeoutStartSec is the
 # limit on a start that has not become ready.
 
+# A window can close on its own before systemd has drained the old service.
+# Recreating a transient unit under the same name during that stop fails.
+desktop_wait_for_stop() {
+  local unit=$1 deadline=$((SECONDS + 20))
+  while [[ $(systemctl is-active "$unit" 2>/dev/null || :) == deactivating ]]; do
+    if (( SECONDS >= deadline )); then
+      printf '%s\n' 'Desktop session is still stopping' >&2
+      return 1
+    fi
+    sleep .1
+  done
+}
+
 # desktop_start RUNTIME UNIT COMMAND...
 # Runs COMMAND, which starts UNIT and returns once the unit is ready or has
 # failed (systemctl start or systemd-run without --no-block). Hands this

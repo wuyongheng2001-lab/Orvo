@@ -5,7 +5,7 @@ import { SafetyMessage } from "./safety-message";
 import { useTranslation } from "./interface-language.mjs";
 import { isVMLifecycleJobRunning } from "./plugin-desktop-app-state.mjs";
 
-export function AgentCLI({ agent, status, visible = true, onDetails, onRun, compact = false }) {
+export function AgentCLI({ agent, status, visible = true, onDetails, onRun, compact = false, children }) {
   const tr = useTranslation();
   const [state, setState] = useState(null);
   const [error, setError] = useState("");
@@ -71,5 +71,6 @@ export function AgentCLI({ agent, status, visible = true, onDetails, onRun, comp
       {failure && !busy && <button className="quiet-button" disabled={!canRead} onClick={refresh}>{tr("重新检测")}</button>}
       {!state && !failure && canRead && !busy && <span role="status">{tr("正在读取状态…")}</span>}
     </div>
+    {children}
   </section>;
 }

@@ -20,7 +20,8 @@ export const desktopAppPath = (plugin, app) =>
 // environment: installed from the vendor's source at its latest release,
 // updated from here, and shown in a display of its own.
 export function PluginDesktopApp({ plugin, app, titleId, hidden = false, autoStart = true, refreshSignal = 0, onRunningChange, onSessionAction, sessionAction, onInstanceChange, status, uploads = [], visible = true, keyboard, systemClipboard = true,
-  onStatus, onFallback, onConfirm, onDetails, onProjectOpened, agentCLI = false, onRunCLI, systemDesktop = false, onShareFolder }) {
+  onStatus, onFallback, onConfirm, onDetails, onErrorDetails, onProjectOpened, agentCLI = false, onRunCLI, systemDesktop = false, onShareFolder,
+  desktopQuality, onDesktopQualityChange }) {
   const tr = useTranslation();
   const displayTitle = systemDesktop ? tr("Linux 桌面") : app.title;
   const path = desktopAppPath(plugin, app.id);
@@ -196,18 +197,37 @@ export function PluginDesktopApp({ plugin, app, titleId, hidden = false, autoSta
   const shareFolder = onShareFolder && <button className="quiet-button" onClick={onShareFolder}>
     <FolderOpen size={16} aria-hidden="true" />{tr("共享本机文件夹")}
   </button>;
-  const visibleError = error || state?.error || "";
+  const windowsDesktop = isWindows && nativeAvailable();
+  const adjustableQuality = windowsDesktop && (systemDesktop || agentCLI);
+  const sharp = adjustableQuality && desktopQuality === "sharp";
+  const desktopQualityControl = adjustableQuality && (
+    <select className="desktop-quality-select" aria-label={tr("桌面画质")} value={desktopQuality} onChange={event => onDesktopQualityChange(event.target.value)}>
+      <option value="smooth">{tr("流畅模式")}</option>
+      <option value="sharp">{tr("清晰模式")}</option>
+    </select>
+  );
+  let visibleError = error || state?.error;
+  if (!visibleError && state?.failed) {
+    visibleError = state.failure_reason === "oom-kill"
+      ? tr("环境内存不足，{0} 已被系统关闭。请在设置中检查计算资源后重新打开。", displayTitle)
+      : tr("{0} 未能启动。可重新打开，或点“更新应用”安装官方最新版本；仍失败时可能需要升级插件。", displayTitle);
+  }
   return (
     <section ref={root} className="claude-desktop-view plugin-desktop-app" hidden={hidden} aria-label={displayTitle}>
       <h1 id={titleId} className="sr-only" tabIndex={-1}>{displayTitle}</h1>
       {systemDesktop && desktopReady && <header className="linux-desktop-toolbar">
         <strong>{displayTitle}</strong>
+        {desktopQualityControl}
         {shareFolder}
         <button className="icon-button" aria-label={tr("重新连接桌面")} title={tr("重新连接桌面")} onClick={() => setReconnect(n => n + 1)}><RefreshCw size={16} /></button>
         <button className="icon-button" aria-label={tr("切换桌面全屏")} title={tr("切换桌面全屏")} onClick={fullscreen}><Maximize size={16} /></button>
         <button disabled={sessionBusy} onClick={stopDesktop}><Power size={15} />{tr("停止桌面")}</button>
       </header>}
-      {agentCLI && state?.running && <AgentCLI agent={app.id} status={status} visible={visible} onDetails={onDetails} onRun={onRunCLI} compact />}
+      {agentCLI && state?.running && (
+        <AgentCLI agent={app.id} status={status} visible={visible} onDetails={onDetails} onRun={onRunCLI} compact>
+          {desktopReady && desktopQualityControl}
+        </AgentCLI>
+      )}
       {!nativeAvailable() && <BrowserUploads requests={appUploads} onStatus={onStatus} />}
       {directoryRequest && status && <ProjectDialog
         key={directoryRequest.id}
@@ -223,12 +243,10 @@ export function PluginDesktopApp({ plugin, app, titleId, hidden = false, autoSta
           await onProjectOpened?.(workspace);
         }}
       />}
-      {(visibleError || state?.failed) && (
+      {visibleError && (
         <div className="connection-banner" role="alert">
-          <SafetyMessage message={visibleError || (state?.failure_reason === "oom-kill"
-            ? tr("环境内存不足，{0} 已被系统关闭。请在设置中检查计算资源后重新打开。", displayTitle)
-            : tr("{0} 未能启动。可重新打开，或点“更新应用”安装官方最新版本；仍失败时可能需要升级插件。", displayTitle))} />
-          {onDetails && <button onClick={onDetails}>{tr("操作详情")}</button>}
+          <SafetyMessage message={visibleError} />
+          {onErrorDetails && <button onClick={() => onErrorDetails({ title: displayTitle, error: visibleError, log: error ? "" : state?.log })}>{tr("操作详情")}</button>}
         </div>
       )}
       {progressMessage && (
@@ -256,7 +274,7 @@ export function PluginDesktopApp({ plugin, app, titleId, hidden = false, autoSta
               focused
               onFocus={() => {}}
               keyboard={keyboard}
-              maxPixels={isWindows && nativeAvailable() ? 1920 * 1080 : undefined}
+              maxPixels={windowsDesktop ? (sharp ? 3840 * 2160 : 1920 * 1080) : undefined}
               systemClipboard={systemClipboard}
               onStatus={onStatus}
               onFallback={onFallback}

@@ -65,13 +65,17 @@ export function watchPixelRatio(changed, view = window, { interval = 1000 } = {}
 // Serialize guest changes: a slow old request must finish before the newest
 // size is applied. Failed changes get bounded retries even without another
 // window resize. Disposing never starts another request.
-export function displaySizeSync(resize, { onError = () => {}, onSuccess = () => {}, delay = 160 } = {}) {
+export function displaySizeSync(resize, { onError = () => {}, onSuccess = () => {}, delay = 160, debounce = false, active = () => true } = {}) {
   let desired, applied = "", timer, busy = false, disposed = false, retries = 0;
   const key = (size) => size ? `${size.width}x${size.height}@${size.scale ?? ""}` : "";
   const schedule = (ms) => { clearTimeout(timer); timer = setTimeout(apply, ms); };
   async function apply() {
     timer = null;
     if (disposed || busy || !desired || key(desired) === applied) return;
+    if (!active()) {
+      desired = null;
+      return;
+    }
     const target = desired;
     let retryDelay;
     busy = true;
@@ -98,8 +102,7 @@ export function displaySizeSync(resize, { onError = () => {}, onSuccess = () => 
     update(size) {
       if (disposed || !size || key(size) === key(desired)) return;
       desired = size;
-      // Replace a retry timer, but let an ordinary resize tick fire during a drag.
-      if (!busy && (timer == null || retries > 0)) schedule(delay);
+      if (!busy && (debounce || timer == null || retries > 0)) schedule(delay);
       retries = 0;
     },
     retry() { if (!disposed) { applied = ""; retries = 0; schedule(0); } },
@@ -127,7 +130,7 @@ export function hostDisplayScale(view = window) {
 // dispose.
 export function followDisplaySize({
   client, container, resize, desktop = false, zoom = () => 1, density, follow = false,
-  maxPixels, onError = () => {}, onSuccess = () => {}, view = window, verifyDelay = 1500, active = () => true,
+  getMaxPixels, onError = () => {}, onSuccess = () => {}, view = window, verifyDelay = 1500, active = () => true,
 }) {
   let followScreen = follow, disposed = false, verifyTimer, reasserted = -Infinity;
   const reassert = () => {
@@ -140,7 +143,7 @@ export function followDisplaySize({
   const update = () => {
     if (disposed || !active()) return;
     sizeSync.update(displayGeometry(container.getBoundingClientRect(), {
-      desktop, zoom: zoom(), density, maxPixels,
+      desktop, zoom: zoom(), density, maxPixels: getMaxPixels?.(),
       hostScale: followScreen ? hostDisplayScale(view) : 1,
       pixelRatio: followScreen ? view.devicePixelRatio : undefined,
     }));
@@ -154,6 +157,8 @@ export function followDisplaySize({
       }
     },
     {
+      active,
+      debounce: Boolean(getMaxPixels),
       onError,
       onSuccess: () => {
         onSuccess();

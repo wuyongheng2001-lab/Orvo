@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 	"github.com/wuyongheng2001-lab/Orvo/internal/hostbridge"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 )
 
 func TestDesktopAppInstanceIsNeutralAndStable(t *testing.T) {
@@ -427,38 +427,38 @@ func TestDesktopAppStartStopConcurrentlyWithOtherAppInstall(t *testing.T) {
 
 	// Snapshot reports busy state for Antigravity while running.
 	antigravityID := desktopAppInstance("antigravity", "antigravity")
-	if busy, action, msg, errText := s.desktopAppOps.snapshot(antigravityID); !busy || action != "start" || !strings.Contains(msg, "Antigravity") || errText != "" {
+	if busy, action, msg, errText, _ := s.desktopAppOps.snapshot(antigravityID); !busy || action != "start" || !strings.Contains(msg, "Antigravity") || errText != "" {
 		t.Fatalf("unexpected busy snapshot: busy=%v action=%q msg=%q err=%q", busy, action, msg, errText)
 	}
 
 	close(release)
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		if busy, _, _, _ := s.desktopAppOps.snapshot(antigravityID); !busy {
+		if busy, _, _, _, _ := s.desktopAppOps.snapshot(antigravityID); !busy {
 			break
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	if busy, _, _, _ := s.desktopAppOps.snapshot(antigravityID); busy {
+	if busy, _, _, _, _ := s.desktopAppOps.snapshot(antigravityID); busy {
 		t.Fatal("antigravity start stayed busy after completion")
 	}
 
 	// Stop also runs concurrently while Codex is still installing, and surfaces failures in snapshot.
 	s.desktopAppOpRunner = func(ctx context.Context, target desktopAppTarget, action string) error {
-		return errors.New("请先安装 Antigravity")
+		return desktopAppExecutionFailure("操作 Antigravity", errors.New("failed"), "Desktop session is still stopping\nhttps://example.test/private")
 	}
 	if stopResp := request(s, "POST", "/api/desktop-apps/antigravity/antigravity/stop", s.origin, "{}", true); stopResp.Code != http.StatusOK {
 		t.Fatalf("antigravity stop during codex install: %d %s", stopResp.Code, stopResp.Body.String())
 	}
 	deadline = time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		if busy, _, _, errText := s.desktopAppOps.snapshot(antigravityID); !busy && errText != "" {
+		if busy, _, _, errText, _ := s.desktopAppOps.snapshot(antigravityID); !busy && errText != "" {
 			break
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	if _, _, _, errText := s.desktopAppOps.snapshot(antigravityID); !strings.Contains(errText, "请先安装 Antigravity") {
-		t.Fatalf("expected failure in snapshot, got %q", errText)
+	if _, _, _, errText, log := s.desktopAppOps.snapshot(antigravityID); !strings.Contains(errText, "桌面会话仍在关闭") || !strings.Contains(log, "Desktop session is still stopping") || strings.Contains(log, "example.test") {
+		t.Fatalf("expected sanitized failure and log in snapshot, got %q %q", errText, log)
 	}
 
 	// VM stop job blocks per-app session start.

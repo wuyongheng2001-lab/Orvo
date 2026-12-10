@@ -23,6 +23,8 @@ if [[ $action == stop ]]; then
   exit 0
 fi
 [[ $action == start ]] || exit 2
+. /usr/local/lib/desktop-start.sh
+desktop_wait_for_stop "$unit.service"
 if systemctl is-active --quiet "$unit.service"; then exit 0; fi
 test -s "$record" || { echo '应用尚未安装' >&2; exit 1; }
 # The record is root's. A program outside the installed release, or one that
@@ -280,9 +282,6 @@ SESSION
 user=$(id -un)
 ok=
 trap 'if [[ -z "$ok" ]]; then sudo systemctl stop "$unit.service" >/dev/null 2>&1 || :; fi; rm -f -- "$program"' EXIT
-# No limit of its own: waits while the unit starts or runs (see desktop_start
-# in /usr/local/lib/desktop-start.sh).
-. /usr/local/lib/desktop-start.sh
 desktop_start "$runtime" "$unit.service" sudo systemd-run --quiet --collect --unit="$unit" --service-type=notify \
   --property="User=$user" --property="RuntimeDirectory=$unit" --property=RuntimeDirectoryMode=0700 \
   --property=NotifyAccess=all --property=TimeoutStartSec=60 --property=TimeoutStopSec=8 \

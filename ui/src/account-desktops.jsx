@@ -608,6 +608,7 @@ export function DesktopPane({
   const clipboardReady = useRef(false);
   const screenVisible = visible && windowVisible;
   const connectScreen = screenVisible || retainConnection;
+  const limitedResolution = maxPixels !== undefined;
   const clipboardState = desktopClipboardState({
     ready,
     focused: focused && (!retainConnection || screenVisible),
@@ -617,8 +618,8 @@ export function DesktopPane({
   });
   const clipboardVisibleRef = useRef(clipboardState.pollingVisible);
   clipboardVisibleRef.current = clipboardState.pollingVisible;
-  const current = useRef({ visible: screenVisible && focused, keyboard, systemClipboard, onStatus, onFallback });
-  current.current = { visible: screenVisible && focused, keyboard, systemClipboard, onStatus, onFallback };
+  const current = useRef({ visible: screenVisible && focused, keyboard, systemClipboard, onStatus, onFallback, maxPixels });
+  current.current = { visible: screenVisible && focused, keyboard, systemClipboard, onStatus, onFallback, maxPixels };
   const [message, setMessage] = useState("");
   const [sizeError, setSizeError] = useState(false);
   const [connected, setConnected] = useState(false);
@@ -629,6 +630,9 @@ export function DesktopPane({
   useLayoutEffect(() => {
     syncConnection.current?.();
   }, [screenVisible, focused]);
+  useLayoutEffect(() => {
+    sizingRef.current?.update();
+  }, [maxPixels]);
   useEffect(() => {
     if (!focused) input.current?.deactivate();
   }, [focused]);
@@ -850,7 +854,8 @@ export function DesktopPane({
           setMessage("");
           // Older sessions keep 96 DPI and are sized in CSS pixels.
           sizing = followDisplaySize({
-            client, container, desktop: true, density: display_scale ?? 1, follow: dynamic_scale === true, maxPixels,
+            client, container, desktop: true, density: display_scale ?? 1, follow: dynamic_scale === true,
+            getMaxPixels: limitedResolution ? () => current.current.maxPixels : undefined,
             active: () => !retainConnection || current.current.visible,
             resize: (size) => api(path + "/resize", size),
             onError: () => { if (live) setSizeError(true); },
@@ -885,7 +890,7 @@ export function DesktopPane({
       rfb.current = null;
       client?.disconnect();
     };
-  }, [account.id, account.generation, connectScreen, retainConnection, attempt, instancePath, claudeDesktop, maxPixels]);
+  }, [account.id, account.generation, connectScreen, retainConnection, attempt, instancePath, claudeDesktop, limitedResolution]);
   return (
     <section
       className="account-desktop-pane"

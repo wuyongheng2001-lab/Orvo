@@ -20,6 +20,8 @@ if [[ $action == stop ]]; then
   exit 0
 fi
 [[ $action == start ]] || exit 2
+. /usr/local/lib/desktop-start.sh
+desktop_wait_for_stop "$unit.service"
 if systemctl is-active --quiet "$unit.service"; then exit 0; fi
 python3 -I - "/usr/local/lib/desktop-apps/$id/app.json" <<'CHECK'
 import json, os, sys
@@ -117,7 +119,6 @@ printf '%s\n' "$app" > "$XDG_RUNTIME_DIR/app-pid"
 desktop_follow "$app" "$notify"
 SESSION
 user=$(id -un)
-. /usr/local/lib/desktop-start.sh
 desktop_start "$runtime" "$unit.service" sudo systemd-run --quiet --collect --unit="$unit" --service-type=notify \
   --property="User=$user" --property="RuntimeDirectory=$unit" --property=RuntimeDirectoryMode=0700 \
   --property=NotifyAccess=all --property=TimeoutStartSec=60 --property=TimeoutStopSec=8 \

@@ -3760,5 +3760,21 @@
   "选择要显示的 Agent": "انتخاب Agentهای قابل نمایش",
   "勾选的 Agent 会显示在侧栏。隐藏入口不会卸载应用或停止后台任务。": "Agentهای انتخاب‌شده در نوار کناری نمایش داده می‌شوند. پنهان‌کردن آن‌ها برنامه‌ها را حذف یا کارهای پس‌زمینه را متوقف نمی‌کند.",
   "全部隐藏": "پنهان‌کردن همه",
-  "CLI 尚未安装，请在对应 Agent 页面的命令行工具中点击“下载并安装”后重试。": "The CLI is not installed. Select دانلود و نصب in the command-line tools section on its Agent page, then retry."
+  "CLI 尚未安装，请在对应 Agent 页面的命令行工具中点击“下载并安装”后重试。": "The CLI is not installed. Select دانلود و نصب in the command-line tools section on its Agent page, then retry.",
+  "桌面画质": "کیفیت تصویر میز کار",
+  "流畅模式": "اولویت با روانی",
+  "清晰模式": "اولویت با وضوح",
+  "Linux 桌面": "Linux desktop",
+  "停止 Linux 桌面？": "Stop the Linux desktop?",
+  "桌面中的程序将关闭，请先保存工作。": "Programs on the desktop will close. Save your work first.",
+  "停止桌面": "Stop desktop",
+  "共享本机文件夹": "Share local folder",
+  "重新连接桌面": "Reconnect desktop",
+  "切换桌面全屏": "Toggle desktop fullscreen",
+  "在 Linux 文件管理器中访问虚拟机文件和已共享的本机文件夹。": "Access files in the virtual machine and shared local folders from the Linux file manager.",
+  "安装桌面": "Install desktop",
+  "进入桌面": "Open desktop",
+  "修复桌面": "Repair desktop",
+  "选择要在 Linux 桌面中访问的本机文件夹。它们会保存到 Orvo 的项目列表。": "Choose the local folders to access from the Linux desktop. They are saved in the Orvo project list.",
+  "打开 Linux 桌面": "Open Linux desktop"
 }

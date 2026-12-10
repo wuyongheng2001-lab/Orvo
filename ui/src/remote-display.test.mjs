@@ -300,6 +300,42 @@ test("an instance that follows its viewer is sized in screen pixels at their den
   assert.equal(fixture.watching(), false);
 });
 
+test("a capped desktop applies changed quality after resizing settles and skips hidden panes", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const fixture = displayFixture();
+  let pane = { width: 1600, height: 900 };
+  let maxPixels = 1920 * 1080;
+  let visible = true;
+  const requests = [];
+  fixture.container.getBoundingClientRect = () => pane;
+  const sizing = followDisplaySize({
+    ...fixture, desktop: true, follow: true, getMaxPixels: () => maxPixels,
+    active: () => visible,
+    resize: async size => { requests.push(size); return { scale: size.scale }; },
+  });
+  try {
+    t.mock.timers.tick(160);
+    await new Promise(setImmediate);
+    assert.deepEqual(requests, [{ width: 1920, height: 1080, scale: 1.203125 }]);
+
+    maxPixels = 3840 * 2160;
+    sizing.update();
+    t.mock.timers.tick(100);
+    pane = { width: 1648, height: 926 };
+    sizing.update();
+    t.mock.timers.tick(100);
+    assert.equal(requests.length, 1);
+
+    visible = false;
+    t.mock.timers.tick(60);
+    assert.equal(requests.length, 1);
+    visible = true;
+    sizing.update();
+    t.mock.timers.tick(160);
+    assert.deepEqual(requests[1], { width: 3296, height: 1852, scale: 2 });
+  } finally { sizing.dispose(); }
+});
+
 test("an instance that keeps its density is sized for that density", async () => {
   // A guest that answered without the requested density stops being asked for one.
   let fixture = displayFixture({ ratio: 2 });

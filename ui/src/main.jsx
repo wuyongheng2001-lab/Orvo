@@ -197,6 +197,9 @@ function App() {
     [browserTabLayout, setBrowserTabLayout] = useState(
       readLocal(clientStorageKey("orvo-browser-tab-layout"), "horizontal"),
     ),
+    [desktopQuality, setDesktopQuality] = useState(() =>
+      readLocal(clientStorageKey("orvo-desktop-quality"), "smooth") === "sharp" ? "sharp" : "smooth",
+    ),
     [selectedProject, setSelectedProject] = useState(""),
     [savedProjectOrder, setSavedProjectOrder] = useState(() =>
       readLocal(clientStorageKey("orvo-sidebar-project-order"), {})),
@@ -219,6 +222,7 @@ function App() {
     [details, setDetails] = useState(false),
     [safetyOpen, setSafetyOpen] = useState(false),
     [quitting, setQuitting] = useState(null);
+  const operationDetails = details === true ? status?.job : details;
   // The state keeps the width the user chose. A narrow window only limits
   // what is shown, so the choice comes back when the window grows again.
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
@@ -2209,6 +2213,8 @@ function App() {
                     hidden={!shown}
                     agentCLI={agent}
                     systemDesktop={systemDesktop}
+                    desktopQuality={desktopQuality}
+                    onDesktopQualityChange={(quality) => persist("orvo-desktop-quality", quality, setDesktopQuality)}
                     onShareFolder={systemDesktop && status?.ready && !isRemoteClient() ? () => setProjectDialog({ mode: "desktop-share" }) : undefined}
                     onRunCLI={runAgentCLI}
                     autoStart={!agent && !systemDesktop && !pluginDesktopStopped[page.key]}
@@ -2221,7 +2227,7 @@ function App() {
                     onInstanceChange={(id) => setPluginDesktopInstance((prev) => id && shown ? { key: page.key, id } : prev?.key === page.key ? null : prev)}
                     plugin={page.plugin} app={page.app} status={status} uploads={desktopFiles.uploads} visible={shown && !settingsOpen && windowVisible && (!systemDesktop || !projectDialog)}
                     keyboard={status?.keyboard} systemClipboard={browser.capabilities?.systemClipboard !== false}
-                    onStatus={notify} onFallback={(text, message) => setTransfer({ text, message })} onConfirm={confirm} onDetails={() => setDetails(true)}
+                    onStatus={notify} onFallback={(text, message) => setTransfer({ text, message })} onConfirm={confirm} onDetails={() => setDetails(true)} onErrorDetails={setDetails}
                     onProjectOpened={async () => { await refreshSettings(); await refreshStatus.current?.(); }} />;
                 })}
                 {!pluginDesktopOpen && (managementPage === "plugin-view" ? <PluginView key={`${currentClient.connection_id || "local"}:${pluginView}`} plugin={openPage?.plugin || pluginView.split("/")[0]} view={openPage?.view || { id: pluginView.split("/")[1] || "" }}
@@ -2798,14 +2804,14 @@ function App() {
           </div>
         </Modal>
       )}
-      {details && (
+      {operationDetails && (
         <Modal title={tr("操作详情")} wide onClose={() => setDetails(false)}>
           <div className="modal-body">
-            <p><SafetyMessage message={status.job.message} /></p>
-            {status.job.error && (
-              <div className="error-message"><SafetyMessage message={status.job.error} /></div>
+            <p><SafetyMessage message={operationDetails.title || operationDetails.message} /></p>
+            {operationDetails.error && (
+              <div className="error-message"><SafetyMessage message={operationDetails.error} /></div>
             )}
-            <pre className="job-log">{status.job.log || tr("暂无日志")}</pre>
+            <pre className="job-log">{operationDetails.log || tr("暂无日志")}</pre>
           </div>
         </Modal>
       )}

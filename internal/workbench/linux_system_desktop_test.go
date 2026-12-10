@@ -77,7 +77,7 @@ func TestLinuxSystemDesktopStartStopScopeAndAuth(t *testing.T) {
 		}
 		deadline := time.Now().Add(time.Second)
 		for time.Now().Before(deadline) {
-			if busy, _, _, _ := s.desktopAppOps.snapshot(desktopAppInstance(linuxSystemDesktopPlugin, linuxSystemDesktopApp)); !busy {
+			if busy, _, _, _, _ := s.desktopAppOps.snapshot(desktopAppInstance(linuxSystemDesktopPlugin, linuxSystemDesktopApp)); !busy {
 				break
 			}
 			time.Sleep(time.Millisecond)
