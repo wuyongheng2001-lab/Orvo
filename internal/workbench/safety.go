@@ -19,11 +19,11 @@ import (
 	"time"
 
 	"al.essio.dev/pkg/shellescape"
-	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
 	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 	"github.com/wuyongheng2001-lab/Orvo/internal/exitpolicy"
 	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 	"github.com/wuyongheng2001-lab/Orvo/internal/paths"
 	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
 	"go.yaml.in/yaml/v3"
@@ -1322,7 +1322,7 @@ func (s *Server) runSafetyCheck() (returned error) {
 // existing guest applications keep running and need the egress lease renewed.
 func isMaintenanceInstallJob(kind string) bool {
 	switch kind {
-	case "environment-tools", "claude-desktop-install", "claude-desktop-update", "desktop-app-install", "desktop-app-update", "agent-cli-install":
+	case "environment-tools", "claude-desktop-install", "claude-desktop-update", "desktop-app-install", "desktop-app-update", "agent-cli-install", "agent-cli-update":
 		return true
 	default:
 		return false

@@ -1,6 +1,11 @@
 # Runs as the guest workspace user through the authenticated maintenance path.
 # Node.js, Python, curl and archive tools belong to the base environment.
-if command -v "$cli_command" >/dev/null 2>&1; then
+if [[ ${cli_action:-install} == update ]]; then
+  if [[ "$(command -v "$cli_command" || :)" != "$HOME/.local/bin/$cli_command" ]]; then
+    echo '此 CLI 由环境外的安装方式管理，请在原安装位置更新。' >&2
+    exit 1
+  fi
+elif command -v "$cli_command" >/dev/null 2>&1; then
   if current_version=$(timeout 15 env DISABLE_AUTOUPDATER=1 NO_COLOR=1 CI=1 "$cli_command" --version 2>/dev/null) && [ -n "$current_version" ]; then
     printf '%s is already installed: %s\n' "$cli_name" "$current_version"
     exit 0
@@ -11,6 +16,46 @@ case "$(uname -s)/$(uname -m)" in
   *) echo 'CLI installation requires an x64 or ARM64 Linux environment.' >&2; exit 1 ;;
 esac
 mkdir -p "$HOME/.local/bin" "$HOME/.cache/orvo-cli"
+install_codex_candidate() (
+  # npm can succeed while omitting an unavailable platform dependency.
+  # Give each candidate its own prefix so npm never reconciles the live package.
+  local root="$HOME/.local/share/orvo-cli/codex"
+  local entry="$HOME/.local/bin/codex"
+  local candidate version work
+  mkdir -p -m 0700 -- "$root"
+  work=$(mktemp -d "$root/install.XXXXXX")
+  candidate="$work/bin/codex"
+  # After the entry points at the candidate, it owns that prefix even if the
+  # installer is interrupted immediately after publication.
+  trap 'if [[ "$(readlink -- "$entry" || :)" != "$candidate" ]]; then rm -rf -- "$work"; fi' EXIT
+  if ! npm install --global --prefix "$work" --registry=https://registry.npmjs.org/ \
+      --include=optional --prefer-online --no-audit --no-fund "$cli_package@latest" </dev/null ||
+      ! version=$(timeout 15 env DISABLE_AUTOUPDATER=1 NO_COLOR=1 CI=1 "$candidate" --version </dev/null) ||
+      [[ -z ${version//[[:space:]]/} ]]; then
+    echo 'Codex CLI 新版未通过启动验证，现有入口未改动。' >&2
+    return 1
+  fi
+  # Replace the command in one step. The old prefix stays available to running
+  # processes and is never moved out of the way during validation.
+  python3 -I - "$candidate" "$entry" <<'ORVO_PUBLISH_CODEX' || return
+import os
+from pathlib import Path
+import sys
+import tempfile
+
+candidate, entry = map(Path, sys.argv[1:])
+with tempfile.TemporaryDirectory(prefix=".codex-", dir=entry.parent) as directory:
+    link = Path(directory) / entry.name
+    link.symlink_to(candidate)
+    os.replace(link, entry)
+ORVO_PUBLISH_CODEX
+  printf '%s installed: %s\n' "$cli_name" "$version"
+)
+if [[ "$cli_package" == '@openai/codex' ]]; then
+  install_codex_candidate
+  exit
+fi
+
 if [ -n "$cli_package" ]; then
   if ! command -v npm >/dev/null || ! command -v node >/dev/null; then
     echo '缺少 Node.js 运行组件，请先修复基础环境，再重试安装 CLI。' >&2
@@ -26,8 +71,29 @@ else
     --output "$cli_work/install.sh" "$cli_installer" </dev/null
   # Some vendor installers skip an existing binary even when it is broken.
   # Preserve that executable before retrying, without touching sign-in data.
-  if [ -e "$HOME/.local/bin/$cli_command" ] || [ -L "$HOME/.local/bin/$cli_command" ]; then
-    mv "$HOME/.local/bin/$cli_command" "$cli_work/previous-cli"
+  cli_entry="$HOME/.local/bin/$cli_command"
+  cli_alias="$HOME/.local/bin/agent"
+  cli_success=
+  restore_alias=
+  restore_cli_entry() {
+    if [[ -z $cli_success && ( -e $cli_work/previous-cli || -L $cli_work/previous-cli ) ]]; then
+      mv -Tf -- "$cli_work/previous-cli" "$cli_entry"
+    fi
+    if [[ -e $cli_work/previous-alias || -L $cli_work/previous-alias ]]; then
+      if [[ -z $cli_success || -n $restore_alias ]]; then mv -Tf -- "$cli_work/previous-alias" "$cli_alias"; fi
+    fi
+  }
+  trap restore_cli_entry EXIT
+  if [[ $cli_command == cursor-agent && ( -e $cli_alias || -L $cli_alias ) ]]; then
+    alias_target=$(readlink -f -- "$cli_alias" || :)
+    cli_target=$(readlink -f -- "$cli_entry" || :)
+    if [[ ! -L $cli_alias || $alias_target != "$cli_target" ]]; then
+      restore_alias=1
+    fi
+    mv -- "$cli_alias" "$cli_work/previous-alias"
+  fi
+  if [[ -e $cli_entry || -L $cli_entry ]]; then
+    mv -- "$cli_entry" "$cli_work/previous-cli"
   fi
   if [ "$cli_command" = grok ]; then
     # Grok's unified installer also publishes 'agent' and, when free,
@@ -53,4 +119,5 @@ if [ -z "$cli_version" ]; then
   echo 'CLI version verification returned no output.' >&2
   exit 1
 fi
+cli_success=1
 printf '%s installed: %s\n' "$cli_name" "$cli_version"

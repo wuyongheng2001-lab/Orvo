@@ -6,6 +6,8 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -20,6 +22,33 @@ import (
 //go:embed orvo_cli.py
 var orvoCLIScript string
 
+// Keep the SSH argument independent of the embedded script's size so Windows
+// can start the process. Read exactly the script bytes, leaving the task JSON
+// and subsequent writeback approval on the same input stream.
+const orvoCLILoader = `import sys
+stream = sys.stdin.buffer
+size = int(stream.readline(20))
+if size <= 0:
+    raise ValueError("Invalid Orvo CLI script length")
+source = stream.read(size)
+if len(source) != size:
+    raise EOFError("Incomplete Orvo CLI script")
+exec(compile(source, "orvo_cli.py", "exec"))
+`
+
+func orvoCLICommand() string {
+	return "exec /usr/bin/python3 -I -u -c " + shellescape.Quote(orvoCLILoader)
+}
+
+func writeOrvoCLIInput(w io.Writer, input orvoCLIRun) error {
+	if _, err := fmt.Fprintf(w, "%d\n%s", len(orvoCLIScript), orvoCLIScript); err != nil {
+		return err
+	}
+	encoder := json.NewEncoder(w)
+	encoder.SetEscapeHTML(false)
+	return encoder.Encode(input)
+}
+
 type orvoCLIInput struct {
 	Workspace string `json:"workspace"`
 	Prompt    string `json:"prompt"`
@@ -28,9 +57,13 @@ type orvoCLIInput struct {
 }
 
 type orvoCLIProvider struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Command string `json:"command"`
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Command    string `json:"command"`
+	Member     string `json:"member,omitempty"`
+	Model      string `json:"model,omitempty"`
+	ModelLabel string `json:"model_label,omitempty"`
+	Strengths  string `json:"strengths,omitempty"`
 }
 
 type orvoCLIRun struct {
@@ -42,13 +75,19 @@ type orvoCLIRun struct {
 	Providers          []orvoCLIProvider `json:"providers,omitempty"`
 	History            []orvoCLITurn     `json:"history,omitempty"`
 	ProjectUnavailable bool              `json:"project_unavailable,omitempty"`
+	Group              *orvoGroupContext `json:"group,omitempty"`
 }
 
 type orvoCLIEvent struct {
-	Phase   string `json:"phase"`
-	Message string `json:"message"`
-	Agent   string `json:"agent,omitempty"`
-	Round   int    `json:"round,omitempty"`
+	Phase      string `json:"phase"`
+	Message    string `json:"message"`
+	Agent      string `json:"agent,omitempty"`
+	Round      int    `json:"round,omitempty"`
+	Member     string `json:"member,omitempty"`
+	Name       string `json:"name,omitempty"`
+	Model      string `json:"model,omitempty"`
+	ModelLabel string `json:"model_label,omitempty"`
+	Recipient  string `json:"recipient,omitempty"`
 }
 
 type orvoCLITask struct {
@@ -62,11 +101,15 @@ type orvoCLITask struct {
 }
 
 type orvoCLIController struct {
-	mu     sync.Mutex
-	task   orvoCLITask
-	cancel context.CancelFunc
-	state  orvoCLIState
-	loaded bool
+	mu           sync.Mutex
+	task         orvoCLITask
+	cancel       context.CancelFunc
+	state        orvoCLIState
+	loaded       bool
+	applyMu      sync.Mutex
+	groups       []orvoGroup
+	groupsLoaded bool
+	groupCancel  map[string]context.CancelFunc
 }
 
 type orvoCLIState struct {
@@ -110,7 +153,7 @@ func orvoCLIProviders() []orvoCLIProvider {
 	var providers []orvoCLIProvider
 	for _, agent := range agents.List() {
 		if agent.Command != "" {
-			providers = append(providers, orvoCLIProvider{agent.ID, agent.Name, agent.Command})
+			providers = append(providers, orvoCLIProvider{ID: agent.ID, Name: agent.Name, Command: agent.Command})
 		}
 	}
 	return providers
@@ -397,7 +440,13 @@ func (m *orvoCLIController) finish(err, contextErr error, path string) {
 func (s *Server) runOrvoCLI(lifetime context.Context, input orvoCLIRun, accept func(orvoCLIEvent) bool) error {
 	ctx, cancel := context.WithCancel(lifetime)
 	defer cancel()
-	cmd := s.link().inputCommand(ctx, "exec /usr/bin/python3 -I -u -c "+shellescape.Quote(orvoCLIScript))
+	applying := false
+	defer func() {
+		if applying {
+			s.orvoCLI.applyMu.Unlock()
+		}
+	}()
+	cmd := s.link().inputCommand(ctx, orvoCLICommand())
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return err
@@ -410,9 +459,7 @@ func (s *Server) runOrvoCLI(lifetime context.Context, input orvoCLIRun, accept f
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	encoder := json.NewEncoder(stdin)
-	encoder.SetEscapeHTML(false)
-	if err := encoder.Encode(input); err != nil {
+	if err := writeOrvoCLIInput(stdin, input); err != nil {
 		cancel()
 		_ = cmd.Wait()
 		return err
@@ -420,12 +467,16 @@ func (s *Server) runOrvoCLI(lifetime context.Context, input orvoCLIRun, accept f
 	events := bufio.NewScanner(stdout)
 	for i := 0; events.Scan(); i++ {
 		var event orvoCLIEvent
-		if i >= 40 || json.Unmarshal(events.Bytes(), &event) != nil {
+		if i >= 64 || json.Unmarshal(events.Bytes(), &event) != nil {
 			cancel()
 			_ = cmd.Wait()
 			return errors.New("invalid Orvo CLI event")
 		}
-		if accept(event) && event.Phase == "applying" {
+		if event.Phase == "applying" && !applying {
+			s.orvoCLI.applyMu.Lock()
+			applying = true
+		}
+		if ctx.Err() == nil && accept(event) && event.Phase == "applying" {
 			if _, err := stdin.Write([]byte("A")); err != nil {
 				cancel()
 				_ = cmd.Wait()

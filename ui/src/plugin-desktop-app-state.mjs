@@ -22,6 +22,8 @@ const sessionAllowedGlobalJobKinds = new Set([
   "desktop-instance-stop",
   "environment-tools",
   "agent-cli-install",
+  "agent-cli-update",
+  "agent-cli-remove",
   "tailscale-install",
   "safety",
   "network-recovery",

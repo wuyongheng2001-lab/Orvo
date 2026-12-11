@@ -10,6 +10,7 @@ import { useWindowVisibility } from "./window-visibility";
 import { useTranslation } from "./interface-language.mjs";
 import { derivePluginDesktopAppState } from "./plugin-desktop-app-state.mjs";
 import { AgentCLI } from "./agent-cli";
+import { useAgentLatest } from "./use-agent-latest";
 import { isWindows } from "./platform.mjs";
 import "./desktop-app.css";
 
@@ -60,6 +61,8 @@ export function PluginDesktopApp({ plugin, app, titleId, hidden = false, autoSta
     visible,
     windowVisible,
   });
+  const latest = useAgentLatest(path, state?.version,
+    agentCLI && state?.installed && canPollStatus && !maintenanceBusy, pollRevision);
   const maintenanceHint = otherGlobalJobRunning ? tr("另一个操作仍在进行，请稍候") : undefined;
   const refresh = async (valid = () => true) => {
     try {
@@ -150,6 +153,7 @@ export function PluginDesktopApp({ plugin, app, titleId, hidden = false, autoSta
         return;
       }
       const shouldLaunch = !systemDesktop && (!agentCLI || launchAfterJob.current === jobID);
+      if (status.job.kind === "desktop-app-update") setPollRevision(n => n + 1);
       if (shouldLaunch && ["desktop-app-install", "desktop-app-update"].includes(status.job.kind)) run("start");
       else refresh();
       return;
@@ -203,7 +207,7 @@ export function PluginDesktopApp({ plugin, app, titleId, hidden = false, autoSta
   if (!visibleError && state?.failed) {
     visibleError = state.failure_reason === "oom-kill"
       ? tr("环境内存不足，{0} 已被系统关闭。请在设置中检查计算资源后重新打开。", displayTitle)
-      : tr("{0} 未能启动。可重新打开，或点“更新应用”安装官方最新版本；仍失败时可能需要升级插件。", displayTitle);
+      : tr("{0} 未能启动。请重新打开，或在检测到新版本后更新应用。", displayTitle);
   }
   return (
     <section ref={root} className="claude-desktop-view plugin-desktop-app" hidden={hidden} aria-label={displayTitle}>
@@ -215,7 +219,7 @@ export function PluginDesktopApp({ plugin, app, titleId, hidden = false, autoSta
         <button className="icon-button" aria-label={tr("切换桌面全屏")} title={tr("切换桌面全屏")} onClick={fullscreen}><Maximize size={16} /></button>
         <button disabled={sessionBusy} onClick={stopDesktop}><Power size={15} />{tr("停止桌面")}</button>
       </header>}
-      {agentCLI && state?.running && <AgentCLI agent={app.id} status={status} visible={visible} onDetails={onDetails} onRun={onRunCLI} compact />}
+      {agentCLI && state?.running && <AgentCLI agent={app.id} status={status} visible={visible} onDetails={onDetails} onConfirm={onConfirm} onRun={onRunCLI} compact />}
       {!nativeAvailable() && <BrowserUploads requests={appUploads} onStatus={onStatus} />}
       {directoryRequest && status && <ProjectDialog
         key={directoryRequest.id}
@@ -295,9 +299,9 @@ export function PluginDesktopApp({ plugin, app, titleId, hidden = false, autoSta
                     <button className="primary" disabled={sessionBusy || !status?.vm_running} onClick={enter}>
                       <Monitor size={16} />{systemDesktop ? tr("进入桌面") : tr("打开应用")}
                     </button>
-                    <button className="quiet-button" disabled={maintenanceBusy} title={maintenanceHint} onClick={update}>
+                    {(systemDesktop || !agentCLI || latest) && <button className="quiet-button" disabled={maintenanceBusy} title={latest || maintenanceHint} onClick={update}>
                       {systemDesktop ? tr("修复桌面") : tr("更新应用")}
-                    </button>
+                    </button>}
                     {!systemDesktop && <button className="quiet-button" disabled={maintenanceBusy} title={maintenanceHint} onClick={remove}>
                       <Trash2 size={15} />{tr("卸载")}
                     </button>}
@@ -315,7 +319,7 @@ export function PluginDesktopApp({ plugin, app, titleId, hidden = false, autoSta
               {shareFolder}
             </div>
             </section>
-            {agentCLI && <AgentCLI agent={app.id} status={status} visible={visible} onDetails={onDetails} onRun={onRunCLI} />}
+            {agentCLI && <AgentCLI agent={app.id} status={status} visible={visible} onDetails={onDetails} onConfirm={onConfirm} onRun={onRunCLI} />}
             </div>
           </div>
         )}

@@ -24,6 +24,14 @@ func TestAgentCLIHTTPBoundary(t *testing.T) {
 		if w := request(s, "GET", base+"/status", "", "", true); w.Code != 409 {
 			t.Fatalf("stopped guest: %d %s", w.Code, w.Body)
 		}
+		if w := request(s, "GET", base+"/latest", "", "", true); w.Code != 409 {
+			t.Fatalf("latest requires running guest: %d %s", w.Code, w.Body)
+		}
+		for _, action := range []string{"update", "remove"} {
+			if w := request(s, "POST", base+"/"+action, "https://attacker.example", `{}`, true); w.Code != 403 {
+				t.Fatalf("%s origin: %d", action, w.Code)
+			}
+		}
 	}
 	for _, id := range []string{"vibe", "pi", "unknown"} {
 		if w := request(s, "POST", "/api/agents/"+id+"/cli/install", s.origin, `{}`, true); w.Code != 404 {
@@ -75,8 +83,9 @@ sudo() { echo unexpected-privilege >&2; return 91; }
 systemctl() { echo unexpected-desktop >&2; return 92; }
 node() { echo v24.0.0; }
 make_cli() {
-  mkdir -p "$HOME/.local/bin"
-  local destination="$HOME/.local/bin/$TEST_COMMAND"
+  local prefix="${TEST_PREFIX:-$HOME/.local}"
+  mkdir -p "$prefix/bin"
+  local destination="$prefix/bin/$TEST_COMMAND"
   if [ "$TEST_COMMAND" = grok ] && [ -n "${GROK_HOME:-}" ]; then
     mkdir -p "$GROK_HOME/bin"
     destination="$GROK_HOME/bin/grok"
@@ -90,7 +99,14 @@ make_cli() {
   fi
   chmod +x "$destination"
 }
-npm() { printf 'npm %s\n' "$*" >> "$HOME/calls"; make_cli; }
+npm() {
+  printf 'npm %s\n' "$*" >> "$HOME/calls"
+  local prefix=''
+  while [ $# -gt 0 ]; do
+    if [ "$1" = --prefix ]; then prefix=$2; shift 2; else shift; fi
+  done
+  TEST_PREFIX="$prefix" make_cli
+}
 curl() {
   printf 'curl %s\n' "$*" >> "$HOME/calls"
   local output=''
@@ -101,13 +117,13 @@ curl() {
   echo make_cli >> "$output"
 }
 `
-				run := func() ([]byte, error) {
+				run := func(action string) ([]byte, error) {
 					cmd := exec.Command("bash", "-s")
 					cmd.Env = append(os.Environ(), "HOME="+dir, "TEST_COMMAND="+spec.Command, "TEST_FAIL="+map[bool]string{false: "0", true: "1"}[fail])
-					cmd.Stdin = strings.NewReader(prelude + agentCLIInstallScript(spec))
+					cmd.Stdin = strings.NewReader(prelude + "cli_action=" + action + "\n" + agentCLIInstallScript(spec))
 					return cmd.CombinedOutput()
 				}
-				out, err := run()
+				out, err := run("install")
 				if id == "grok" {
 					for _, path := range []string{".local/bin/cursor-agent", ".local/bin/agent", ".bashrc"} {
 						if _, err := os.Lstat(filepath.Join(dir, path)); !os.IsNotExist(err) {
@@ -120,7 +136,7 @@ curl() {
 						t.Fatalf("bad executable reported success: %v %s", err, out)
 					}
 					fail = false
-					if out, err := run(); err != nil || !strings.Contains(string(out), "installed: 9.9.9") {
+					if out, err := run("install"); err != nil || !strings.Contains(string(out), "installed: 9.9.9") {
 						t.Fatalf("failed installation could not be retried: %v %s", err, out)
 					}
 					return
@@ -139,12 +155,56 @@ curl() {
 				if !strings.Contains(string(calls), source) {
 					t.Fatalf("wrong source: %s", calls)
 				}
-				if out, err := run(); err != nil || !strings.Contains(string(out), "already installed") {
+				if out, err := run("install"); err != nil || !strings.Contains(string(out), "already installed") {
 					t.Fatalf("repeat installation: %v %s", err, out)
 				}
 				again, _ := os.ReadFile(filepath.FromSlash(dir + "/calls"))
 				if string(again) != string(calls) {
 					t.Fatal("repeat installation downloaded again")
+				}
+				if out, err := run("update"); err != nil || !strings.Contains(string(out), "installed: 9.9.9") {
+					t.Fatalf("update skipped the installed CLI: %v %s", err, out)
+				}
+				updated, err := os.ReadFile(filepath.FromSlash(dir + "/calls"))
+				if err != nil || strings.Count(string(updated), source) != 2 {
+					t.Fatalf("update did not reuse the official source: %v %s", err, updated)
+				}
+				if id == "codex" {
+					entry := filepath.Join(dir, ".local/bin/codex")
+					before, err := os.Readlink(entry)
+					if err != nil {
+						t.Fatalf("Codex was not published through a staged entry: %v", err)
+					}
+					// npm still succeeds, as when the platform package is omitted,
+					// but the new launcher fails its first invocation.
+					fail = true
+					if out, err := run("update"); err == nil || !strings.Contains(string(out), "现有入口未改动") {
+						t.Fatalf("broken update was accepted: %v %s", err, out)
+					}
+					after, err := os.Readlink(entry)
+					if err != nil || before != after {
+						t.Fatalf("broken update changed the old entry: %q %q %v", before, after, err)
+					}
+					if _, err := os.Stat(entry); err != nil {
+						t.Fatalf("broken update removed the working version: %v", err)
+					}
+				}
+
+				credentials := filepath.Join(filepath.FromSlash(dir), ".example-credentials")
+				if err := os.WriteFile(credentials, []byte("keep"), 0600); err != nil {
+					t.Fatal(err)
+				}
+				cmd := exec.Command("bash", "-s")
+				cmd.Env = append(os.Environ(), "HOME="+dir)
+				cmd.Stdin = strings.NewReader("export PATH=/usr/bin:/bin\n" + agentCLIRemoveScript(spec))
+				if out, err := cmd.CombinedOutput(); err != nil {
+					t.Fatalf("uninstall: %v %s", err, out)
+				}
+				if _, err := os.Lstat(filepath.FromSlash(dir + "/.local/bin/" + spec.Command)); !os.IsNotExist(err) {
+					t.Fatalf("uninstall retained the CLI entry point: %v", err)
+				}
+				if contents, err := os.ReadFile(credentials); err != nil || string(contents) != "keep" {
+					t.Fatalf("uninstall changed user files: %v", err)
 				}
 			})
 		}

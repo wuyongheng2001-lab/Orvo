@@ -6,7 +6,7 @@ import { projectName } from "./workspace-state.mjs";
 import { InlineSelect } from "./inline-select";
 import "./orvo-cli.css";
 
-const phases = {
+export const orvoCLIPhases = {
   preparing: "准备项目",
   planning: "正在处理",
   delegated: "已分工",
@@ -20,6 +20,16 @@ const phases = {
   stopped: "已停止",
   blocked: "需要处理",
   completed: "已完成",
+  discussion_plan: "已分工",
+  member_reply: "已完成",
+  member_unavailable: "需要处理",
+  specialist: "专项分析",
+  specialist_result: "专项分析",
+  specialist_unavailable: "需要处理",
+  peer_question: "向成员提问",
+  peer_answer: "回复成员",
+  peer_unavailable: "成员暂未回应",
+  handoff: "任务接棒",
 };
 
 export function orvoCLINeedsAttention(task) {
@@ -210,12 +220,12 @@ export function OrvoCLIPage({ model, projects, groups, selectedProject, ready, b
               <span>{tr("协作进度")}</span>
               <span className="orvo-cli-progress-phase" role="status" data-phase={activeTask.phase}>
                 {activeTask.running && <LoaderCircle className="orvo-cli-spinner" size={14} aria-hidden="true" />}
-                {tr(phases[activeTask.phase] || "协作进度")}
+                {tr(orvoCLIPhases[activeTask.phase] || "协作进度")}
               </span>
             </summary>
             <ol className="orvo-cli-events">
               {activeTask.events.map((event, index) => <li key={index} data-phase={event.phase}>
-                <strong>{event.agent && name(event.agent) + " · "}{tr(phases[event.phase] || "协作进度")}
+                <strong>{event.agent && name(event.agent) + " · "}{tr(orvoCLIPhases[event.phase] || "协作进度")}
                   {event.round ? " · " + tr("第 {0} 轮", event.round) : ""}</strong>
                 <p>{event.message}</p>
               </li>)}

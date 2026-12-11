@@ -164,7 +164,7 @@ func desktopAppSessionAllowedDuringJob(job Job, targetKey string) bool {
 		return job.Target != "" && job.Target != targetKey
 	case "claude-desktop-install", "claude-desktop-update", "claude-desktop-start", "claude-desktop-stop",
 		"desktop-instance-start", "desktop-instance-stop",
-		"environment-tools", "tailscale-install", "agent-cli-install",
+		"environment-tools", "tailscale-install", "agent-cli-install", "agent-cli-update", "agent-cli-remove",
 		"safety", "network-recovery", "proxy", "proxy-update", "proxy-network", "project":
 		return true
 	default:
@@ -405,7 +405,7 @@ APP_STATE`
 // and, while it runs, its display, clipboard and input method.
 func (s *Server) desktopApp(w http.ResponseWriter, r *http.Request) {
 	action := r.PathValue("action")
-	get := map[string]bool{"status": true, "vnc": true, "vnc-credentials": true, "clipboard": true, "input": true}
+	get := map[string]bool{"status": true, "latest": true, "vnc": true, "vnc-credentials": true, "clipboard": true, "input": true}
 	post := map[string]bool{"install": true, "update": true, "remove": true, "start": true, "stop": true, "resize": true}
 	if r.Method == http.MethodGet && !get[action] || r.Method == http.MethodPost && !post[action] {
 		http.NotFound(w, r)
@@ -442,6 +442,20 @@ func (s *Server) desktopApp(w http.ResponseWriter, r *http.Request) {
 	}
 	run := "/run/desktop-" + target.id
 	switch action {
+	case "latest":
+		if target.plugin != builtinAgentPlugin {
+			http.NotFound(w, r)
+			return
+		}
+		source := target.app.Source
+		if source.Type == "apt" {
+			s.replyAgentLatest(w, r, agentLatestScript("apt", source.Repository, source.Suite, strings.Join(source.Components, " "), source.Package))
+			return
+		}
+		script := "python3 -I -c " + shellescape.Quote(string(agentDesktopResolver)) +
+			` "$(dpkg --print-architecture)" ` + shellescape.Quote(target.app.ID)
+		s.replyAgentLatest(w, r, script)
+		return
 	case "status":
 		ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 		defer cancel()

@@ -1,14 +1,17 @@
 package workbench
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestOrvoCLIValidatesTask(t *testing.T) {
@@ -106,7 +109,45 @@ func TestOrvoCLICancellationRejectsWriteback(t *testing.T) {
 	}
 }
 
-func TestOrvoCLIWorkflow(t *testing.T) {
+func TestOrvoCLIStreamsRunner(t *testing.T) {
+	// The embedded source alone exceeds the Windows command-line limit.
+	if n := len(orvoCLICommand()); n >= 32767 {
+		t.Fatalf("Orvo CLI launch command is too long for Windows: %d bytes", n)
+	}
+	python := findOrvoCLITestPython(t)
+	home := t.TempDir()
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, python, "-I", "-X", "utf8", "-u", "-c", orvoCLILoader)
+	cmd.Env = append(os.Environ(), "HOME="+home, "USERPROFILE="+home)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stdin.Close()
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	input := orvoCLIRun{Workspace: filepath.Join(home, "missing-project"), Prompt: "协作测试"}
+	if err := writeOrvoCLIInput(stdin, input); err != nil {
+		cancel()
+		_ = cmd.Wait()
+		t.Fatal(err)
+	}
+	if err := cmd.Wait(); err != nil {
+		t.Fatalf("streamed runner failed: %v\n%s", err, stderr.String())
+	}
+	var event orvoCLIEvent
+	if err := json.Unmarshal(stdout.Bytes(), &event); err != nil || event.Phase != "blocked" ||
+		!strings.Contains(event.Message, "Linux 环境无法访问所选项目") {
+		t.Fatalf("runner did not receive the task: %s (%v)", stdout.String(), err)
+	}
+}
+
+func findOrvoCLITestPython(t *testing.T) string {
+	t.Helper()
 	python, err := exec.LookPath("python")
 	if err != nil {
 		python, err = exec.LookPath("python3")
@@ -114,6 +155,11 @@ func TestOrvoCLIWorkflow(t *testing.T) {
 	if err != nil {
 		t.Skip("Python unavailable")
 	}
+	return python
+}
+
+func TestOrvoCLIWorkflow(t *testing.T) {
+	python := findOrvoCLITestPython(t)
 	cmd := exec.Command(python, "-B", "-X", "utf8", "orvo_cli_test.py")
 	cmd.Env = append(os.Environ(), "ORVO_CLI_test_providers="+orvoCLIProviderIDs())
 	if output, err := cmd.CombinedOutput(); err != nil {

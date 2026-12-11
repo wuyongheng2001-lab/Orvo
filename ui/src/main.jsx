@@ -39,7 +39,8 @@ import { GuestSystemPicker, validGuestChoice } from "./guest-system-picker";
 import { AppearanceProvider } from "./appearance";
 import { EnvironmentShield } from "./environment-shield";
 import { TailscalePanel } from "./tailscale";
-import { OrvoCLIPage, orvoCLINeedsAttention, useOrvoCLI } from "./orvo-cli";
+import { orvoCLINeedsAttention, useOrvoCLI } from "./orvo-cli";
+import { OrvoGroupWorkspace, useOrvoGroups } from "./orvo-groups";
 import { HostPluginsPanel, pluginPages, pluginPageTitle, useHostPlugins } from "./host-plugins";
 import { HostApprovalOverlay } from "./host-approval-modal";
 import { PluginView, FloatingPluginView } from "./plugin-view";
@@ -223,7 +224,6 @@ function App() {
     [details, setDetails] = useState(false),
     [safetyOpen, setSafetyOpen] = useState(false),
     [quitting, setQuitting] = useState(null);
-  const operationDetails = details === true ? status?.job : details;
   // The state keeps the width the user chose. A narrow window only limits
   // what is shown, so the choice comes back when the window grows again.
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
@@ -247,6 +247,7 @@ function App() {
   const status = clientStatus && startRequest
     ? { ...clientStatus, job: { running: true, kind: "start", message: "正在启动 Orvo 环境…" } }
     : clientStatus;
+  const operationDetails = details === true ? status?.job : details;
   const layoutScope = terminalLayoutScope(status, clientStorageKey("orvo-terminal-splits"));
   const layoutScopeRef = useRef(layoutScope);
   layoutScopeRef.current = layoutScope;
@@ -1341,7 +1342,10 @@ function App() {
       if (!detail.terminal_id) return;
       if (detail.connection_id && detail.connection_id !== getClientContext().connection_id) return;
       const state = notificationViewRef.current;
-      if (detail.terminal_id === "orvo-cli") {
+      if (detail.terminal_id === "orvo-cli" || detail.terminal_id.startsWith("orvo-cli-group:")) {
+        if (detail.terminal_id.startsWith("orvo-cli-group:")) {
+          setOrvoGroup(detail.terminal_id.slice("orvo-cli-group:".length));
+        }
         state.accountDesktops.clear();
         setSettingsOpen(false);
         setSafetyOpen(false);
@@ -1379,6 +1383,23 @@ function App() {
         viewState: { windowFocused: isWindowFocused(), viewingTerminal: managementPage === "orvo-cli" && !settingsOpen },
         nativeAvailable, native, tr, connectionId: clientConnectionId, dedup: notificationDedupRef.current,
         onFocus: (detail) => window.dispatchEvent(new CustomEvent("orvo-notification-click", { detail })),
+      }).catch(() => {});
+    },
+  });
+  const [orvoGroup, setOrvoGroup] = useState("");
+  useEffect(() => { setOrvoGroup(""); }, [clientConnectionId]);
+  const orvoRooms = useOrvoGroups({
+    ready: Boolean(status?.ready && !connectionError),
+    visible: managementPage === "orvo-cli",
+    connection: clientConnectionId,
+    onBlocked: task => {
+      notify(tr("Orvo CLI 协作需要处理"), "error");
+      if (getClientContext().mode !== "local") return;
+      void dispatchDesktopNotification({ id: task.id, kind: "orvo_cli_blocked", terminal_id: "orvo-cli-group:" + task.group }, {
+        prefs: notificationPrefsRef.current,
+        viewState: { windowFocused: isWindowFocused(), viewingTerminal: managementPage === "orvo-cli" && orvoGroup === task.group && !settingsOpen },
+        nativeAvailable, native, tr, connectionId: clientConnectionId, dedup: notificationDedupRef.current,
+        onFocus: detail => window.dispatchEvent(new CustomEvent("orvo-notification-click", { detail })),
       }).catch(() => {});
     },
   });
@@ -2096,7 +2117,7 @@ function App() {
           <>
           <WorkspaceSidebar
             orvoCLIOpen={managementPage === "orvo-cli"}
-            orvoCLINeedsAttention={orvoCLINeedsAttention(orvoCLI.task)}
+            orvoCLINeedsAttention={orvoCLINeedsAttention(orvoCLI.task) || orvoRooms.items.some(orvoCLINeedsAttention)}
             onOrvoCLI={() => {
               setManagementPage("orvo-cli");
               if (window.matchMedia("(max-width: 520px)").matches) setSidebarCollapsed(true);
@@ -2259,7 +2280,8 @@ function App() {
                     onStatus={notify} onFallback={(text, message) => setTransfer({ text, message })} onConfirm={confirm} onDetails={() => setDetails(true)} onErrorDetails={setDetails}
                     onProjectOpened={async () => { await refreshSettings(); await refreshStatus.current?.(); }} />;
                 })}
-                {managementPage === "orvo-cli" && <OrvoCLIPage key={clientConnectionId}
+                {managementPage === "orvo-cli" && <OrvoGroupWorkspace key={clientConnectionId}
+                  rooms={orvoRooms} preferredGroup={orvoGroup} onSelectGroup={setOrvoGroup}
                   model={orvoCLI} projects={projects} groups={groups} selectedProject={selectedProject || workspace}
                   ready={status.ready && !connectionError} busy={busy || storageRecovery} onOpenCLI={runAgentCLI}
                   onSettings={() => openSettings("orvo-cli")} />}
@@ -2673,6 +2695,7 @@ function App() {
           desktopQuality={desktopQuality}
           onDesktopQualityChange={(quality) => persist("orvo-desktop-quality", quality, setDesktopQuality)}
           orvoCLI={orvoCLI}
+          onOrvoGroupsChanged={orvoRooms.refresh}
           onClose={() => setSettingsOpen(false)}
           onSaved={refreshSettings}
           onConfirm={confirm}
