@@ -9,7 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/wuyongheng2001-lab/Orvo/internal/containerenv"
 	"github.com/wuyongheng2001-lab/Orvo/internal/diagnostics"
 	"github.com/wuyongheng2001-lab/Orvo/internal/exitpolicy"
@@ -17,9 +17,9 @@ import (
 	"github.com/wuyongheng2001-lab/Orvo/internal/host"
 	"github.com/wuyongheng2001-lab/Orvo/internal/hostimage"
 	"github.com/wuyongheng2001-lab/Orvo/internal/managedproxy"
+	"github.com/wuyongheng2001-lab/Orvo/internal/orvo"
 	"github.com/wuyongheng2001-lab/Orvo/internal/usererror"
 	"github.com/wuyongheng2001-lab/Orvo/internal/vmname"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"io"
 	"io/fs"
 	"log"
@@ -136,6 +136,7 @@ type Server struct {
 	clientBridge                                     serverClientPluginBridge
 	// pluginSettingsMu serializes reading and writing plugin-settings.json.
 	agentDisplayMu   sync.Mutex
+	orvoCLI          orvoCLIController
 	pluginSettingsMu sync.Mutex
 	defaultPlugins   defaultPlugins
 	// draftStoreOverride stands in for the guest extension-submissions folder in tests.
@@ -396,6 +397,10 @@ func (s *Server) handler() http.Handler {
 	mux.HandleFunc("POST /api/agents", s.listAgents)
 	mux.HandleFunc("GET /api/agents/{agent}/cli/status", s.agentCLI)
 	mux.HandleFunc("POST /api/agents/{agent}/cli/install", s.agentCLI)
+	mux.HandleFunc("GET /api/orvo-cli", s.orvoCLIStatus)
+	mux.HandleFunc("POST /api/orvo-cli", s.startOrvoCLI)
+	mux.HandleFunc("POST /api/orvo-cli/settings", s.saveOrvoCLISettings)
+	mux.HandleFunc("POST /api/orvo-cli/stop", s.stopOrvoCLI)
 	s.mobileSurfaceRoutes(mux)
 	mux.HandleFunc("GET /api/agent-awake", s.agentAwakeSettings)
 	mux.HandleFunc("POST /api/agent-awake", s.agentAwakeSettings)

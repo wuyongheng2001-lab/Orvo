@@ -24,7 +24,7 @@ export function normalizeNotificationPreferences(raw) {
 export function notificationModeForEvent(prefs, kind) {
   const normalized = normalizeNotificationPreferences(prefs);
   if (kind === "turn_completed") return normalized.turn_completion;
-  if (kind === "approval_requested") return normalized.approval;
+  if (kind === "approval_requested" || kind === "orvo_cli_blocked") return normalized.approval;
   return "off";
 }
 
@@ -42,6 +42,12 @@ export function buildNotificationContent(event, tr = (text, ...values) =>
 ) {
   const parts = [event?.workspace_name, event?.terminal_title].filter((item) => typeof item === "string" && item.trim());
   const label = parts.join(" · ");
+  if (event?.kind === "orvo_cli_blocked") {
+    return {
+      title: tr("Orvo CLI 协作需要处理"),
+      body: tr("点击查看卡在哪一步。"),
+    };
+  }
   if (event?.kind === "approval_requested") {
     return {
       title: tr("Claude Code 等待确认"),

@@ -266,6 +266,9 @@ export function WorkspaceSidebar({
   selectedAgent,
   onAgentDesktop,
   onLinuxDesktop,
+  orvoCLIOpen,
+  orvoCLINeedsAttention,
+  onOrvoCLI,
   linuxDesktopOpen,
   onAgentHidden,
   agentRunning,
@@ -394,6 +397,13 @@ export function WorkspaceSidebar({
           aria-current={linuxDesktopOpen ? "page" : undefined}
           onClick={onLinuxDesktop} aria-label={tr("打开 Linux 桌面")}>
           <Monitor size={17} aria-hidden="true" />{tr("Linux 桌面")}
+        </button>}
+        {onOrvoCLI && <button type="button" className={`sidebar-link ${orvoCLIOpen ? "selected" : ""}`}
+          aria-current={orvoCLIOpen ? "page" : undefined}
+          aria-label={orvoCLINeedsAttention ? tr("Orvo CLI 协作需要处理") : "Orvo CLI"}
+          onClick={onOrvoCLI}>
+          <SquareTerminal size={17} aria-hidden="true" />Orvo CLI
+          {orvoCLINeedsAttention && <i className="status-dot orvo-cli-attention" aria-hidden="true" />}
         </button>}
         <AgentNavigation selected={selectedAgent} onDesktop={onAgentDesktop} onHideCurrent={onAgentHidden}
           running={agentRunning} canStop={canStopAgent} onStop={onAgentStop} />

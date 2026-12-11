@@ -39,6 +39,7 @@ import { GuestSystemPicker, validGuestChoice } from "./guest-system-picker";
 import { AppearanceProvider } from "./appearance";
 import { EnvironmentShield } from "./environment-shield";
 import { TailscalePanel } from "./tailscale";
+import { OrvoCLIPage, orvoCLINeedsAttention, useOrvoCLI } from "./orvo-cli";
 import { HostPluginsPanel, pluginPages, pluginPageTitle, useHostPlugins } from "./host-plugins";
 import { HostApprovalOverlay } from "./host-approval-modal";
 import { PluginView, FloatingPluginView } from "./plugin-view";
@@ -885,13 +886,13 @@ function App() {
     if (!path) { setProjectDialog({}); return; }
     createTerminal(path).catch(error => notify(error.message));
   };
-  const runAgentCLI = async (agent) => {
+  const runAgentCLI = async (agent, project = contentWorkspace || workspace) => {
     if (busy || !status?.vm_running) return;
     if (liveTerminalCount(tabs) + (enrollmentID ? 1 : 0) >= TERMINAL_LIMIT) {
       notify(tr("终端数量已达上限，请先关闭不用的终端。")); return;
     }
     try {
-      const result = await api("/terminals", { workspace: contentWorkspace || workspace, kind: "agent", agent_id: agent });
+      const result = await api("/terminals", { workspace: project, kind: "agent", agent_id: agent });
       showTerminal(result);
       sessionsChanged();
     } catch (error) { notify(error.message); }
@@ -1340,6 +1341,13 @@ function App() {
       if (!detail.terminal_id) return;
       if (detail.connection_id && detail.connection_id !== getClientContext().connection_id) return;
       const state = notificationViewRef.current;
+      if (detail.terminal_id === "orvo-cli") {
+        state.accountDesktops.clear();
+        setSettingsOpen(false);
+        setSafetyOpen(false);
+        setManagementPage("orvo-cli");
+        return;
+      }
       const tabId = "terminal:" + detail.terminal_id;
       if (!state.tabs.some((item) => item.id === tabId)) return;
       state.accountDesktops.clear();
@@ -1358,6 +1366,22 @@ function App() {
       window.removeEventListener("orvo-notification-click", onClicked);
     };
   }, []);
+  const orvoCLI = useOrvoCLI({
+    ready: Boolean(status?.ready && !connectionError),
+    visible: managementPage === "orvo-cli",
+    settingsOpen,
+    connection: clientConnectionId,
+    onBlocked: (task) => {
+      notify(tr("Orvo CLI 协作需要处理"), "error");
+      if (getClientContext().mode !== "local") return;
+      void dispatchDesktopNotification({ id: task.id, kind: "orvo_cli_blocked", terminal_id: "orvo-cli" }, {
+        prefs: notificationPrefsRef.current,
+        viewState: { windowFocused: isWindowFocused(), viewingTerminal: managementPage === "orvo-cli" && !settingsOpen },
+        nativeAvailable, native, tr, connectionId: clientConnectionId, dedup: notificationDedupRef.current,
+        onFocus: (detail) => window.dispatchEvent(new CustomEvent("orvo-notification-click", { detail })),
+      }).catch(() => {});
+    },
+  });
   useEffect(() => {
     // Notifications come only from this computer's own environment. A remote
     // host's terminals never raise banners on the client.
@@ -2071,6 +2095,12 @@ function App() {
         {!sidebarCollapsed && (
           <>
           <WorkspaceSidebar
+            orvoCLIOpen={managementPage === "orvo-cli"}
+            orvoCLINeedsAttention={orvoCLINeedsAttention(orvoCLI.task)}
+            onOrvoCLI={() => {
+              setManagementPage("orvo-cli");
+              if (window.matchMedia("(max-width: 520px)").matches) setSidebarCollapsed(true);
+            }}
             linuxDesktopOpen={linuxDesktopOpen}
             onLinuxDesktop={() => openPluginView(linuxDesktopPage)}
             selectedAgent={builtInAgentOpen ? openPage.app.id : ""}
@@ -2200,7 +2230,7 @@ function App() {
               {managementPage && !pluginDesktopOpen && (
                 <header className="chrome management-header">
                   {sidebarButton()}
-                  <h1 id={managementPage + "-title"} tabIndex={-1}>{managementPage === "tailscale" ? "Tailscale" : managementPage === "plugins" && pluginPage ? pluginPageTitle(hostPlugins, pluginPage) : managementPage === "plugin-view" ? openPage?.title || tr("插件页面") : "Agents"}</h1>
+                  <h1 id={managementPage + "-title"} tabIndex={-1}>{managementPage === "orvo-cli" ? "Orvo CLI" : managementPage === "tailscale" ? "Tailscale" : managementPage === "plugins" && pluginPage ? pluginPageTitle(hostPlugins, pluginPage) : managementPage === "plugin-view" ? openPage?.title || tr("插件页面") : "Agents"}</h1>
                 </header>
               )}
               <div className="management-content">
@@ -2229,6 +2259,10 @@ function App() {
                     onStatus={notify} onFallback={(text, message) => setTransfer({ text, message })} onConfirm={confirm} onDetails={() => setDetails(true)} onErrorDetails={setDetails}
                     onProjectOpened={async () => { await refreshSettings(); await refreshStatus.current?.(); }} />;
                 })}
+                {managementPage === "orvo-cli" && <OrvoCLIPage key={clientConnectionId}
+                  model={orvoCLI} projects={projects} groups={groups} selectedProject={selectedProject || workspace}
+                  ready={status.ready && !connectionError} busy={busy || storageRecovery} onOpenCLI={runAgentCLI}
+                  onSettings={() => openSettings("orvo-cli")} />}
                 {!pluginDesktopOpen && (managementPage === "plugin-view" ? <PluginView key={`${currentClient.connection_id || "local"}:${pluginView}`} plugin={openPage?.plugin || pluginView.split("/")[0]} view={openPage?.view || { id: pluginView.split("/")[1] || "" }}
                   onConfirm={confirm} onNotify={notify} onOpenUrl={async url => Boolean(await openBrowserPage(url, false))} />
                 : managementPage === "plugins" ? pluginPage && <HostPluginsPanel model={hostPlugins} page={pluginPage} onPage={openPluginPage} status={status} onConfirm={confirm} /> : managementPage === "tailscale" ? <TailscalePanel status={status}
@@ -2638,6 +2672,7 @@ function App() {
           initialSection={settingsSection}
           desktopQuality={desktopQuality}
           onDesktopQualityChange={(quality) => persist("orvo-desktop-quality", quality, setDesktopQuality)}
+          orvoCLI={orvoCLI}
           onClose={() => setSettingsOpen(false)}
           onSaved={refreshSettings}
           onConfirm={confirm}

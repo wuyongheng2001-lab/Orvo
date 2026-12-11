@@ -31,6 +31,7 @@ func TestGuestServicesInstallAccountBrowserKeyringTools(t *testing.T) {
 	}{
 		{"keyring daemon missing", "gnome-keyring-daemon", true},
 		{"gdbus missing", "gdbus", true},
+		{"Orvo CLI sandbox missing", "bwrap", true},
 		{"all present", "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -40,7 +41,7 @@ func TestGuestServicesInstallAccountBrowserKeyringTools(t *testing.T) {
 				"sudo":    `shift; while case "$1" in *=*) true ;; *) false ;; esac; do shift; done; exec "$@"`,
 				"apt-get": `printf '%s\n' "$*" > "$FIXTURE/apt"`,
 			}
-			for _, name := range []string{"ip", "iptables", "Xtigervnc", "openbox", "xrandr", "xdotool", "ibus-daemon", "python3", "gnome-keyring-daemon", "gdbus"} {
+			for _, name := range []string{"ip", "iptables", "Xtigervnc", "openbox", "xrandr", "xdotool", "ibus-daemon", "python3", "gnome-keyring-daemon", "gdbus", "bwrap"} {
 				if name != tc.missing {
 					tools[name] = "exit 0"
 				}
@@ -63,7 +64,7 @@ func TestGuestServicesInstallAccountBrowserKeyringTools(t *testing.T) {
 			if installed := err == nil; installed != tc.install {
 				t.Fatalf("apt-get ran=%t, want %t: %s", installed, tc.install, args)
 			}
-			for _, pkg := range []string{" gnome-keyring", " libglib2.0-bin"} {
+			for _, pkg := range []string{" gnome-keyring", " libglib2.0-bin", " bubblewrap"} {
 				if tc.install && !strings.Contains(string(args), pkg) {
 					t.Fatalf("install lacks%s: %s", pkg, args)
 				}

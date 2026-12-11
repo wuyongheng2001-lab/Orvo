@@ -26,6 +26,7 @@ import {
   UserRound,
   Archive,
   Info,
+  SquareTerminal,
 } from "lucide-react";
 import { api } from "./api";
 import "./settings.css";
@@ -45,6 +46,7 @@ import { DiagnosticSettings } from "./diagnostics.jsx";
 
 import { AboutSettings } from "./about-settings";
 import { useTranslation } from "./interface-language.mjs";
+import { OrvoCLISettings } from "./orvo-cli";
 
 function ExitIPDetails({ location, checked, tr }) {
   const { network, ip_classification: classification } = location;
@@ -96,6 +98,7 @@ const sectionGroups = [
     ["keyboard", "通用", Settings],
     ["appearance", "外观", Palette],
     ["notifications", "通知", Bell],
+    ["orvo-cli", "Orvo CLI", SquareTerminal],
     ["mobile", "远程连接", Smartphone],
   ],
   [
@@ -115,6 +118,7 @@ export function SettingsPanel({
   initialSection = "keyboard",
   desktopQuality,
   onDesktopQualityChange,
+  orvoCLI,
 }) {
   const tr = useTranslation();
   const activeWorkspace = workspace || status?.workspace || current.workspace || status?.projects?.[0] || "";
@@ -332,6 +336,7 @@ export function SettingsPanel({
         <div className={section === "archived-sessions" ? "settings-content settings-content--archives" : "settings-content"} ref={contentRef}>
           {section === "appearance" && <AppearanceSettings desktopQuality={desktopQuality} onDesktopQualityChange={onDesktopQualityChange} />}
           {section === "notifications" && <NotificationSettings />}
+          {section === "orvo-cli" && orvoCLI && <OrvoCLISettings model={orvoCLI} />}
           {section === "about" && <AboutSettings />}
           {section === "vault" && <PasswordVaultSettings onConfirm={onConfirm} onDirty={setAccountDirty} />}
           <fieldset className="settings-fields" disabled={busy && !(section === "project" && status.storage_recovery?.required)}>
