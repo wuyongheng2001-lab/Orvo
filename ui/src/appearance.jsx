@@ -6,7 +6,7 @@ import React, {
   useState,
 } from "react";
 import { api, native, nativeAvailable } from "./api";
-import { isMac } from "./platform.mjs";
+import { isMac, isWindows } from "./platform.mjs";
 import {
   appearanceSurface,
   defaultAppearance,
@@ -105,12 +105,13 @@ export function AppearanceProvider({ children }) {
         (appearance.reducedMotion === "system" && systemReduced),
     );
     root.style.colorScheme = variant;
+    const useToolbarChrome = isWindows && theme.preset === "studio-native";
     if (nativeAvailable())
       native("appearance", {
         mode: appearance.mode,
         variant,
-        background: variables["--sidebar"],
-        foreground: variables["--sidebar-ink"],
+        background: variables[useToolbarChrome ? "--toolbar" : "--sidebar"],
+        foreground: variables[useToolbarChrome ? "--toolbar-ink" : "--sidebar-ink"],
         menuBackground: variables["--chrome"],
         menuForeground: variables["--ink"],
         muted: variables["--muted"],

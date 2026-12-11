@@ -300,6 +300,10 @@ export function TerminalView(props) {
 function OpenedTerminalView({ session, visible, focused = true, onStatus, onControls, onAccountChanged, onLoginTab, onOpenLink, onContinued }) {
   const tr = useTranslation();
   const { appearance, theme, variant } = useAppearance();
+  const studioNative = theme.preset === "studio-native";
+  const lineHeight = studioNative ? 1.55 : 1.3;
+  const cursorStyle = studioNative ? "bar" : "block";
+  const cursorWidth = studioNative ? 2 : 1;
   const box = useRef(),
     instance = useRef(),
     resizeTerminal = useRef(),
@@ -363,7 +367,9 @@ function OpenedTerminalView({ session, visible, focused = true, onStatus, onCont
       linkHandler: { activate: activateLink },
       fontFamily: theme.fonts.code || systemCodeFont,
       fontSize: appearance.codeFontSize,
-      lineHeight: 1.3,
+      lineHeight,
+      cursorStyle,
+      cursorWidth,
       cursorBlink: true,
       macOptionClickForcesSelection: true,
       minimumContrastRatio: 4.5,
@@ -713,11 +719,16 @@ function OpenedTerminalView({ session, visible, focused = true, onStatus, onCont
   }, [visible, focused, preparing, session.host_input]);
   useEffect(() => {
     if (!instance.current) return;
-    instance.current.options.theme = terminalTheme(theme, variant);
-    instance.current.options.fontFamily = theme.fonts.code || systemCodeFont;
-    instance.current.options.fontSize = appearance.codeFontSize;
+    instance.current.options = {
+      theme: terminalTheme(theme, variant),
+      fontFamily: theme.fonts.code || systemCodeFont,
+      fontSize: appearance.codeFontSize,
+      lineHeight,
+      cursorStyle,
+      cursorWidth,
+    };
     resizeTerminal.current?.();
-  }, [theme, variant, appearance.codeFontSize]);
+  }, [theme, variant, appearance.codeFontSize, lineHeight, cursorStyle, cursorWidth]);
   return (
     <div className={`terminal-view ${visible ? "" : "concealed"}`}>
       {session.workspace_notice && <p className="connection-banner" role="status">{session.workspace_notice}</p>}

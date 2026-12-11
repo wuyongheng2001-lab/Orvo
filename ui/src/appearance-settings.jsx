@@ -193,7 +193,12 @@ function ThemeCard({ variant, value, active, onChange, codeFonts }) {
   const [advanced, setAdvanced] = useState(false);
   const label = variant === "light" ? tr("浅色主题") : tr("深色主题");
   const options = presets[variant];
-  const patch = (delta) => onChange({ ...value, preset: "custom", ...delta });
+  const patch = (delta) => onChange({
+    ...value,
+    // The preset also identifies the Studio Native layout, independent of its colors.
+    preset: value.preset === "studio-native" ? value.preset : "custom",
+    ...delta,
+  });
   const vars = themeVariables(value, variant);
   const terminal = terminalTheme(value, variant);
   const presetDesc = presetInfo[value.preset]?.description

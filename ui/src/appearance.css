@@ -668,3 +668,109 @@ button.primary:hover:not(:disabled) {
 .theme-status-preview svg {
   flex: none;
 }
+
+:root[data-preset="studio-native"] .workspace-sidebar {
+  padding-inline: 10px;
+  border-right: 0;
+}
+:root[data-preset="studio-native"] :is(.sidebar-top, .sidebar-navigation) {
+  border-bottom: 0;
+}
+:root[data-preset="studio-native"] .sidebar-top {
+  min-height: 48px;
+}
+:root[data-preset="studio-native"] .sidebar-scroll {
+  margin-inline-end: -10px;
+  padding-inline-end: 10px;
+}
+:root[data-preset="studio-native"] :is(.sidebar-bottom, .status-bar) {
+  border-top: 0;
+}
+:root[data-preset="studio-native"] .sidebar-nav-divider {
+  height: 0;
+  margin-block: 5px;
+}
+:root[data-preset="studio-native"] .sidebar-link {
+  min-height: 33px;
+  padding-block: 5px;
+  gap: 9px;
+}
+:root[data-preset="studio-native"] .sidebar-link > svg {
+  width: 15px;
+  height: 15px;
+}
+:root[data-preset="studio-native"] :is(.agent-navigation-heading, .sidebar-section-heading) {
+  font-size: 0.8214rem;
+  font-weight: 600;
+}
+:root[data-preset="studio-native"] :is(.sidebar-link.selected, .sidebar-browser-row.selected)::before {
+  display: none;
+}
+:root[data-preset="studio-native"] :is(.sidebar-link.selected, .sidebar-browser-row.selected > .sidebar-link, .project-heading.current-project > .project-disclosure) {
+  color: var(--sidebar-ink);
+  font-weight: 600;
+}
+:root[data-preset="studio-native"] .project-heading.current-project {
+  background: var(--selected);
+}
+:root[data-preset="studio-native"] :is(.sidebar-link.selected, .sidebar-browser-row.selected > .sidebar-link) > svg,
+:root[data-preset="studio-native"] .sidebar-project:not([data-project-color]) .project-heading.current-project .project-disclosure > svg:first-child,
+:root[data-preset="studio-native"] .sidebar-tab.active > :is(button[role="tab"], .sidebar-session) > svg {
+  color: var(--accent);
+}
+:root[data-preset="studio-native"] .agent-close-button:not(:disabled) {
+  color: var(--muted);
+}
+:root[data-preset="studio-native"] .agent-navigation-row:is(:hover, :focus-within) .agent-close-button:not(:disabled) {
+  color: var(--ink);
+}
+:root[data-preset="studio-native"] .terminal-lane {
+  --terminal-inline-padding: clamp(12px, 2vw, 24px);
+}
+:root[data-preset="studio-native"] .workspace-split .terminal-lane {
+  --terminal-inline-padding: 12px;
+}
+:root[data-preset="studio-native"] .terminal-chrome .content-heading {
+  min-height: 48px;
+  padding-inline: var(--terminal-inline-padding);
+  border-bottom: 0;
+}
+:root[data-preset="studio-native"] .terminal-chrome .content-breadcrumb > button {
+  font-size: 1.1429rem;
+  font-weight: 620;
+}
+:root[data-preset="studio-native"] .terminal-chrome :is(.current-title, .terminal-detail) {
+  padding-inline: 0;
+  background: transparent;
+  color: var(--muted);
+  font: 0.8929rem var(--code-font-family);
+}
+:root[data-preset="studio-native"] .terminal-chrome .heading-actions .icon-button {
+  color: var(--muted);
+}
+:root[data-preset="studio-native"] .terminal-chrome .heading-actions .icon-button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--hover);
+  color: var(--ink);
+}
+:root[data-preset="studio-native"] .terminal-view {
+  padding: 12px var(--terminal-inline-padding) 16px;
+}
+:root[data-preset="studio-native"] .status-bar {
+  height: 28px;
+}
+:root[data-preset="studio-native"] .status-bar button {
+  color: var(--muted);
+}
+:root[data-preset="studio-native"] .status-bar button:hover:not(:disabled) {
+  color: var(--ink);
+}
+:root[data-preset="studio-native"] .status-bar > button:last-child:hover:not(:disabled) {
+  color: var(--danger);
+}
+:root[data-preset="studio-native"] .status-bar .status-divider,
+:root[data-preset="studio-native"] .status-bar > button:last-child::before {
+  display: none;
+}
+:root[data-preset="studio-native"] .sidebar-status .status-dot.open {
+  box-shadow: none;
+}

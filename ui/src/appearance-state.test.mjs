@@ -257,6 +257,20 @@ test("accessible presets keep text, state colors, focus, borders and all ANSI te
     }
 });
 
+test("Studio Native ANSI text stays readable on both terminal backgrounds", async () => {
+  const { applyThemePreset } = await import("./appearance-presets.mjs");
+  for (const variant of ["light", "dark"]) {
+    const theme = applyThemePreset(defaultAppearance[variant + "Theme"], variant, "studio-native");
+    const terminal = terminalTheme(theme, variant);
+    const ansi = terminalColorGroups.find((group) => group.entries.some(([key]) => key === "black"));
+    for (const [key] of ansi.entries) {
+      assert.ok(contrastRatio(terminal[key], terminal.background) >= 4.5, `${variant}/${key}`);
+    }
+    assert.ok(contrastRatio(terminal.foreground, terminal.selectionBackground) >= 4.5, variant);
+    assert.ok(contrastRatio(terminal.cursorAccent, terminal.cursor) >= 4.5, variant);
+  }
+});
+
 test("derived muted color maintains clear visual hierarchy without losing legibility on soft palettes", async () => {
   const { themeCatalog, applyThemePreset } = await import(
     "./appearance-presets.mjs"
